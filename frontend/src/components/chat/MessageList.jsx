@@ -1459,7 +1459,13 @@ function MessageBubbleView({
   const storyMarkOf = storyReplyOf(message.replyTo || message.reply_to);
   const storyCardText = Boolean(storyMarkOf) && storyHidesText(storyMarkOf);
   const storyReactOnly = (!String(message.text || "").trim() && Boolean(storyMarkOf?.reaction)) || storyCardText;
-  const frameless = storyReactOnly || isPoke || Boolean(sticker) || Boolean(serverSticker) || isVisualMedia || isVideoMedia || isVoiceMedia;
+  // A story reply with text from someone wearing a catalog bubble (19 Dec 2026, owner screenshot:
+  // the Eclipse skin turned the whole card into a big black box): the card shows a story picture,
+  // and cosmetic bubbles never frame media, so the card sits frameless and only the text wears the
+  // skin in its own caption bubble (same as a photo with a caption). Default bubbles keep the
+  // card inside the bubble (draft A).
+  const storyCaption = Boolean(storyMarkOf) && Boolean(chatBubbleKey) && !storyCardText && Boolean(String(message.text || "").trim()) && !rawMediaUrl;
+  const frameless = storyReactOnly || storyCaption || isPoke || Boolean(sticker) || Boolean(serverSticker) || isVisualMedia || isVideoMedia || isVoiceMedia;
   // Seen ticks of a photo / video ride on the media (pill) or in its caption bubble.
   const metaOnMedia = isVisualMedia || isVideoMedia;
   const isPollEnd = mediaTypeNorm === "poll_end";
@@ -2529,7 +2535,7 @@ function MessageBubbleView({
         ) : serverSticker ? (
           <MessageMediaImage kind="sticker" fixed className="msg-sticker msg-server-sticker" imgClassName="msg-sticker-img" src={serverSticker.url} alt={`:${serverSticker.name}:`} title={serverSticker.description || `:${serverSticker.name}:`} loading="lazy" data-testid="msg-server-sticker" data-sticker-id={serverSticker.id} />
         ) : (
-          message.text && !mediaCaption && !storyCardText ? textBody : null
+          message.text && !mediaCaption && !storyCardText && !storyCaption ? textBody : null
         )}
 
         {mediaUrl && (
@@ -2635,7 +2641,7 @@ function MessageBubbleView({
           </div>
         )}
 
-        {mediaCaption ? (
+        {mediaCaption || storyCaption ? (
           <div className={`message-caption${chatBubbleKey ? ` cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`} data-testid="msg-caption">
             {textBody}
             {statusTicks ? <div className="message-footer">{statusTicks}</div> : null}
@@ -2720,7 +2726,7 @@ function MessageBubbleView({
               {t("msg5.failed.discard")}
             </button>
           </div>
-        ) : statusTicks && !metaOnMedia ? (
+        ) : statusTicks && !metaOnMedia && !storyCaption ? (
           <div className="message-footer">{statusTicks}</div>
         ) : null}
 

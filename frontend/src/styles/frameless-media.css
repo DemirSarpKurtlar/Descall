@@ -48,6 +48,7 @@
 }
 .message-bubble.is-frameless .message-media .chat-media.is-boxed {
   width: min(100%, calc(var(--media-max-h) * var(--media-ar, 1.3333)));
+  min-height: 24px; /* room for the tick pill on the widest pictures (lib/mediaBox.js MAX_RATIO) */
   border-radius: var(--r-lg, 16px);
 }
 .message-bubble.is-frameless.has-video .message-video { border-radius: inherit; }
@@ -58,7 +59,9 @@
   position: absolute;
   z-index: 3;
   right: 8px;
-  bottom: 8px;
+  /* A very wide, short picture (a 10:1 banner is ~26 px high on a phone) keeps the 20 px pill
+     inside it: centred on its height there, 8 px from the bottom on everything taller. */
+  bottom: clamp(2px, calc((100% - 20px) / 2), 8px);
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;

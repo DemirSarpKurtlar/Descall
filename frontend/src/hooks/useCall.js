@@ -111,6 +111,7 @@ import {
 import { createLocalLevelProbe, readRemoteAudioLevel } from "../lib/rtpAudioLevel";
 import { createMediaFlowGate } from "../lib/mediaFlowGate";
 import { emitWithAck } from "../lib/signalAck";
+import { hintedRemoteCameraOn } from "../lib/videoPresence";
 import {
   cameraVideoConstraints,
   captureFacingCamera,
@@ -170,6 +171,14 @@ export function useCall(socket, callOccupancyRef = null) {
   const [cameraOn, setCameraOn] = useState(false);
   const [remoteMuted, setRemoteMuted] = useState(false);
   const [remoteCameraOn, setRemoteCameraOn] = useState(null);
+  // The peer's call:media-state has told us its camera state (lib/videoPresence.js
+  // hintedRemoteCameraOn): from then on an offer type or a track never turns it on.
+  const remoteCameraSignaledRef = useRef(false);
+  const remoteCameraOnRef = useRef(null);
+  remoteCameraOnRef.current = remoteCameraOn;
+  const hintRemoteCameraOn = useCallback(() => {
+    setRemoteCameraOn(hintedRemoteCameraOn({ signaled: remoteCameraSignaledRef.current, current: remoteCameraOnRef.current }));
+  }, []);
   const [remoteDeafened, setRemoteDeafened] = useState(false);
   const [screenSharing, setScreenSharing] = useState(false);
   // A start is running (picker, capture, offer): a second press must not start a second capture.
@@ -694,6 +703,7 @@ export function useCall(socket, callOccupancyRef = null) {
     setCameraOn(false);
     setRemoteMuted(false);
     setRemoteCameraOn(null);
+    remoteCameraSignaledRef.current = false;
     setRemoteDeafened(false);
     setScreenSharing(false);
     setConnectionQuality("unknown");
@@ -863,7 +873,7 @@ export function useCall(socket, callOccupancyRef = null) {
     if (mainStream?.getVideoTracks().some((track) => track.readyState !== "ended")) {
       setCallType("video");
       callTypeRef.current = "video";
-      setRemoteCameraOn(true);
+      hintRemoteCameraOn();
     }
     const audio = remoteAudioRef.current;
     // srcObject changes only when the mic track set changes (every reassign
@@ -1440,7 +1450,7 @@ export function useCall(socket, callOccupancyRef = null) {
           if (incomingType === "video") {
             setCallType("video");
             callTypeRef.current = "video";
-            setRemoteCameraOn(true);
+            hintRemoteCameraOn();
           }
           if (rolledBack) {
             const cameraTrack = localStreamRef.current?.getVideoTracks?.()[0];
@@ -1507,6 +1517,7 @@ export function useCall(socket, callOccupancyRef = null) {
       callDirectionRef.current = "incoming";
       incomingOfferRef.current = offer;
       incomingCallTypeRef.current = incomingType || "voice";
+      remoteCameraSignaledRef.current = false;
       setRemoteCameraOn(incomingType === "video");
       setPeer({
         ...fromUser,
@@ -1590,6 +1601,8 @@ export function useCall(socket, callOccupancyRef = null) {
       if (!fromUserId || String(fromUserId) !== String(peerRef.current?.id || "")) return;
       if (typeof peerSending === "boolean") setRemoteSending(peerSending);
       setRemoteMuted(Boolean(peerMuted));
+      remoteCameraSignaledRef.current = true;
+      remoteCameraOnRef.current = Boolean(peerCameraOn);
       setRemoteCameraOn(Boolean(peerCameraOn));
       setRemoteDeafened(Boolean(peerDeafened));
       if (peerCameraOn) applyInboundLayout();

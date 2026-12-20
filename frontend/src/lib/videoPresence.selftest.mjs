@@ -1,7 +1,7 @@
 // Camera on → off returns the tile to the avatar. Run: node src/lib/videoPresence.selftest.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { decideVideoPresence, holdVideoPresence, readVideoTracks, VIDEO_MUTE_HOLD_MS } from "./videoPresence.js";
+import { decideVideoPresence, hintedRemoteCameraOn, holdVideoPresence, readVideoTracks, VIDEO_MUTE_HOLD_MS } from "./videoPresence.js";
 
 const live = { readyState: "live", muted: false, enabled: true };
 const muted = { readyState: "live", muted: true, enabled: true };
@@ -58,5 +58,20 @@ for (const file of ["../components/voice/DmRemoteParticipantSlot.jsx", "../compo
 const css = read("../styles/ui-polish.css");
 assert.match(css, /\.tile-video-layer\s*\{[^}]*transition:\s*opacity/);
 assert.match(css, /prefers-reduced-motion: reduce\)\s*\{[^}]*\.tile-video-layer/);
+
+// DM camera state (19 Dec 2026, owner screenshot: the peer shared its screen with the camera off
+// and its tile became a black box with only the name). Camera off is track.enabled = false, so the
+// track stays live; once call:media-state said "off", a renegotiation offer of a video call (every
+// screen share is one) or a live main-stream track must not turn the camera back on.
+assert.equal(hintedRemoteCameraOn({ signaled: false, current: null }), true, "no signal yet: trust the hint");
+assert.equal(hintedRemoteCameraOn({ signaled: true, current: false }), false, "signaled off stays off");
+assert.equal(hintedRemoteCameraOn({ signaled: true, current: true }), true, "signaled on stays on");
+{
+  const useCall = read("../hooks/useCall.js");
+  assert.doesNotMatch(useCall, /setRemoteCameraOn\(true\)/, "useCall never forces the peer camera on from a hint");
+  const onMediaState = useCall.slice(useCall.indexOf("const onMediaState"), useCall.indexOf("socket.on('call:media-state'"));
+  assert.match(onMediaState, /remoteCameraSignaledRef\.current = true/, "call:media-state marks the camera state as signaled");
+  assert.ok((useCall.match(/remoteCameraSignaledRef\.current = false/g) || []).length >= 2, "a reset and a new incoming call forget the signal");
+}
 
 console.log("videoPresence selftest ok");

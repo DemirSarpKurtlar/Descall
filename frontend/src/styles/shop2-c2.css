@@ -1454,13 +1454,19 @@ html[data-theme="light"] .cosmetic-chat-bubble[class*="bubble-s2-"] {
     radial-gradient(120% 140% at 50% 50%, #050507 60%, #1d1a14 100%);
 }
 .cosmetic-chat-bubble.bubble-s2-eclipse::after {
+  /* The disc's centre sits 4 px in from both edges, on the rounded corner for any corner radius
+     from 8 to 22 px (store preview 14, app 18): centred on the box corner it floated outside the
+     rounded corner of the app bubbles (19 Dec 2026, owner screenshot). Its corona is the resting
+     look too (the 0% frame): with Reduce Motion / gd-lite / no animation it used to be a bare black
+     dot on every bubble. */
   content: "";
-  top: -9px;
-  right: -9px;
+  top: -5px;
+  right: -5px;
   width: 18px;
   height: 18px;
   border-radius: 50%;
   background: radial-gradient(circle at 30% 30%, #0a0a0c 0 60%, #1a1712);
+  box-shadow: 0 0 0 1px #fff5d6, 0 0 6px 2px rgba(255, 230, 160, 0.7);
   animation: s2c2-corona 3.4s ease-in-out infinite;
 }
 .cosmetic-chat-bubble.bubble-s2-eclipse::before {
@@ -1684,6 +1690,7 @@ html[data-theme="light"] .cosmetic-chat-bubble[class*="bubble-s2-"] {
   height: 10px;
   border-radius: 50%;
   background: radial-gradient(circle at 40% 35%, #ffffff, #e8f6ff 50%, #9fe9f2);
+  box-shadow: 0 0 0 2px rgba(53, 208, 224, 0.5), 0 0 6px 1px rgba(53, 208, 224, 0.6);
   animation: s2c2-buoy 3s ease-in-out infinite;
 }
 
