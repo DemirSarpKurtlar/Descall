@@ -19,6 +19,10 @@ const KEY_ALIASES = {
   num0: 'Numpad0', num1: 'Numpad1', num2: 'Numpad2', num3: 'Numpad3', num4: 'Numpad4',
   num5: 'Numpad5', num6: 'Numpad6', num7: 'Numpad7', num8: 'Numpad8', num9: 'Numpad9',
   numdec: 'NumpadDecimal', numadd: 'NumpadAdd', numsub: 'NumpadSubtract', nummult: 'NumpadMultiply', numdiv: 'NumpadDivide',
+  numenter: 'NumpadEnter',
+  // A modifier on its own, by side (uiohook: Ctrl = left, CtrlRight = right ...).
+  LControl: 'Ctrl', RControl: 'CtrlRight', LAlt: 'Alt', RAlt: 'AltRight',
+  LShift: 'Shift', RShift: 'ShiftRight', LSuper: 'Meta', RSuper: 'MetaRight',
   '`': 'Backquote', '-': 'Minus', '=': 'Equal', '[': 'BracketLeft', ']': 'BracketRight', ';': 'Semicolon',
   "'": 'Quote', ',': 'Comma', '.': 'Period', '/': 'Slash', '\\': 'Backslash',
 };

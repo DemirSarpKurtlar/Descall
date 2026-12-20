@@ -8,6 +8,7 @@ import {
   METER_FLOOR_DB,
   METER_SEGMENTS,
   acceleratorCaps,
+  accelTokenCode,
   bufferRms,
   dbLabelValue,
   dbToFraction,
@@ -19,6 +20,7 @@ import {
   meterSegments,
   noiseStatus,
   processingFootKey,
+  pttCodeLabel,
   resolutionLabel,
   rmsToDb,
   selectedDeviceName,
@@ -125,6 +127,39 @@ assert.deepEqual(acceleratorCaps("Backquote"), ["`"]);
 assert.deepEqual(acceleratorCaps("F13"), ["F13"]);
 assert.deepEqual(acceleratorCaps("Space", { spaceLabel: "Boşluk" }), ["Boşluk"]);
 
+// Localised names and the user's keyboard layout (a Turkish Q keyboard: Comma = "ö",
+// Period = "ç", Quote = "i", KeyI = "ı", IntlBackslash = "<").
+{
+  const names = { left: "Sol {key}", right: "Sağ {key}", mouse3: "Fare orta tuşu", mouse4: "Fare geri tuşu", mouse5: "Fare ileri tuşu", menu: "Menü tuşu" };
+  const trq = new Map([["Comma", "ö"], ["Period", "ç"], ["Quote", "i"], ["KeyI", "ı"], ["IntlBackslash", "<"], ["Semicolon", "ş"], ["BracketLeft", "ğ"], ["BracketRight", "ü"], ["KeyV", "v"]]);
+  assert.deepEqual(acceleratorCaps("Comma", { layout: trq }), ["Ö"]);
+  assert.deepEqual(acceleratorCaps("Period", { layout: trq }), ["Ç"]);
+  assert.deepEqual(acceleratorCaps("Quote", { layout: trq }), ["İ"], "Turkish capital dotted I");
+  assert.deepEqual(acceleratorCaps("KeyI", { layout: trq }), ["I"]);
+  assert.deepEqual(acceleratorCaps("IntlBackslash", { layout: trq }), ["<"]);
+  assert.deepEqual(acceleratorCaps("mod+Semicolon", { layout: trq }), ["Ctrl", "Ş"]);
+  assert.deepEqual(acceleratorCaps("Comma"), [","], "no layout: the US character");
+  assert.deepEqual(acceleratorCaps("AltRight", { names }), ["Sağ Alt"]);
+  assert.deepEqual(acceleratorCaps("ControlLeft", { names }), ["Sol Ctrl"]);
+  assert.deepEqual(acceleratorCaps("Mouse4", { names }), ["Fare geri tuşu"]);
+  assert.deepEqual(acceleratorCaps("Mouse3", { names }), ["Fare orta tuşu"]);
+  assert.deepEqual(acceleratorCaps("ContextMenu", { names }), ["Menü tuşu"]);
+  assert.deepEqual(acceleratorCaps("F13", { layout: trq }), ["F13"], "layout only for printing keys");
+  assert.equal(pttCodeLabel("NumpadEnter"), "Num Enter");
+  assert.equal(pttCodeLabel("Comma", { layout: new Map([["Comma", " "]]) }), ",", "a blank layout entry is ignored");
+  // Descall+ accelerator keys read through the same names.
+  assert.equal(accelTokenCode("RAlt"), "AltRight");
+  assert.equal(accelTokenCode("LControl"), "ControlLeft");
+  assert.equal(accelTokenCode("num5"), "Numpad5");
+  assert.equal(accelTokenCode("numenter"), "NumpadEnter");
+  assert.equal(accelTokenCode("M"), "KeyM");
+  assert.equal(accelTokenCode("7"), "Digit7");
+  assert.equal(accelTokenCode(","), "Comma");
+  assert.equal(accelTokenCode("Up"), "ArrowUp");
+  assert.equal(accelTokenCode("IntlBackslash"), "IntlBackslash");
+  assert.equal(pttCodeLabel(accelTokenCode("RAlt"), { names }), "Sağ Alt");
+}
+
 // Defaults ("Varsayılanlara dön").
 {
   const d = voiceTabDefaults();
@@ -165,6 +200,9 @@ for (const call of ["patchVoice(d.profile)", "setSelectedAudioIn(d.audioIn)", "s
 }
 assert.match(tab, /el\.setSinkId\(selectedAudioOut\)/, "test sound plays on the chosen speaker");
 assert.match(tab, /showPtt = Boolean\(desktopApp\)/, "push to talk on the desktop app only");
+assert.match(tab, /messages=\{\{ unknown: t\("s4v\.pttCantUse"\), click: t\("s4v\.pttNoClick"\) \}\}/, "the recorder says why a key or click cannot be used");
+assert.match(tab, /data-testid="s4v-ptt-key-default"/, "back to the default key");
+assert.match(tab, /useKeyboardLayout\(/, "caps follow the keyboard layout");
 assert.match(tab, /IOS_NATIVE \? \(\s*<div className="s4v-fld">[\s\S]{0,200}callOutput/, "iPhone app: output picker instead of the speaker select");
 assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(tab), "no emoji in the page");
 const css = read("../styles/settings-v4-voice.css");

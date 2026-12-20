@@ -141,32 +141,81 @@ const PTT_CODE_LABELS = Object.freeze({
   NumpadDivide: "Num /", NumpadEnter: "Num Enter",
 });
 
-/** One key cap for a KeyboardEvent.code ("KeyV" -> "V", "ShiftLeft" -> "L Shift", "Mouse4" -> "Mouse 4"). */
-export function pttCodeLabel(code, { mac = false, spaceLabel = "Space" } = {}) {
+// Physical keys whose printed character depends on the keyboard layout. On a Turkish Q
+// keyboard "Comma" is the "ö" key and "Quote" the "i" key, so the cap is read from the
+// layout (navigator.keyboard.getLayoutMap) when the shell has it.
+const LAYOUT_CODE_RE = /^(Key[A-Z]|Digit[0-9]|Backquote|Minus|Equal|BracketLeft|BracketRight|Backslash|IntlBackslash|IntlRo|IntlYen|Semicolon|Quote|Comma|Period|Slash)$/;
+
+function layoutHasDotlessI(layout) {
+  try {
+    for (const v of layout.values()) if (v === "\u0131") return true;
+  } catch {
+    /* not iterable */
+  }
+  return false;
+}
+
+/**
+ * One key cap for a KeyboardEvent.code ("KeyV" -> "V", "ShiftLeft" -> "L Shift", "Mouse4" ->
+ * "Mouse 4"). `names` holds the localised words (Settings > Ses ve Görüntü passes the s4v.key*
+ * strings): { left: "Sol {key}", right: "Sağ {key}", mouse3, mouse4, mouse5, menu }; `layout`
+ * is a Map code -> character from the keyboard layout.
+ */
+export function pttCodeLabel(code, { mac = false, spaceLabel = "Space", names = null, layout = null } = {}) {
   const c = String(code || "");
   if (c === "Space") return spaceLabel;
+  if (layout && LAYOUT_CODE_RE.test(c) && typeof layout.get === "function") {
+    const ch = String(layout.get(c) || "");
+    // A layout with the dotless "ı" is Turkish / Azerbaijani: there "i" capitalises to "İ".
+    if (ch && [...ch].length === 1 && /\S/.test(ch)) return ch.toLocaleUpperCase(layoutHasDotlessI(layout) ? "tr" : undefined);
+  }
   if (/^Key[A-Z]$/.test(c)) return c.slice(3);
   if (/^Digit[0-9]$/.test(c)) return c.slice(5);
   if (/^Numpad[0-9]$/.test(c)) return `Num ${c.slice(6)}`;
-  if (/^Mouse[345]$/.test(c)) return `Mouse ${c.slice(5)}`;
+  if (/^Mouse[345]$/.test(c)) return names?.[`mouse${c.slice(5)}`] || `Mouse ${c.slice(5)}`;
+  if (c === "ContextMenu" && names?.menu) return names.menu;
   const side = /(Left|Right)$/.exec(c);
   if (side && /^(Shift|Control|Alt|Meta|OS)(Left|Right)$/.test(c)) {
     const base = c.slice(0, -side[1].length);
     const name = base === "Control" ? (mac ? "Control" : "Ctrl") : base === "Alt" ? (mac ? "Option" : "Alt") : base === "Shift" ? "Shift" : mac ? "Cmd" : "Win";
+    const pattern = side[1] === "Left" ? names?.left : names?.right;
+    if (pattern && pattern.includes("{key}")) return pattern.replace("{key}", name);
     return `${side[1] === "Left" ? "L" : "R"} ${name}`;
   }
   return PTT_CODE_LABELS[c] || c;
 }
 
 /** Key caps of a push-to-talk binding, e.g. ["Ctrl", "Shift", "M"] (Cmd on a Mac). */
-export function acceleratorCaps(acceleratorId, { mac = false, spaceLabel = "Space" } = {}) {
+export function acceleratorCaps(acceleratorId, { mac = false, spaceLabel = "Space", names = null, layout = null } = {}) {
   const spec = parsePttBinding(acceleratorId) || parsePttBinding(defaultVoiceProfile().pttAccelerator);
   const caps = [];
   if (spec.mod) caps.push(mac ? "Cmd" : "Ctrl");
   if (spec.alt) caps.push(mac ? "Option" : "Alt");
   if (spec.shift) caps.push("Shift");
-  caps.push(pttCodeLabel(spec.code, { mac, spaceLabel }));
+  caps.push(pttCodeLabel(spec.code, { mac, spaceLabel, names, layout }));
   return caps;
+}
+
+// Descall+ accelerator key names (Electron syntax, desktop shells) -> KeyboardEvent.code, so
+// the Descall+ shortcut list shows the same caps as Ses ve Görüntü.
+const ACCEL_TOKEN_CODES = Object.freeze({
+  LControl: "ControlLeft", RControl: "ControlRight", LAlt: "AltLeft", RAlt: "AltRight",
+  LShift: "ShiftLeft", RShift: "ShiftRight", LSuper: "MetaLeft", RSuper: "MetaRight",
+  Up: "ArrowUp", Down: "ArrowDown", Left: "ArrowLeft", Right: "ArrowRight", Return: "Enter",
+  Plus: "Equal", Esc: "Escape", numdec: "NumpadDecimal", numadd: "NumpadAdd", numsub: "NumpadSubtract",
+  nummult: "NumpadMultiply", numdiv: "NumpadDivide", numenter: "NumpadEnter",
+  "`": "Backquote", "-": "Minus", "=": "Equal", "[": "BracketLeft", "]": "BracketRight", ";": "Semicolon",
+  "'": "Quote", ",": "Comma", ".": "Period", "/": "Slash", "\\": "Backslash",
+});
+
+/** KeyboardEvent.code for one Descall+ accelerator key ("LAlt" -> "AltLeft", "num5" -> "Numpad5"). */
+export function accelTokenCode(token) {
+  const k = String(token || "");
+  if (ACCEL_TOKEN_CODES[k]) return ACCEL_TOKEN_CODES[k];
+  if (/^[A-Z]$/.test(k)) return `Key${k}`;
+  if (/^[0-9]$/.test(k)) return `Digit${k}`;
+  if (/^num[0-9]$/.test(k)) return `Numpad${k.slice(3)}`;
+  return k;
 }
 
 /** Everything "Varsayılanlara dön" puts back (devices = system default). */

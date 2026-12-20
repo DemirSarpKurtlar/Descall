@@ -12,6 +12,8 @@ import {
   pttBindingFromKeyEvent,
   pttBindingFromMouseEvent,
   pttBindingTypesText,
+  pttUnusableKeyReason,
+  pttUnusableMouseReason,
   opusFmtp,
   opusOptionsForSenders,
   micRecapturePlan,
@@ -140,6 +142,36 @@ assert.equal(matchPushToTalkEvent({ type: "mousedown", button: 3 }, "Mouse4"), t
 assert.equal(matchPushToTalkEvent({ type: "mousedown", button: 4 }, "Mouse4"), false);
 assert.equal(matchPushToTalkEvent({ type: "keydown", code: "Mouse4" }, "Mouse4"), false);
 assert.equal(matchPushToTalkEvent({ type: "keydown", code: "KeyM", ctrlKey: true, shiftKey: true }, "mod+shift+KeyM"), true);
+
+// AltGr (right Alt on Turkish / German / most EU layouts): Windows reports Ctrl with it.
+assert.equal(pttBindingFromKeyEvent({ code: "AltRight", ctrlKey: true, altKey: true }), "AltRight", "AltGr records as itself, no Ctrl");
+assert.equal(pttBindingFromKeyEvent({ code: "AltRight", shiftKey: true }), "shift+AltRight");
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "AltRight", ctrlKey: true, altKey: true }, "AltRight"), true, "AltGr talks although Ctrl shows as held");
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "AltRight", ctrlKey: true, altKey: true }, "mod+AltRight"), true, "old 4.6.1 recording reads as AltRight");
+assert.ok(isValidPttBinding("mod+AltRight"));
+assert.deepEqual(parsePttBinding("mod+AltRight"), { code: "AltRight", mod: false, alt: false, shift: false, mouse: 0 });
+// A key bound alone keeps talking with another modifier held (Shift to run, Ctrl ...).
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "CapsLock", shiftKey: true, ctrlKey: true }, "CapsLock"), true);
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "F13", altKey: true }, "F13"), true);
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "KeyV", shiftKey: true }, "KeyV"), true, "Shift held to run");
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "KeyC", ctrlKey: true }, "KeyC"), false, "Ctrl+C keeps copying");
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "AltLeft", altKey: true, shiftKey: true }, "AltLeft"), true);
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "KeyM", ctrlKey: true }, "mod+shift+m"), false, "a combination stays exact");
+assert.equal(matchPushToTalkEvent({ type: "keydown", code: "KeyB", ctrlKey: true, shiftKey: true }, "mod+KeyB"), false);
+// Turkish keyboard keys are physical codes: "ö" = Comma, "ç" = Period, "<" = IntlBackslash.
+for (const code of ["Comma", "Period", "BracketLeft", "BracketRight", "Semicolon", "Quote", "IntlBackslash", "Backslash", "Minus", "Equal", "F24", "NumpadEnter", "Pause", "ScrollLock", "ContextMenu", "MediaPlayPause", "AudioVolumeMute", "Insert", "PrintScreen", "MetaLeft", "OSRight"]) {
+  assert.equal(pttBindingFromKeyEvent({ code }), code, `records ${code}`);
+  assert.equal(matchPushToTalkEvent({ type: "keydown", code }, code), true, `matches ${code}`);
+}
+// The recorder's honest messages.
+assert.equal(pttUnusableKeyReason({ code: "Escape", key: "Escape" }), "cancel");
+assert.equal(pttUnusableKeyReason({ code: "", key: "Unidentified" }), "unknown", "a key without a physical code (Fn ...)");
+assert.equal(pttUnusableKeyReason({ code: "Unidentified" }), "unknown");
+assert.equal(pttUnusableKeyReason({ code: "KeyV" }), "");
+assert.equal(pttUnusableKeyReason({ code: "ShiftLeft", shiftKey: true }), "", "a modifier waits for its release");
+assert.equal(pttUnusableMouseReason({ button: 0 }), "click");
+assert.equal(pttUnusableMouseReason({ button: 2 }), "click");
+assert.equal(pttUnusableMouseReason({ button: 3 }), "");
 
 // Release.
 assert.equal(isPushToTalkRelease({ type: "keyup", code: "KeyV" }, "KeyV"), true);

@@ -244,7 +244,7 @@ export const nested = {
       "hint": "Clique em um atalho e pressione as novas teclas. Esc cancela, Backspace apaga.",
       "enable": "Usar meus próprios atalhos",
       "enableDesc": "Desligado: valem os atalhos padrão.",
-      "holdDesc": "Segure para falar. Um botão lateral do mouse também funciona.",
+      "holdDesc": "Segure para falar. Um botão lateral do mouse ou uma tecla sozinha como Alt, Ctrl ou Shift também funciona.",
       "pressKey": "Pressione as teclas...",
       "pressKeyOrMouse": "Pressione teclas ou um botão do mouse...",
       "unbound": "Não definido",
@@ -269,6 +269,7 @@ export const nested = {
         "reserved": "{action}: {accel} é reservado pelo Descall.",
         "needs_modifier": "{action}: adicione Ctrl, Alt ou Shift a {accel}, senão a digitação em outros apps fica bloqueada.",
         "mouse_not_allowed": "{action}: botões do mouse só servem para apertar para falar.",
+        "hold_only": "{action}: {accel} sozinho só serve para apertar para falar.",
         "registered": "{action}: {accel} já está em uso.",
         "taken": "{action}: outro app já usa {accel}."
       }

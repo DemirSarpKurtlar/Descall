@@ -1,7 +1,9 @@
 //! Pure hotkey logic for the Descall+ global hotkeys (port of electron/premium/hotkeyLogic.cjs).
 //! Accelerators keep Electron's syntax ("CommandOrControl+Alt+M") so saved settings and the
 //! settings UI stay the same; [`to_plugin_accel`] converts one for tauri-plugin-global-shortcut.
-//! Mouse buttons ("Mouse4", "Mouse5") are only valid for hold-to-talk (Raw Input, not a hotkey).
+//! Mouse buttons ("Mouse4", "Mouse5") and a modifier key on its own ("LAlt", "RControl" ...)
+//! are only valid for hold-to-talk (Raw Input, not a hotkey: a global shortcut cannot be a lone
+//! modifier or a mouse button and has no key-up).
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -29,10 +31,13 @@ pub const NAMED_KEYS: &[&str] = &[
     "MediaStop", "MediaPlayPause", "Backquote", "Minus", "Equal", "BracketLeft", "BracketRight",
     "Semicolon", "Quote", "Comma", "Period", "Slash", "Backslash",
     "num0", "num1", "num2", "num3", "num4", "num5", "num6", "num7", "num8", "num9",
-    "numdec", "numadd", "numsub", "nummult", "numdiv",
+    "numdec", "numadd", "numsub", "nummult", "numdiv", "numenter", "IntlBackslash", "Pause",
 ];
 const MEDIA_KEYS: &[&str] = &["MediaNextTrack", "MediaPreviousTrack", "MediaStop", "MediaPlayPause", "VolumeUp", "VolumeDown", "VolumeMute"];
 const MOUSE_KEYS: &[&str] = &["Mouse3", "Mouse4", "Mouse5"];
+/// A modifier key on its own, left or right (hold-to-talk only). "IntlBackslash" is the key
+/// left of Z on ISO keyboards ("<" on Turkish / German layouts).
+pub const LONE_MODIFIER_KEYS: &[&str] = &["LControl", "RControl", "LAlt", "RAlt", "LShift", "RShift", "LSuper", "RSuper"];
 
 /// Shortcuts Descall already registers itself.
 pub const RESERVED: &[&str] = &["F12", "CommandOrControl+Shift+I", "F11"];
@@ -90,7 +95,7 @@ fn normalize_key(raw: &str) -> String {
     if lower.len() == 1 && lower.chars().all(|c| c.is_ascii_alphanumeric()) {
         return lower.to_uppercase();
     }
-    if let Some(k) = NAMED_KEYS.iter().find(|k| k.to_lowercase() == lower) {
+    if let Some(k) = NAMED_KEYS.iter().chain(LONE_MODIFIER_KEYS.iter()).find(|k| k.to_lowercase() == lower) {
         return (*k).to_string();
     }
     if s.chars().count() == 1 && "`-=[];',./\\".contains(s) {
@@ -122,7 +127,7 @@ pub fn normalize_accelerator(input: &str) -> String {
             return String::new();
         }
     }
-    if key.is_empty() || (is_mouse_binding(&key) && !mods.is_empty()) {
+    if key.is_empty() || (is_hold_only(&key) && !mods.is_empty()) {
         return String::new();
     }
     let mut out: Vec<String> = MODIFIER_ORDER.iter().filter(|m| mods.contains(m)).map(|m| m.to_string()).collect();
@@ -139,13 +144,23 @@ pub fn is_mouse_binding(accel: &str) -> bool {
     MOUSE_KEYS.contains(&accel)
 }
 
+pub fn is_lone_modifier(accel: &str) -> bool {
+    LONE_MODIFIER_KEYS.contains(&accel)
+}
+
+/// Bindings a global shortcut cannot carry (mouse buttons, a modifier on its own): they only
+/// work as hold-to-talk through Raw Input, never registered with the shortcut plugin.
+pub fn is_hold_only(accel: &str) -> bool {
+    is_mouse_binding(accel) || is_lone_modifier(accel)
+}
+
 pub fn is_media_key(accel: &str) -> bool {
     MEDIA_KEYS.contains(&accel)
 }
 
 /// A bare letter / digit / typing key without a modifier would swallow typing in other apps.
 pub fn needs_modifier(accel: &str) -> bool {
-    if accel.is_empty() || is_mouse_binding(accel) || is_media_key(accel) || accel.contains('+') {
+    if accel.is_empty() || is_hold_only(accel) || is_media_key(accel) || accel.contains('+') {
         return false;
     }
     (accel.len() == 1 && accel.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()))
@@ -201,7 +216,7 @@ impl Issue {
 }
 
 /// Problems with a binding map (in insertion order). Reasons: invalid | duplicate | reserved |
-/// needs_modifier | mouse_not_allowed | registered.
+/// needs_modifier | mouse_not_allowed | hold_only | registered.
 pub fn find_conflicts(bindings: &[(String, String)], is_registered: Option<&dyn Fn(&str) -> bool>, platform: &str) -> Vec<Issue> {
     let mut issues = Vec::new();
     let mut seen: HashMap<String, String> = HashMap::new();
@@ -221,6 +236,10 @@ pub fn find_conflicts(bindings: &[(String, String)], is_registered: Option<&dyn 
             issues.push(issue(&accel, "mouse_not_allowed"));
             continue;
         }
+        if is_lone_modifier(&accel) && !hold {
+            issues.push(issue(&accel, "hold_only"));
+            continue;
+        }
         if needs_modifier(&accel) && !hold {
             issues.push(issue(&accel, "needs_modifier"));
             continue;
@@ -236,7 +255,7 @@ pub fn find_conflicts(bindings: &[(String, String)], is_registered: Option<&dyn 
             continue;
         }
         if let Some(f) = is_registered {
-            if !is_mouse_binding(&accel) && f(&accel) {
+            if !is_hold_only(&accel) && f(&accel) {
                 issues.push(issue(&accel, "registered"));
             }
         }
@@ -248,7 +267,7 @@ pub fn find_conflicts(bindings: &[(String, String)], is_registered: Option<&dyn 
 /// (mouse buttons, unknown keys). "CommandOrControl" means Control off macOS.
 pub fn to_plugin_accel(accel: &str) -> Option<String> {
     let a = normalize_accelerator(accel);
-    if a.is_empty() || is_mouse_binding(&a) {
+    if a.is_empty() || is_hold_only(&a) {
         return None;
     }
     let mut out: Vec<String> = Vec::new();
@@ -280,6 +299,7 @@ pub fn to_plugin_accel(accel: &str) -> Option<String> {
         "numsub" => "NumpadSubtract".to_string(),
         "nummult" => "NumpadMultiply".to_string(),
         "numdiv" => "NumpadDivide".to_string(),
+        "numenter" => "NumpadEnter".to_string(),
         k if k.starts_with("num") && k.len() == 4 => format!("Numpad{}", &k[3..]),
         k => k.to_string(),
     };
@@ -309,6 +329,13 @@ mod tests {
         assert_eq!(normalize_value(&json!(42)), "");
         assert_eq!(normalize_accelerator("f24"), "F24");
         assert_eq!(normalize_accelerator("f25"), "");
+        assert_eq!(normalize_accelerator("lalt"), "LAlt", "a modifier on its own (hold to talk)");
+        assert_eq!(normalize_accelerator("RControl"), "RControl");
+        assert_eq!(normalize_accelerator("Shift+RControl"), "", "a lone modifier takes no modifiers");
+        assert_eq!(normalize_accelerator("intlbackslash"), "IntlBackslash", "the < key of Turkish / German keyboards");
+        assert_eq!(normalize_accelerator("Ctrl+numenter"), "Control+numenter");
+        assert_eq!(normalize_accelerator("pause"), "Pause");
+        assert!(is_hold_only("LShift") && is_hold_only("Mouse5") && !is_hold_only("CapsLock"));
     }
 
     #[test]
@@ -337,6 +364,10 @@ mod tests {
         assert_eq!(by("volume_up"), Some("needs_modifier"));
         assert_eq!(by("volume_down"), Some("mouse_not_allowed"));
         assert_eq!(by("push_to_talk"), None, "mouse is fine for hold-to-talk");
+        let lone = find_conflicts(&pairs(&[("toggle_mute", "LAlt"), ("push_to_talk", "RAlt")]), None, "win32");
+        assert_eq!(lone.iter().map(|i| (i.action.as_str(), i.reason)).collect::<Vec<_>>(), vec![("toggle_mute", "hold_only")], "a lone modifier is hold-to-talk only");
+        let reg = |_: &str| true;
+        assert!(find_conflicts(&pairs(&[("push_to_talk", "LControl")]), Some(&reg), "win32").is_empty(), "never probed as a shortcut");
         let two = pairs(&[("toggle_mute", "CommandOrControl+M"), ("toggle_deafen", "Control+M")]);
         assert_eq!(find_conflicts(&two, None, "win32")[0].reason, "duplicate");
         assert!(find_conflicts(&two, None, "darwin").is_empty());
@@ -356,5 +387,8 @@ mod tests {
         assert_eq!(to_plugin_accel("Super+Return").as_deref(), Some("Super+Enter"));
         assert_eq!(to_plugin_accel("Mouse4"), None);
         assert_eq!(to_plugin_accel("bogus"), None);
+        assert_eq!(to_plugin_accel("LAlt"), None, "a lone modifier is no shortcut");
+        assert_eq!(to_plugin_accel("Alt+numenter").as_deref(), Some("Alt+NumpadEnter"));
+        assert_eq!(to_plugin_accel("Control+IntlBackslash").as_deref(), Some("Control+IntlBackslash"));
     }
 }

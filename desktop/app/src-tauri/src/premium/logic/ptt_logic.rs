@@ -97,8 +97,59 @@ pub fn vk_for_key(key: &str) -> Option<u16> {
         "numsub" => 0x6D,
         "nummult" => 0x6A,
         "numdiv" => 0x6F,
+        "numenter" => VK_NUMPAD_ENTER,
+        "IntlBackslash" => 0xE2, // VK_OEM_102, the < key left of Z on ISO keyboards
+        "Pause" => 0x13,
+        // A modifier on its own, by side (VK_LSHIFT ... VK_RWIN).
+        "LShift" => 0xA0,
+        "RShift" => 0xA1,
+        "LControl" => 0xA2,
+        "RControl" => 0xA3,
+        "LAlt" => 0xA4,
+        "RAlt" => 0xA5,
+        "LSuper" => 0x5B,
+        "RSuper" => 0x5C,
         _ => return None,
     })
+}
+
+/// Not a real virtual-key code: Raw Input reports the numpad Enter as VK_RETURN with the E0
+/// flag, [`raw_vk`] gives it this value so it can be bound apart from the main Enter.
+pub const VK_NUMPAD_ENTER: u16 = 0xE00D;
+
+/// RAWKEYBOARD.Flags bit for an E0-prefixed (extended) key.
+pub const RI_KEY_E0: u16 = 0x02;
+
+/// The virtual-key code a Raw Input keyboard record stands for, by side: Raw Input gives the
+/// generic VK_SHIFT / VK_CONTROL / VK_MENU for both sides (the side is in the scan code / E0
+/// flag), and VK_RETURN for both Enter keys. Everything else is passed through.
+pub fn raw_vk(vkey: u16, make_code: u16, flags: u16) -> u16 {
+    let e0 = flags & RI_KEY_E0 != 0;
+    match vkey {
+        0x10 => {
+            if make_code == 0x36 {
+                0xA1
+            } else {
+                0xA0
+            }
+        }
+        0x11 => {
+            if e0 {
+                0xA3
+            } else {
+                0xA2
+            }
+        }
+        0x12 => {
+            if e0 {
+                0xA5
+            } else {
+                0xA4
+            }
+        }
+        0x0D if e0 => VK_NUMPAD_ENTER,
+        v => v,
+    }
 }
 
 /// With NumLock off, the numpad digits arrive as navigation keys (VK_INSERT, VK_END ...).
@@ -262,6 +313,11 @@ mod tests {
         assert!(matches!(binding_to_spec("`"), Some(HookSpec::Key { vk: 0xC0, .. })));
         assert!(matches!(binding_to_spec("num1"), Some(HookSpec::Key { vk: 0x61, alt_vk: Some(0x23), .. })));
         assert_eq!(binding_to_spec("Ctrl+Nope"), None);
+        assert!(matches!(binding_to_spec("LAlt"), Some(HookSpec::Key { vk: 0xA4, ctrl: false, alt: false, .. })), "a lone modifier needs no modifier flag");
+        assert!(matches!(binding_to_spec("RControl"), Some(HookSpec::Key { vk: 0xA3, .. })));
+        assert!(matches!(binding_to_spec("IntlBackslash"), Some(HookSpec::Key { vk: 0xE2, .. })));
+        assert!(matches!(binding_to_spec("numenter"), Some(HookSpec::Key { vk: VK_NUMPAD_ENTER, .. })));
+        assert!(matches!(binding_to_spec("F24"), Some(HookSpec::Key { vk: 0x87, .. })));
         assert_eq!(binding_to_spec(""), None);
     }
 
@@ -279,6 +335,25 @@ mod tests {
         assert_eq!(match_event(&m4, &InputEvent::KeyDown { vk: 4, ctrl: false, alt: false, shift: false, meta: false }), None);
         let n1 = binding_to_spec("num1").unwrap();
         assert_eq!(match_event(&n1, &InputEvent::KeyDown { vk: 0x23, ctrl: false, alt: false, shift: false, meta: false }), Some(Edge::Down), "NumLock off");
+    }
+
+    #[test]
+    fn raw_sides() {
+        assert_eq!(raw_vk(0x10, 0x2A, 0), 0xA0, "left shift");
+        assert_eq!(raw_vk(0x10, 0x36, 0), 0xA1, "right shift (own scan code, no E0)");
+        assert_eq!(raw_vk(0x11, 0x1D, 0), 0xA2, "left ctrl");
+        assert_eq!(raw_vk(0x11, 0x1D, RI_KEY_E0), 0xA3, "right ctrl");
+        assert_eq!(raw_vk(0x12, 0x38, 0), 0xA4, "left alt");
+        assert_eq!(raw_vk(0x12, 0x38, RI_KEY_E0 | 1), 0xA5, "right alt / AltGr, key up");
+        assert_eq!(raw_vk(0x0D, 0x1C, 0), 0x0D, "main Enter");
+        assert_eq!(raw_vk(0x0D, 0x1C, RI_KEY_E0), VK_NUMPAD_ENTER);
+        assert_eq!(raw_vk(0x41, 0x1E, 0), 0x41);
+        let ra = binding_to_spec("RAlt").unwrap();
+        // AltGr: Windows sends a fake left Ctrl first; the right Alt still talks with Ctrl held.
+        let down = InputEvent::KeyDown { vk: raw_vk(0x12, 0x38, RI_KEY_E0), ctrl: true, alt: true, shift: false, meta: false };
+        assert_eq!(match_event(&ra, &down), Some(Edge::Down));
+        assert_eq!(match_event(&ra, &InputEvent::KeyUp { vk: raw_vk(0x12, 0x38, RI_KEY_E0 | 1) }), Some(Edge::Up));
+        assert_eq!(match_event(&ra, &InputEvent::KeyDown { vk: raw_vk(0x12, 0x38, 0), ctrl: false, alt: true, shift: false, meta: false }), None, "left Alt is another key");
     }
 
     #[test]

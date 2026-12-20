@@ -66,7 +66,7 @@ mod win {
     };
 
     use super::{Listener, OnEdge};
-    use crate::premium::logic::ptt_logic::{match_event, HookSpec, InputEvent};
+    use crate::premium::logic::ptt_logic::{match_event, raw_vk, HookSpec, InputEvent};
 
     const RI_KEY_BREAK: u16 = 1;
     // RAWMOUSE usButtonFlags.
@@ -97,14 +97,17 @@ mod win {
             match spec {
                 HookSpec::Key { vk, alt_vk, .. } if raw.header.dwType == RIM_TYPEKEYBOARD.0 => {
                     let k = raw.data.keyboard;
-                    if k.VKey != *vk && Some(k.VKey) != *alt_vk {
+                    // Left / right modifiers and the numpad Enter by side (raw_vk), so a
+                    // binding on "Right Alt" or "Left Ctrl" alone is seen as that key.
+                    let v = raw_vk(k.VKey, k.MakeCode, k.Flags);
+                    if v != *vk && Some(v) != *alt_vk {
                         return None;
                     }
                     if k.Flags & RI_KEY_BREAK != 0 {
-                        return Some(InputEvent::KeyUp { vk: k.VKey });
+                        return Some(InputEvent::KeyUp { vk: v });
                     }
                     Some(InputEvent::KeyDown {
-                        vk: k.VKey,
+                        vk: v,
                         ctrl: held(VK_CONTROL.0),
                         alt: held(VK_MENU.0),
                         shift: held(VK_SHIFT.0),

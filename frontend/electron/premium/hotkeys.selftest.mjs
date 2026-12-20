@@ -20,6 +20,13 @@ assert.equal(L.normalizeAccelerator("Ctrl+Shift"), "", "a key is required");
 assert.equal(L.normalizeAccelerator("Ctrl+Nope"), "");
 assert.equal(L.normalizeAccelerator("mediaplaypause"), "MediaPlayPause");
 assert.equal(L.normalizeAccelerator(42), "");
+// A modifier on its own and the ISO / numpad keys (hold to talk), same names as the Tauri shell.
+assert.equal(L.normalizeAccelerator("lalt"), "LAlt");
+assert.equal(L.normalizeAccelerator("Shift+RControl"), "", "a lone modifier takes no modifiers");
+assert.equal(L.normalizeAccelerator("intlbackslash"), "IntlBackslash");
+assert.equal(L.normalizeAccelerator("Ctrl+numenter"), "Control+numenter");
+assert.ok(L.isHoldOnly("RShift") && L.isHoldOnly("Mouse5") && !L.isHoldOnly("CapsLock"));
+assert.deepEqual(L.findConflicts({ toggle_mute: "LAlt", push_to_talk: "RAlt" }, { platform: "win32", isRegistered: () => true }).map((i) => [i.action, i.reason]), [["toggle_mute", "hold_only"]]);
 
 // 2. Bindings: defaults unless custom hotkeys are allowed; "" switches an action off.
 const defaults = L.resolveBindings({ toggle_mute: "Alt+F1" });
@@ -97,6 +104,10 @@ assert.equal(sp.keycode, 57);
 assert.equal(sp.ctrl, true);
 assert.equal(bindingToHookSpec("Up", K).keycode, 3);
 assert.equal(bindingToHookSpec("Ctrl+Nope", K), null);
+const ra = bindingToHookSpec("RAlt", { ...K, AltRight: 0x0e38 });
+assert.equal(ra.keycode, 0x0e38, "right Alt alone");
+assert.equal(matchHookEvent(ra, "keydown", { keycode: 0x0e38, altKey: true, ctrlKey: true }), "down", "AltGr also reports Ctrl");
+assert.equal(bindingToHookSpec("LControl", { Ctrl: 0x1d }).keycode, 0x1d);
 assert.equal(matchHookEvent(sp, "keydown", { keycode: 57, ctrlKey: true }), "down");
 assert.equal(matchHookEvent(sp, "keydown", { keycode: 57, ctrlKey: false }), null, "modifier required to start");
 assert.equal(matchHookEvent(sp, "keyup", { keycode: 57 }), "up", "release ends talk whatever else is held");
