@@ -13,6 +13,7 @@
  *   invite        a member may enter while the room is locked / hidden
  *   closeRoom     "Odayı kapat" / empty room: voice ended, row + overwrites deleted, deleted event
  *   setCreator    channel settings "Geçici odalar" (MANAGE_CHANNELS on that channel)
+ *   onAccessChanged  the creator's (or its category's) overrides changed: rooms re-copy them
  *   onSeatJoined / onSeatLeft   hooks from socket/serverVoiceHandlers.js (seat map changes):
  *                 a room is "empty" only once its last seat is gone, i.e. after the 45 s seat
  *                 reconnect grace (a dropped member keeps the seat until then), then it waits
@@ -610,6 +611,57 @@ async function setCreator({ io, serverId, channelId, actorId, enabled, config: i
   return next;
 }
 
+// ── creator rules changed ─────────────────────────────────────────────────────
+
+/**
+ * Channel overrides changed (routes/servers.js notifyAccess). Rooms hold a copy of their
+ * creator's effective rules, so when the creator's own rules change, or its category's (it
+ * follows them while it has none of its own), every open room of it is re-copied and the
+ * normal access pass runs for the rooms (lists resync, seats that lost VIEW / CONNECT leave).
+ * Returns the number of rooms rebuilt. Never throws.
+ */
+async function onAccessChanged(io, serverId, { channelId = null, channelIds = null } = {}) {
+  const changed = new Set([channelId, ...(Array.isArray(channelIds) ? channelIds : [])].filter(Boolean).map(lower));
+  if (!serverId || !changed.size) return 0;
+  try {
+    if (!(await store.ready())) return 0;
+    const list = await store.listRooms(serverId);
+    if (!list.length) return 0;
+    const byCreator = new Map();
+    for (const r of list) {
+      const cid = lower(r.temp_parent_id);
+      if (!cid) continue;
+      if (!byCreator.has(cid)) byCreator.set(cid, []);
+      byCreator.get(cid).push(r);
+    }
+    const rebuilt = [];
+    for (const [cid, group] of byCreator) {
+      let hit = changed.has(cid);
+      if (!hit) {
+        const creator = await store.loadChannel(serverId, cid).catch(() => null);
+        hit = Boolean(creator?.parent_id && changed.has(lower(creator.parent_id)));
+      }
+      if (!hit) continue;
+      for (const r of group) {
+        if (changed.has(lower(r.id)) || closing.has(lower(r.id))) continue;
+        const row = await store.loadChannel(serverId, r.id).catch(() => null);
+        if (!row || !model.isTempRoom(row)) continue;
+        noteChannel(row);
+        await rebuildAccess(row);
+        rebuilt.push(String(row.id));
+      }
+    }
+    if (rebuilt.length) {
+      const { notifyServerAccessChanged } = require("../serverAccessRealtime");
+      void notifyServerAccessChanged(io, serverId, { channelIds: rebuilt });
+    }
+    return rebuilt.length;
+  } catch (err) {
+    console.warn("[TEMP_ROOMS] rules re-copy failed:", err?.message || err);
+    return 0;
+  }
+}
+
 // ── seat hooks ────────────────────────────────────────────────────────────────
 
 function cancel(channelId) {
@@ -822,6 +874,7 @@ module.exports = {
   setCreator,
   onSeatJoined,
   onSeatLeft,
+  onAccessChanged,
   sweepOnce,
   start,
   isKnownRoom: (id) => rooms.has(lower(id)),

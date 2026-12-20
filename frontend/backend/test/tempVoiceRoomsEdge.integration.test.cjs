@@ -9,6 +9,9 @@
  *      tried to hand the closing room to the next person and logged "seat-left hook failed"
  *      on every close), the delete is the last event viewers get
  *   5. a fresh room whose owner never comes passes to the person inside once the wait is over
+ *   6. changing the creator's rules (or its category's, when the creator follows it) reaches
+ *      the rooms already open: they kept the old copy, so a creator made private left its
+ *      rooms public until they closed
  * Same harness as tempVoiceRooms.integration.test.cjs (fake db, real routes + sockets).
  * Run from frontend/: node backend/test/tempVoiceRoomsEdge.integration.test.cjs
  */
@@ -255,6 +258,30 @@ async function check(name, fn) {
     assert.equal(channel(room.id).temp_owner_id, uid("erin"), "after the wait the room goes to whoever has been in it longest");
     await call("dave", "DELETE", `/servers/${S1}/temp-rooms/${room.id}`);
     await sleep(120);
+  });
+
+  await check("the creator's new rules reach its open rooms (own rules and category rules)", async () => {
+    const room = await open("carol");
+    assert.equal((await join("carol", room.id)).kind, "joined");
+    // The owner makes the creator Staff-only: @everyone loses VIEW there.
+    const put = await call("alice", "PUT", `/servers/${S1}/channels/${C1}/overrides`, { targetType: "role", targetId: "r1-every", permissions: { VIEW_CHANNEL: "deny" } });
+    assert.equal(put.status, 200, JSON.stringify(put.body));
+    await sleep(200);
+    assert.equal((await join("dave", room.id)).kind, "error", "Dave still got into a room of a creator he can no longer see");
+    assert.equal((await join("carol", room.id)).kind, "joined", "the owner keeps her room");
+    // Back to open, then the category (which the creator follows once it has no own rules).
+    const del = await call("alice", "DELETE", `/servers/${S1}/channels/${C1}/overrides/role/r1-every`);
+    assert.ok(del.status === 200 || del.status === 204, JSON.stringify(del.body));
+    await sleep(200);
+    assert.equal((await join("dave", room.id)).kind, "joined", "open again");
+    await leave("dave", room.id);
+    const cat = await call("alice", "PUT", `/servers/${S1}/channels/${CAT}/overrides`, { targetType: "role", targetId: "r1-every", permissions: { CONNECT: "deny" } });
+    assert.equal(cat.status, 200, JSON.stringify(cat.body));
+    await sleep(200);
+    assert.equal((await join("dave", room.id)).kind, "error", "the category's CONNECT deny did not reach the room");
+    await call("alice", "DELETE", `/servers/${S1}/channels/${CAT}/overrides/role/r1-every`);
+    await call("carol", "DELETE", `/servers/${S1}/temp-rooms/${room.id}`);
+    await sleep(150);
   });
 
   console.log(`tempVoiceRoomsEdge.integration: ${passed} checks passed`);
