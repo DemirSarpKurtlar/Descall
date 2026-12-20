@@ -17,7 +17,7 @@
  * With DESCALL_E2E_SHOTS set it saves screenshots (docs/design/spoiler/built-*.png).
  *
  * Run from frontend/ against a build that points at the mock:
- *   VITE_API_BASE_URL=http://127.0.0.1:5397 VITE_SOCKET_URL=http://127.0.0.1:5397 \
+ *   VITE_API_BASE_URL=http://127.0.0.1:5483 VITE_SOCKET_URL=http://127.0.0.1:5483 \
  *     npx vite build --outDir dist-e2e
  *   node e2e/spoiler.e2e.cjs
  * Env: PLAYWRIGHT_CORE, CHROME_PATH, DESCALL_E2E_DIST, DESCALL_E2E_SHOTS, DESCALL_E2E_DEVICES=desktop,desktop-light,iphone.
@@ -32,7 +32,7 @@ const pw = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const { Server } = require(require.resolve('socket.io', { paths: [path.join(__dirname, '../backend/node_modules'), __dirname] }));
 
 const DIST = process.env.DESCALL_E2E_DIST || path.join(__dirname, '../dist-e2e');
-const PORT = Number(process.env.DESCALL_E2E_PORT || 5397);
+const PORT = Number(process.env.DESCALL_E2E_PORT || 5483);
 const SHOTS = process.env.DESCALL_E2E_SHOTS || '';
 const PREFIX = 'built';
 const BEFORE = false;
@@ -150,6 +150,11 @@ async function waitFor(page, label, fn, arg, timeoutMs = 15000) {
     await sleep(120);
   }
   throw new Error(`${label}: not reached (last ${JSON.stringify(last)})`);
+}
+// Headless Chrome under load draws frames only on demand: pump a few so rAF work and the
+// CSS transitions really run before the next read.
+async function pump(page, n = 3) {
+  for (let i = 0; i < n; i += 1) { await page.screenshot({ type: 'jpeg', quality: 10 }).catch(() => {}); await sleep(120); }
 }
 async function shot(page, name, clip) {
   if (!SHOTS) return;
@@ -282,10 +287,13 @@ async function runDevice(browser, base, dev) {
       check(media.ok && /SPOILER/.test(media.chip) && /blur/.test(media.filter), `spoiler picture: chip "${media.chip}", ${media.filter}`);
       // Open Kerem's part (the draft's "açılmış" state).
       const k = await page.evaluate(partState, 'Ekko’nun');
+      const hitK = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? `${e.tagName}.${String(e.className).slice(0, 60)}` : 'none'; }, [k.rect.x, k.rect.y]);
       await page.mouse.click(k.rect.x, k.rect.y);
-      await sleep(400);
-      const k2 = await page.evaluate(partState, 'Ekko’nun');
-      check(k2.open && k2.color !== 'rgba(0, 0, 0, 0)', 'a click opens it');
+      let k2 = await page.evaluate(partState, 'Ekko’nun');
+      for (let i = 0; i < 60 && !k2.open; i += 1) { await sleep(150); k2 = await page.evaluate(partState, 'Ekko’nun'); }
+      await pump(page); // the 220 ms thaw (transition + animation) has run
+      k2 = await page.evaluate(partState, 'Ekko’nun');
+      check(k2.open && k2.color !== 'rgba(0, 0, 0, 0)', `a click opens it (hit ${hitK}, color ${k2.color})`);
       check(!(await page.evaluate(partState, 'Jinx sonunda')).open, 'other parts stay hidden');
       // Keyboard: Tab to a part, Enter opens (checked on a fresh part, then hidden again below).
       // Composer: type, select, the format bar.
@@ -299,15 +307,17 @@ async function runDevice(browser, base, dev) {
       // Hover state of Ayşe's part with its tooltip (the draft's main desk shot).
       const a2 = await page.evaluate(partState, 'Jinx sonunda');
       await page.mouse.move(a2.rect.x, a2.rect.y);
-      await sleep(700);
-      const tipShown = await page.evaluate(() => { const t = [...document.querySelectorAll('.msg-spoiler-tip')].find((x) => getComputedStyle(x).opacity === '1'); return { ok: true, tip: t ? t.textContent : '' }; });
-      check(/Göstermek için tıkla/.test(tipShown.tip), `hover tooltip ("${tipShown.tip}")`);
+      await waitFor(page, 'tooltip', () => ({ ok: [...document.querySelectorAll('.msg-spoiler-tip')].some((x) => Number(getComputedStyle(x).opacity) > 0.95) }), null, 4000).catch(() => null);
+      const hitA = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? `${e.tagName}.${String(e.className).slice(0, 60)}` : 'none'; }, [a2.rect.x, a2.rect.y]);
+      const tips = await page.evaluate(() => [...document.querySelectorAll('.msg-spoiler-tip')].map((x) => getComputedStyle(x).opacity).join(','));
+      const tipShown = await page.evaluate(() => { const t = [...document.querySelectorAll('.msg-spoiler-tip')].find((x) => Number(getComputedStyle(x).opacity) > 0.95); return { ok: true, tip: t ? t.textContent : '' }; });
+      check(/Göstermek için tıkla/.test(tipShown.tip), `hover tooltip ("${tipShown.tip}", hit ${hitA}, opacities ${tips})`);
       // Keep the selection visible for the shot.
       await page.evaluate(() => { const t = document.querySelector('.composer-container textarea'); t.focus(); t.setSelectionRange(17, t.value.length); document.dispatchEvent(new Event('selectionchange')); });
       await sleep(300);
       await shot(page, `${dev}-group`);
       await page.click('[data-testid="spoiler-format-bar"] [data-format="spoiler"]');
-      await sleep(250);
+      await pump(page, 2);
       const v1 = await page.evaluate(fieldValue);
       check(v1.v === 'Final sahnesinde ||Caitlyn de oradaydı||', `Spoiler button wraps the selection ("${v1.v}")`);
       await shot(page, `${dev}-composer`, await page.evaluate(() => { const c = document.querySelector('.composer-container'); const r = c.getBoundingClientRect(); return { x: r.left, y: Math.max(0, r.top - 70), width: r.width, height: r.height + 76 }; }));
@@ -315,35 +325,35 @@ async function runDevice(browser, base, dev) {
       await page.evaluate(() => { const t = document.querySelector('.composer-container textarea'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); });
       await page.keyboard.press(' ');
       await page.keyboard.press('Control+Shift+KeyS');
-      await sleep(200);
+      await pump(page, 2);
       const v2 = await page.evaluate(fieldValue);
       check(v2.v.endsWith(' ||  ||'), `Ctrl Shift S with no selection drops an empty pair ("${v2.v}")`);
       // Right click on a selection: the composer menu.
       await page.evaluate(() => { const t = document.querySelector('.composer-container textarea'); t.focus(); t.setSelectionRange(0, 5); });
       const tr = await page.evaluate(() => { const r = document.querySelector('.composer-container textarea').getBoundingClientRect(); return { x: r.left + 20, y: r.top + r.height / 2 }; });
       await page.mouse.click(tr.x, tr.y, { button: 'right' });
-      await sleep(400);
-      const menu = await page.evaluate(() => { const m = document.querySelector('.ctxm'); return { ok: !!m, text: m ? [...m.querySelectorAll('.ctxm-item')].map((x) => x.textContent.trim()).join(' | ') : '' }; });
+      await pump(page);
+      const menu = await waitFor(page, 'composer menu', () => { const m = document.querySelector('.ctxm'); const text = m ? [...m.querySelectorAll('.ctxm-item')].map((x) => x.textContent.trim()).join(' | ') : ''; return { ok: !!m && /Spoiler/.test(text), text }; }, null, 4000).catch(() => ({ ok: false, text: '' }));
       check(menu.ok && /Kes/.test(menu.text) && /Kopyala/.test(menu.text) && /Kalın/.test(menu.text) && /İtalik/.test(menu.text) && /Kod/.test(menu.text) && /Spoiler olarak işaretle/.test(menu.text), `right click on a selection: ${menu.text}`);
       if (dev === 'desktop') await shot(page, 'desktop-composer-menu', await page.evaluate(() => { const m = document.querySelector('.ctxm'); const r = m.getBoundingClientRect(); return { x: Math.max(0, r.left - 40), y: Math.max(0, r.top - 70), width: r.width + 80, height: r.height + 150 }; }));
       await page.keyboard.press('Escape');
-      await sleep(200);
+      await pump(page, 2);
       // The spoiler picture: first click opens it.
       const mpos = await page.evaluate(() => { const r = document.querySelector('.message-media.is-spoiler').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
       await page.mouse.click(mpos.x, mpos.y);
-      await sleep(400);
+      await pump(page);
       const mOpen = await page.evaluate(() => ({ ok: true, still: !!document.querySelector('.message-media.is-spoiler'), viewer: !!document.querySelector('.media-viewer, .mv2, [data-media-viewer]') }));
       check(!mOpen.still && !mOpen.viewer, 'the first click opens the picture (no viewer yet)');
       // Right click on Kerem's opened message: "Spoiler'ı gizle" hides it again.
       const k3 = await page.evaluate(partState, 'Ekko’nun');
       const bubble = await page.evaluate((y) => { const b = [...document.querySelectorAll('.message-bubble[data-message-id]')].find((x) => { const r = x.getBoundingClientRect(); return r.top <= y && r.bottom >= y; }); const r = b.getBoundingClientRect(); return { x: r.left + 12, y: r.top + 10 }; }, k3.rect.y);
       await page.mouse.click(bubble.x, bubble.y, { button: 'right' });
-      await sleep(400);
-      const hideItem = await page.evaluate(() => { const b = document.querySelector('[data-testid="menu-hide-spoiler"]'); return { ok: !!b, text: b ? b.textContent.trim() : '' }; });
+      await pump(page);
+      const hideItem = await waitFor(page, 'hide item', () => { const b = document.querySelector('[data-testid="menu-hide-spoiler"]'); return { ok: !!b, text: b ? b.textContent.trim() : '' }; }, null, 4000).catch(() => ({ ok: false, text: '' }));
       check(hideItem.ok && /Spoiler'ı gizle/.test(hideItem.text), `right click offers "${hideItem.text}"`);
       if (hideItem.ok) {
         await page.click('[data-testid="menu-hide-spoiler"]');
-        await sleep(300);
+        await pump(page, 2);
         check(!(await page.evaluate(partState, 'Ekko’nun')).open, 'hidden again');
       }
     }
