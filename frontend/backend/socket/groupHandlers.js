@@ -308,7 +308,7 @@ function registerGroupHandlers(io, socket, state) {
       mediaUrl = null;
       mediaType = "poll_v2";
       replyTo = null;
-    } else if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card") {
+    } else if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card" || mediaType === "chat_game") {
       mediaType = null;
     }
     try {

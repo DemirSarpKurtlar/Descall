@@ -1,6 +1,7 @@
 import { localizeMemberEventPreview } from "./groupMemberEvents.js";
 import { plainText } from "./messageMarkdown.js";
 import { stickerPreviewText } from "./descallStickers.js";
+import { gamePreviewText } from "./chatGames/store.js";
 
 /** English system previews the API stores on DM and group rows. */
 const LIST_PREVIEW_KEYS = ["📞 Call", "📷 Photo", "🎤 Voice message", "📎 Attachment"];
@@ -63,6 +64,9 @@ export const BIRTHDAY_CARD_PREVIEW = "Birthday card";
 function localizePreviewBody(body, t) {
   if (LIST_PREVIEW_KEYS.includes(body)) return t(body);
   if (body === BIRTHDAY_CARD_PREVIEW) return t("bday.preview.card");
+  // A chat game card ("__game__:xox:<id>"): the live line, "XOX · sıra sende" (lib/chatGames).
+  const game = gamePreviewText(body, t);
+  if (game) return game;
   if (Object.prototype.hasOwnProperty.call(POKE_KEYS, body)) return t(POKE_KEYS[body]);
   if (Object.prototype.hasOwnProperty.call(STORY_KEYS, body)) return t(STORY_KEYS[body]);
   // Descall stickers / logo emoji (messaging phase 4) read as words, not tokens.

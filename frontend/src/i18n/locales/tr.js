@@ -26,6 +26,7 @@ import { ISV_TR } from "./isv.tr.js";
 import { BCEL_TR } from "./bcel.tr.js";
 import { STS_TR } from "./sts.tr.js";
 import { DWH_TR } from "./dwh.tr.js";
+import { CGM_TR } from "./cgm.tr.js";
 import { SNF_TR } from "./snf.tr.js";
 import { STO_TR } from "./sto.tr.js";
 import { BDAY_TR } from "./bday.tr.js";
@@ -181,6 +182,7 @@ export const nested = {
   bcel: BCEL_TR,
   sts: STS_TR,
   dwh: DWH_TR,
+  cgm: CGM_TR,
   snf: SNF_TR,
   sto: STO_TR,
   bday: BDAY_TR,

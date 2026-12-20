@@ -675,6 +675,11 @@ app.use("/api/stories", require("./routes/stories"));
 // Yakın arkadaşlar listesi (draft A "Instagram gibi", Dec 2026): the owner's private list; a
 // story with audience "close" is visible only to friends on it (lib/closeFriends, lib/stories).
 app.use("/api/close-friends", require("./routes/closeFriends"));
+// Sohbet içi mini oyunlar (draft A "Sohbet kartı", Dec 2026): XOX, Dört Bağla, Kelime zinciri,
+// Bilgi yarışması as live cards in DMs, groups and server channels; points only (lib/chatGames).
+// The timer sweeper (opsJobs chatGamesSweep, leader only) sleeps until the next deadline.
+app.use("/api/chat-games", require("./routes/chatGames"));
+require("./lib/chatGames/sweeper").start({ getIo: () => require("./lib/reengage/io").getIo() });
 require("./lib/stories/sweep").start();
 // Story reminders (voice invite start, countdown Hatırlat; opsJobs storyReminders, leader only).
 require("./lib/stories/reminders").start();

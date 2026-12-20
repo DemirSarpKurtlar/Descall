@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
 import { attachDailyWheelSocket, resetDailyWheel } from "./lib/dailyWheelStore";
 import { attachAnniversarySocket, refreshAnniversaryToday, resetAnniversaries } from "./lib/friendAnniversaryStore";
+import { bindChatGameSocket, setChatGamesMe } from "./lib/chatGames/store";
 import { attachStoriesSocket, openStoryViewer, resetStories } from "./lib/stories/store";
 import { attachUnreadMarksSocket, clearUnreadMark, getUnreadMark, loadUnreadMarks, markUnread as markUnreadStore, noteUnreadMarkMessage, resetUnreadMarks, restoreUnreadMark, syncUnreadMarkLoaded, unreadMarksReady, useUnreadMarks } from "./lib/unreadMarksStore";
 import { markKey as unreadMarkKey, overlayCounts as overlayUnreadMarks } from "./lib/unreadMarks";
@@ -699,6 +700,9 @@ export default function App() {
     };
   }, []);
   const [me, setMe] = useState(() => normalizeUser(getUser()));
+  useEffect(() => {
+    setChatGamesMe(me?.id || null);
+  }, [me?.id]);
   // Gizli Geçit (hidden badge #71): Konami code / 7 taps on a Descall logo while signed in.
   useBadgeSecrets(Boolean(me?.id));
   // Sign-out or another account: profiles cached for the last session (profile window and hover
@@ -3483,6 +3487,8 @@ export default function App() {
     // Arkadaşlık yıl dönümü (lib/friendAnniversaryStore.js): today's list + the 09:00 notice.
     attachAnniversarySocket(socket);
     void refreshAnniversaryToday({ force: true });
+    // Chat mini games (lib/chatGames/store.js): live cards and chat list lines.
+    bindChatGameSocket(socket);
 
     // Message DesCoin cap reached: one notice per window (backend lib/descoinMessageReward.js).
     socket.on("descoin:cap", ({ kind, scope, limit, resetAt } = {}) => {

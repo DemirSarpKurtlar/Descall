@@ -30,6 +30,7 @@ import { ISV_PT_BR } from "./isv.pt-BR.js";
 import { BCEL_PT_BR } from "./bcel.pt-BR.js";
 import { STS_PT_BR } from "./sts.pt-BR.js";
 import { DWH_PT_BR } from "./dwh.pt-BR.js";
+import { CGM_PT_BR } from "./cgm.pt-BR.js";
 import { SNF_PT_BR } from "./snf.pt-BR.js";
 import { STO_PT_BR } from "./sto.pt-BR.js";
 import { BDAY_PT_BR } from "./bday.pt-BR.js";
@@ -154,6 +155,7 @@ export const nested = {
   "bcel": BCEL_PT_BR,
   "sts": STS_PT_BR,
   "dwh": DWH_PT_BR,
+  "cgm": CGM_PT_BR,
   "snf": SNF_PT_BR,
   "sto": STO_PT_BR,
   "bday": BDAY_PT_BR,

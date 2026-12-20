@@ -30,6 +30,7 @@ import { ISV_DE } from "./isv.de.js";
 import { BCEL_DE } from "./bcel.de.js";
 import { STS_DE } from "./sts.de.js";
 import { DWH_DE } from "./dwh.de.js";
+import { CGM_DE } from "./cgm.de.js";
 import { SNF_DE } from "./snf.de.js";
 import { STO_DE } from "./sto.de.js";
 import { BDAY_DE } from "./bday.de.js";
@@ -154,6 +155,7 @@ export const nested = {
   "bcel": BCEL_DE,
   "sts": STS_DE,
   "dwh": DWH_DE,
+  "cgm": CGM_DE,
   "snf": SNF_DE,
   "sto": STO_DE,
   "bday": BDAY_DE,

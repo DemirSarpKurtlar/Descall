@@ -12,7 +12,7 @@ export const FORWARD_STAGGER_MS = 260;
 export const OPEN_FORWARD_EVENT = "descall:forward-message";
 
 const NOT_FORWARDABLE_TYPES = new Set(["call_summary", "active_call", "member_removed", "member_left"]);
-const NOT_FORWARDABLE_MEDIA = new Set(["poll_v2", "poll_end", "app_card"]);
+const NOT_FORWARDABLE_MEDIA = new Set(["poll_v2", "poll_end", "app_card", "chat_game"]);
 
 /** The forward mark the server stores in reply_to (never a real quote: no id). */
 export function isForwardedMeta(meta) {

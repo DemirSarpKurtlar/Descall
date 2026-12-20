@@ -114,6 +114,7 @@ export const AOPS_TR = {
     "antibotRetention": "DesCoin bot koruması saklama",
     "antibotRisk": "DesCoin bot koruması risk",
     "autoBadges": "Otomatik rozetler",
+    "chatGamesSweep": "Sohbet oyunu süreleri",
     "descoinReconcile": "DesCoin mutabakatı",
     "birthdayNotify": "Doğum günü bildirimleri",
     "dailyWheel": "Günlük çark (deneme bitişi, hazır bildirimi)",

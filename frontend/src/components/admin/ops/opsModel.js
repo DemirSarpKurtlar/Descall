@@ -18,6 +18,7 @@ export const JOB_NAMES = Object.freeze([
   "autoBadges",
   "birthdayNotify",
   "dailyWheel",
+  "chatGamesSweep",
   "descoinReconcile",
   "dmStreakNotify",
   "firstWeekReminders",

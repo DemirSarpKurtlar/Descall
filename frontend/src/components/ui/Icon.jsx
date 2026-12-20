@@ -257,6 +257,8 @@ import {
   Target as PTarget,
   Terminal as PTerminal,
   TextT as PTextT,
+  TextAa as PTextAa,
+  Circle as PCircle,
   ThumbsDown as PThumbsDown,
   ThumbsUp as PThumbsUp,
   Ticket as PTicket,
@@ -464,6 +466,9 @@ export const WifiOff = make(PWifiSlash, "WifiOff");
 export const Wallet = make(PWallet, "Wallet");
 export const Upload = make(PUploadSimple, "Upload");
 export const Type = make(PTextT, "Type");
+// Sohbet içi mini oyunlar (draft A): the O mark / Dört Bağla tile and the word chain tile.
+export const Circle = make(PCircle, "Circle");
+export const TextAa = make(PTextAa, "TextAa");
 export const SmilePlus = make(PSmiley, "SmilePlus");
 export const Share = make(PExport, "Share");
 export const ScrollText = make(PScroll, "ScrollText");

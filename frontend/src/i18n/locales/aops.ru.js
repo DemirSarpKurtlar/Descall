@@ -114,6 +114,7 @@ export const AOPS_RU = {
     "antibotRetention": "Хранение данных антибот-защиты DesCoin",
     "antibotRisk": "Риски антибот-защиты DesCoin",
     "autoBadges": "Автоматические значки",
+    "chatGamesSweep": "Таймеры игр в чате",
     "descoinReconcile": "Сверка DesCoin",
     "birthdayNotify": "Уведомления о днях рождения",
     "dailyWheel": "Ежедневное колесо (конец примерки, уведомление)",
