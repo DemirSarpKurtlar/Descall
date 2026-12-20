@@ -29,6 +29,9 @@ const GroupInviteLanding = lazy(() => import("./components/groups/GroupInviteLan
 const ServerVanityLanding = lazy(() => import("./components/servers/ServerVanityLanding"));
 const ServerInviteLanding = lazy(() => import("./components/servers/ServerInviteLanding"));
 const ServerEventsHost = lazy(() => import("./components/servers/events/ServerEventsHost.jsx"));
+// Doğrudan ses linki (descall.com/v/<code>, voice-link draft A): landing + in-app prompt / room toast.
+const VoiceLinkLanding = lazy(() => import("./components/servers/voiceLink/VoiceLinkLanding.jsx"));
+const VoiceLinkHost = lazy(() => import("./components/servers/voiceLink/VoiceLinkHost.jsx"));
 import {
   parseServerInviteFromLocation,
   serverInvitePath,
@@ -116,7 +119,8 @@ import { apiBase, fallbackToPrimaryNode, isNodeDownStatus, isOnSecondaryNode } f
 import { preloadIceServers, refreshIceServers } from "./lib/iceConfig";
 import { optimisticSessionReady } from "./lib/bootSession";
 import { mergeIncomingDmMessage, mergeIncomingChatMessage, shouldAcceptLiveMessage } from "./lib/liveMessageMerge";
-import { isPushToTalkRelease, isTextEntryTarget, matchPushToTalkEvent, pttBindingTypesText, readVoiceProfile } from "./lib/voiceProfile";
+import { isPushToTalkRelease, isTextEntryTarget, matchPushToTalkEvent, pttBindingTypesText, readVoiceProfile, writeLocalMute } from "./lib/voiceProfile";
+import { parseVoiceLinkFromLocation, voiceLinkPath, voicePlan, errorRow } from "./lib/voiceLink.js";
 import { createPttFocusGuard } from "./lib/pttFocusGuard.js";
 import { useCall } from "./hooks/useCall";
 import { useStableHandler } from "./hooks/useStableHandler";
@@ -704,6 +708,17 @@ export default function App() {
     }
   });
   const [serverInviteAuthOpen, setServerInviteAuthOpen] = useState(false);
+  // Doğrudan ses linki (/v/:code): same pattern as server invites, kept in state.
+  const [voiceLinkCode, setVoiceLinkCode] = useState(() => {
+    try {
+      return parseVoiceLinkFromLocation(window.location);
+    } catch {
+      return null;
+    }
+  });
+  const [voiceLinkAuthOpen, setVoiceLinkAuthOpen] = useState(false);
+  // "Kanala geç?" while already in another voice channel ({ server, channel, other, micMuted }).
+  const [voiceLinkSwitch, setVoiceLinkSwitch] = useState(null);
   // Nov 2026: the landing ({ kind: "server" | "vanity" | "group", value: code / slug }) resumed
   // right after the visitor signed up / logged in from it. That landing joins by itself, once.
   // Keyed by the code: another invite opened later in the app stays a click.
@@ -4446,6 +4461,8 @@ export default function App() {
         Boolean(inviteCode) ||
         Boolean(peekPendingLanding("group")) ||
         Boolean(serverInviteCode) ||
+        Boolean(voiceLinkCode) ||
+        Boolean(peekPendingLanding("voice")) ||
         Boolean(serverVanitySlug) ||
         Boolean(peekPendingLanding("vanity")) ||
         Boolean(peekPendingServerInvite());
@@ -5478,6 +5495,15 @@ export default function App() {
     };
   }, []);
 
+  // In-app navigation to a voice link (deep link → navigate, a link in chat).
+  useEffect(() => {
+    const code = parseVoiceLinkFromLocation(location);
+    if (code) {
+      setVoiceLinkCode((prev) => (prev === code ? prev : code));
+      setVoiceLinkAuthOpen(false);
+    }
+  }, [location.pathname]);
+
   // In-app navigation to an invite URL (iOS deep link → navigate, chat links).
   useEffect(() => {
     const code = parseServerInviteFromLocation(location);
@@ -5533,6 +5559,15 @@ export default function App() {
         setServerInviteAuthOpen(false);
         setLandingAutoJoin({ kind: "server", value: pendingServerInvite });
         const nextPath = serverInvitePath(pendingServerInvite);
+        if (nextPath && location.pathname !== nextPath) navigate(nextPath, { replace: true });
+        return;
+      }
+      const pendingVoice = takePendingLanding("voice");
+      if (pendingVoice) {
+        setVoiceLinkCode(pendingVoice);
+        setVoiceLinkAuthOpen(false);
+        setLandingAutoJoin({ kind: "voice", value: pendingVoice });
+        const nextPath = voiceLinkPath(pendingVoice);
         if (nextPath && location.pathname !== nextPath) navigate(nextPath, { replace: true });
         return;
       }
@@ -5699,6 +5734,105 @@ export default function App() {
     [finishServerInvite, navigate]
   );
 
+  // Voice link joined (or a member's direct join): open the server on that channel and enter
+  // voice, or ask first when the user already sits in another voice channel.
+  const voiceLinkLive = useRef({});
+  voiceLinkLive.current = { serverVoice, toast, t, socket: socketApi };
+  const enterVoiceFromLink = useCallback((serverId, channel, micMuted) => {
+    if (!serverId || !channel?.id) return;
+    if (typeof micMuted === "boolean") writeLocalMute(micMuted);
+    const startedAt = Date.now();
+    // Right after a sign-in the socket may still be connecting: wait for it (8 s at most).
+    const tryJoin = () => {
+      const L = voiceLinkLive.current;
+      const sv = L.serverVoice;
+      if (sv?.activeChannelId && String(sv.activeChannelId) === String(channel.id)) return;
+      if (L.socket?.connected && sv?.join) {
+        Promise.resolve(sv.join(serverId, channel)).catch(() => L.toast?.(L.t("vlk.errOther"), "error"));
+        return;
+      }
+      if (Date.now() - startedAt < 8000) setTimeout(tryJoin, 500);
+      else L.toast?.(L.t("vlk.errNetwork"), "error");
+    };
+    tryJoin();
+  }, []);
+
+  const finishVoiceLink = useCallback(() => {
+    clearPendingLanding("voice");
+    setVoiceLinkCode(null);
+    setVoiceLinkAuthOpen(false);
+    setLandingAutoJoin(null);
+  }, []);
+
+  const handleVoiceLinkJoined = useCallback(
+    (res, opts = {}) => {
+      finishVoiceLink();
+      const server = res?.server;
+      if (!server?.id) {
+        navigate("/servers", { replace: true });
+        return;
+      }
+      rememberLocalJoin(localJoinsRef.current, server.id);
+      setMyServers((prev) => {
+        const list = Array.isArray(prev) ? prev : [];
+        if (list.some((s) => s.id === server.id)) return list.map((s) => (s.id === server.id ? { ...s, ...server } : s));
+        return [...list, server];
+      });
+      const voice = res?.voice || null;
+      const vc = voice?.channel || null;
+      const channel = vc ? (server.channels || []).find((c) => String(c.id) === String(vc.id)) || vc : null;
+      setActiveDmUser(null);
+      setActiveGroup(null);
+      setActiveServer(server);
+      setActiveChannel(channel);
+      setActiveView("servers");
+      try {
+        navigate(serverPath(server, channel), { replace: true });
+      } catch {
+        /* ignore */
+      }
+      const sv = voiceLinkLive.current.serverVoice;
+      const otherId = sv?.activeChannelId || null;
+      let otherName = "";
+      if (otherId) {
+        for (const s of myServersRef.current || []) {
+          const hit = (s?.channels || []).find((c) => String(c.id) === String(otherId));
+          if (hit) {
+            otherName = hit.name || "";
+            break;
+          }
+        }
+      }
+      const plan = voicePlan(voice, { activeChannelId: otherId, activeChannelName: otherName });
+      // The card's switch; a member who skipped the card gets the link's own setting.
+      const micMuted = typeof opts.micMuted === "boolean" ? opts.micMuted : voice?.silent ? true : undefined;
+      if (plan.kind === "enter") enterVoiceFromLink(server.id, channel, micMuted);
+      else if (plan.kind === "switch") setVoiceLinkSwitch({ serverId: server.id, channel, other: plan.other, micMuted });
+      else if (plan.kind === "refused" && !opts.quiet) {
+        const row = errorRow(plan.reason);
+        if (row) toast(t(row.title, { n: 0, max: Number(vc?.userLimit) || 0 }), "warning", { subtitle: row.sub === "vlk.errNoAccessSub" ? t("vlk.errNoAccessSubHidden") : t(row.sub) });
+      }
+    },
+    [finishVoiceLink, navigate, enterVoiceFromLink, toast, t]
+  );
+
+  const dismissVoiceLink = useCallback(() => {
+    finishVoiceLink();
+    navigate(me ? "/servers" : "/", { replace: true });
+  }, [finishVoiceLink, navigate, me]);
+
+  const voiceLinkToInvite = useCallback(
+    (inviteCode) => {
+      finishVoiceLink();
+      const path = serverInvitePath(inviteCode);
+      if (path) {
+        setServerInviteCode(inviteCode);
+        navigate(path, { replace: true });
+      }
+    },
+    [finishVoiceLink, navigate]
+  );
+
   const dismissServerInvite = useCallback(() => {
     finishServerInvite();
     navigate(me ? "/servers" : "/", { replace: true });
@@ -5729,6 +5863,7 @@ export default function App() {
     (kind, mode) => {
       if (kind === "vanity") setServerVanityAuthOpen(true);
       else if (kind === "group") setInviteAuthOpen(true);
+      else if (kind === "voice") setVoiceLinkAuthOpen(true);
       else setServerInviteAuthOpen(true);
       const isElectronDesktop = isDesktopShell();
       // Native / desktop render AuthView directly; the web site opens its
@@ -5856,6 +5991,27 @@ export default function App() {
       <>
         <TitleBar />
         <AppBootSkeleton />
+      </>
+    );
+  }
+
+  // Voice link landing (/v/:code): the invite card, or straight into voice for a member.
+  if (voiceLinkCode && !(voiceLinkAuthOpen && !me)) {
+    return (
+      <>
+        <SeoHead forceNoindex title={t("vlk.seoTitle")} description={t("vlk.seoDesc")} />
+        <TitleBar />
+        <Suspense fallback={<AppBootSkeleton />}>
+          <VoiceLinkLanding
+            code={voiceLinkCode}
+            me={me}
+            autoJoin={landingAutoJoin?.kind === "voice" && landingAutoJoin.value === voiceLinkCode}
+            onJoined={handleVoiceLinkJoined}
+            onNeedAuth={(mode) => openLandingAuth("voice", mode)}
+            onPlainInvite={voiceLinkToInvite}
+            onDismiss={dismissVoiceLink}
+          />
+        </Suspense>
       </>
     );
   }
@@ -7340,6 +7496,23 @@ export default function App() {
           </Suspense>
         ) : null}
         {me?.id ? <ReengageBridge socket={socketApi} serverVoice={serverVoice} /> : null}
+        {/* Doğrudan ses linki: "Kanala geç?" + "Selin bağlantıyla katıldı" (components/servers/voiceLink). */}
+        {me?.id ? (
+          <Suspense fallback={null}>
+            <VoiceLinkHost
+              socket={socketApi}
+              serverVoice={serverVoice}
+              meId={me.id}
+              prompt={voiceLinkSwitch}
+              onSwitch={() => {
+                const p = voiceLinkSwitch;
+                setVoiceLinkSwitch(null);
+                if (p?.channel) enterVoiceFromLink(p.serverId, p.channel, p.micMuted);
+              }}
+              onStay={() => setVoiceLinkSwitch(null)}
+            />
+          </Suspense>
+        ) : null}
         {/* Server events: window, reminder cards, notification buttons (components/servers/events). */}
         {me?.id ? (
           <Suspense fallback={null}>

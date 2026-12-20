@@ -193,11 +193,14 @@ export const PENDING_LANDING_KEYS = {
   server: PENDING_SERVER_INVITE_KEY,
   vanity: "descall:pendingServerVanity",
   group: "descall:pendingInvite",
+  // Doğrudan ses linki (descall.com/v/<code>): a server invite bound to a voice channel.
+  voice: "descall:pendingVoiceLink",
 };
 const LANDING_VALUE_RE = {
   server: SERVER_INVITE_CODE_RE,
   vanity: /^[a-z0-9][a-z0-9-]{2,31}$/,
   group: /^[A-Za-z0-9_-]{2,64}$/,
+  voice: SERVER_INVITE_CODE_RE,
 };
 
 function cleanLandingValue(kind, raw) {
@@ -286,5 +289,8 @@ export function pendingSignupInvite(opts = {}) {
   if (vanity) return { kind: "vanity", code: vanity };
   const group = peekPendingLanding("group", opts);
   if (group) return { kind: "group", code: group };
+  // A voice link is a server invite row: the sign-up is credited like one.
+  const voice = peekPendingLanding("voice", opts);
+  if (voice) return { kind: "server", code: voice };
   return null;
 }

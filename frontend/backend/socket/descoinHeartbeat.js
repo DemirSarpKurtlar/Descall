@@ -116,6 +116,8 @@ async function handleHeartbeat({ socket, userId, payload = {}, dmScreenSharingUs
   // "Gece Vardiyası" automatic badge: a verified voice moment at 03:xx Istanbul (pure hour check first).
   require("../lib/autoBadges").noteVoiceBeat(userId).catch(() => {});
   // Growth 3B: a verified speaking minute (voice task, return tracking, friend-call reward).
+  // Doğrudan ses linki: the public card says who is talking in the room right now.
+  if (type === "voice" && ok.ctx?.context === "server") require("../lib/voiceLink").noteSpeaking(ok.ctx.channelId, userId);
   if (type === "voice") require("../lib/reengage/hooks").onVoiceSpeaking(userId, ok.others, { serverId: ok.meta?.serverId || null, channelName: ok.meta?.channelName || null });
 
   const throttleKey = `${userId}:${type}`;

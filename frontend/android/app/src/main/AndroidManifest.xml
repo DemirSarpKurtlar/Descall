@@ -56,6 +56,7 @@
                 <data android:pathPrefix="/invite/" />
                 <data android:pathPrefix="/i/" />
                 <data android:pathPrefix="/s/" />
+                <data android:pathPrefix="/v/" />
             </intent-filter>
 
             <!-- descall:// custom scheme, same routes as the iOS app (src/lib/deepLinks.js). -->

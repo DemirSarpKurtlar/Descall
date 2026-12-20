@@ -41,6 +41,8 @@ import { readFileAsDataUrl } from "../../lib/cropImage";
 import { BLANK_TEMPLATE, SERVER_TEMPLATES, getTemplateCard } from "../../lib/serverTemplatesCatalog";
 import EmptyState from "../ui/EmptyState";
 import ServerInviteModal from "./ServerInviteModal";
+import { VoiceChannelMenuItems, VoiceChannelSheet } from "./voiceLink/VoiceChannelMenu.jsx";
+import { useVoiceLinkNewcomer } from "./voiceLink/voiceLinkRoom.js";
 import JoinServerModal from "./JoinServerModal";
 import DirectorySuggestCard from "./DirectorySuggestCard";
 import ChannelPermissionsModal from "./ChannelPermissionsModal";
@@ -437,6 +439,7 @@ export default function ServersSidebar({
 
 
   const canManageRoles = permissionsReady && serverHasPermission(activeServer, "MANAGE_ROLES");
+  const canCreateInvite = permissionsReady && serverHasPermission(activeServer, "CREATE_INSTANT_INVITE");
   const canMoveMembers = permissionsReady && serverHasPermission(activeServer, "MOVE_MEMBERS");
   const canMuteMembers = permissionsReady && serverHasPermission(activeServer, "MUTE_MEMBERS");
   const canDeafenMembers = permissionsReady && serverHasPermission(activeServer, "DEAFEN_MEMBERS");
@@ -1275,6 +1278,12 @@ export default function ServersSidebar({
                     unread={ch.type === "text" || ch.type === "announcement" ? channelUnread[ch.id] || 0 : 0}
                     muteTick={mutedChannelTick}
                     canManageRoles={canManageRoles}
+                    serverId={activeServer?.id || null}
+                    serverName={activeServer ? serverDisplayName(activeServer) : ""}
+                    canInvite={canCreateInvite}
+                    onInvite={() => setShowInvite(true)}
+                    voiceMuted={(ch.type === "voice" || ch.type === "stage") && isChannelMuted(ch.id)}
+                    phoneSheet={hubMode === "phone"}
                     voiceChannels={(activeServer?.channels || []).filter((c) => c.type === "voice" || c.type === "stage")}
                     serverVoice={serverVoice}
                     draggable={channelListDraggable}
@@ -1360,6 +1369,12 @@ export default function ServersSidebar({
             unread={node.type === "text" || node.type === "announcement" ? channelUnread[node.id] || 0 : 0}
             muteTick={mutedChannelTick}
             canManageRoles={canManageRoles}
+            serverId={activeServer?.id || null}
+            serverName={activeServer ? serverDisplayName(activeServer) : ""}
+            canInvite={canCreateInvite}
+            onInvite={() => setShowInvite(true)}
+            voiceMuted={(node.type === "voice" || node.type === "stage") && isChannelMuted(node.id)}
+            phoneSheet={hubMode === "phone"}
             voiceChannels={(activeServer?.channels || []).filter((c) => c.type === "voice" || c.type === "stage")}
             serverVoice={serverVoice}
             onToggleMute={() => handleToggleChannelMute(node.id)}
@@ -2297,6 +2312,9 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = ""
   const speaking = memberMuted ? false : heldSpeaking;
   const isPrioritySpeaker = Boolean(speaking && member?.canPrioritySpeaker);
   const qualityKey = networkQualityTooltipKey(linkQuality);
+  // Came in through a voice link in the last 10 minutes (this device saw the event).
+  const isLinkNewcomer = useVoiceLinkNewcomer(member?.id);
+  const newBadge = isLinkNewcomer ? <span className="vlk-new">{t("vlk.roomNew")}</span> : null;
   if (desk) {
     // New desktop navigation (draft A): 28 px row, 22 px face with a steady green ring while
     // speaking, the name, state icons, a red "CANLI" while sharing the screen.
@@ -2315,6 +2333,7 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = ""
           <Avatar name={name} size={size} user={member} animate="speaking" isSpeaking={speaking} className="dnav-vu-avatar" />
         </span>
         <span className="dnav-vu-nm">{name}</span>
+        {newBadge}
         {isStage && member?.stageRole === "speaker" ? <span className="dnav-tag">{t("Speaker")}</span> : null}
         {isStage && member?.requestedToSpeak ? <span className="dnav-tag">{t("Requested")}</span> : null}
         {isPrioritySpeaker ? <span className="dnav-tag" title={t("Priority speaker")}>{t("Priority")}</span> : null}
@@ -2369,6 +2388,7 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = ""
         />
       </div>
       <span className="server-voice-user-name">{name}</span>
+      {newBadge}
       {/* Everyone in a plain voice channel is a "speaker" on the server; the label means
           something only on a stage (owner report: "Konuşmacı" next to every voice user). */}
       {isStage && member?.stageRole === "speaker" ? (
@@ -2465,6 +2485,13 @@ function ChannelRow({
   desk = false,
   mentions = 0,
   mutedByCategory = false,
+  // Doğrudan ses linki (voice-link draft A): voice rows get their own menu.
+  serverId = null,
+  serverName = "",
+  canInvite = false,
+  onInvite,
+  voiceMuted = false,
+  phoneSheet = false,
 }) {
   const t = useT();
   const menuBtnRef = useRef(null);
@@ -2489,7 +2516,18 @@ function ChannelRow({
   const voiceList = visibleVoiceMembers(voiceMembers, { expanded: voiceListExpanded, pinId: myUserId });
   const canMute = channel.type === "text" || channel.type === "announcement";
   const canAccess = Boolean(canManageRoles);
-  const showMenu = canManage || canAccess || canMute;
+  // The kebab button keeps its old rule; voice rows always have a right-click / long-press menu.
+  const showKebab = canManage || canAccess || canMute;
+  const showMenu = showKebab || (isVoiceLike && Boolean(onOpenMenu || onOpenMenuAt));
+  const joinVoiceFromMenu = () => {
+    onCloseMenu?.();
+    if (rulesLocked) {
+      requestRulesCard({ reason: "voice" });
+      return;
+    }
+    onSelect?.();
+    if (serverId && serverVoice?.join) Promise.resolve(serverVoice.join(serverId, channel)).catch(() => {});
+  };
   void muteTick;
   const unreadCount = Number(unread) || 0;
   const rowDraggable = Boolean(draggable) && !dragHandleOnly;
@@ -2549,6 +2587,7 @@ function ChannelRow({
     const onDoc = (e) => {
       if (menuBtnRef.current?.contains(e.target)) return;
       if (menuRef.current?.contains(e.target)) return;
+      if (e.target?.closest?.(".vlk-sub, .vlk-sheet-scrim")) return;
       onCloseMenu?.();
     };
     document.addEventListener("mousedown", onDoc);
@@ -2558,7 +2597,24 @@ function ChannelRow({
       document.removeEventListener("touchstart", onDoc, { passive: true });
     };
   }, [menuOpen, onCloseMenu]);
-  const menuPortal = menuOpen && typeof document !== "undefined"
+  const voiceSheet = menuOpen && isVoiceLike && phoneSheet;
+  const menuPortal = voiceSheet ? (
+    <VoiceChannelSheet
+      serverId={serverId}
+      serverName={serverName}
+      channel={channel}
+      inVoice={voiceMembers.length}
+      muted={voiceMuted}
+      canInvite={canInvite}
+      onJoin={joinVoiceFromMenu}
+      onInvite={() => {
+        onCloseMenu?.();
+        onInvite?.();
+      }}
+      onToggleMute={onToggleMute}
+      onClose={() => onCloseMenu?.()}
+    />
+  ) : menuOpen && typeof document !== "undefined"
     ? createPortal(
         <div
           ref={menuRef}
@@ -2573,19 +2629,44 @@ function ChannelRow({
           role="menu"
           onContextMenu={(e) => e.preventDefault()}
         >
-          {canMute && (
+          {isVoiceLike ? (
+            <VoiceChannelMenuItems
+              serverId={serverId}
+              channel={channel}
+              menuRef={menuRef}
+              muted={voiceMuted}
+              canInvite={canInvite}
+              canManage={canManage}
+              canAccess={canAccess}
+              onJoin={joinVoiceFromMenu}
+              onOpenChat={() => {
+                onCloseMenu?.();
+                onSelect?.();
+              }}
+              onInvite={() => {
+                onCloseMenu?.();
+                onInvite?.();
+              }}
+              onToggleMute={onToggleMute}
+              onEdit={onEdit}
+              onAccess={onOpenAccess}
+              onDelete={onDelete}
+              onClose={() => onCloseMenu?.()}
+            />
+          ) : null}
+          {!isVoiceLike && canMute && (
             <button type="button" className="server-dropdown-item" onClick={onToggleMute}>
               {muted ? <Bell size={14} /> : <BellOff size={14} />}
               {muted ? t("Unmute channel") : t("Mute channel")}
             </button>
           )}
-          {canAccess && (
+          {!isVoiceLike && canAccess && (
             <button type="button" className="server-dropdown-item" onClick={onOpenAccess}>
               <Lock size={14} />
               {t("Channel access")}
             </button>
           )}
-          {canManage && (
+          {!isVoiceLike && canManage && (
             <>
               <button type="button" className="server-dropdown-item" onClick={onEdit}>
                 <Pencil size={14} />
@@ -2659,7 +2740,7 @@ function ChannelRow({
       <>
         <button
           type="button"
-          className={`dnav-chr${active ? " is-act" : ""}${showUnread ? " is-unread" : ""}${muted ? " is-mut" : ""}${showMenu ? " has-actions" : ""}`}
+          className={`dnav-chr${active ? " is-act" : ""}${showUnread ? " is-unread" : ""}${muted ? " is-mut" : ""}${showKebab ? " has-actions" : ""}`}
           title={channelDisplayName(channel)}
           aria-current={active ? "page" : undefined}
           onClick={(e) => {
@@ -2694,7 +2775,7 @@ function ChannelRow({
         </button>
         {showMenu ? (
           <div className="dnav-chr-actions">
-            <button
+            {showKebab ? <button
               ref={menuBtnRef}
               type="button"
               className="dnav-mini-btn"
@@ -2707,7 +2788,7 @@ function ChannelRow({
               }}
             >
               <MoreHorizontal size={16} />
-            </button>
+            </button> : null}
             {menuPortal}
           </div>
         ) : null}
@@ -2845,19 +2926,21 @@ function ChannelRow({
       </button>
       {showMenu && (
         <div className="server-channel-row-actions">
-          <button
-            ref={menuBtnRef}
-            type="button"
-            className="icon-btn server-channel-mini-btn"
-            title={t("Channel settings")} aria-label={t("Channel settings")}
-            onClick={(e) => {
-              e.stopPropagation();
-              setCursorPoint(null);
-              onOpenMenu?.();
-            }}
-          >
-            <MoreHorizontal size={14} />
-          </button>
+          {showKebab ? (
+            <button
+              ref={menuBtnRef}
+              type="button"
+              className="icon-btn server-channel-mini-btn"
+              title={t("Channel settings")} aria-label={t("Channel settings")}
+              onClick={(e) => {
+                e.stopPropagation();
+                setCursorPoint(null);
+                onOpenMenu?.();
+              }}
+            >
+              <MoreHorizontal size={14} />
+            </button>
+          ) : null}
           {menuPortal}
         </div>
       )}

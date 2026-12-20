@@ -62,6 +62,8 @@ const SPA_PREFIXES = [
   "/r",
   // İlk gün planı: team link /d/<handle>-<code>.
   "/d",
+  // Doğrudan ses linki: /v/<code> (components/servers/voiceLink/VoiceLinkLanding.jsx).
+  "/v",
   // Desktop passkey handoff page (components/passkeys/PasskeyDesktopPage.jsx).
   "/passkey/desktop",
   // "Ben degildim" link of passkey security e-mails (components/passkeys/PasskeyReportPage.jsx).

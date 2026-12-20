@@ -16,6 +16,7 @@ import { parseAppRoute } from "./appRoutes.js";
  *   descall://s/<slug>                               → /s/<slug> (server vanity URL)
  *   https://descall.com/<same app path>              → that path
  *   https://descall.com/invite/<code>, /i/<code>      → /invite/<code> (group invite)
+ *   descall://v/<code>, https://descall.com/v/<code>  → /v/<code> (voice link)
  *   https://descall.com/s/<slug>                      → /s/<slug> (server vanity URL)
  * Anything else that is ours opens the home screen; foreign URLs return null.
  */
@@ -68,6 +69,11 @@ function routeForSegments(rawSegments) {
     const code = target != null ? cleanSegment(target) : null;
     return code && /^[A-Za-z0-9_-]{4,32}$/.test(code) ? `/servers/join/${encodeURIComponent(code)}` : "/servers";
   }
+  // Doğrudan ses linki: descall://v/<code> (the landing's "Uygulamada aç ve katıl").
+  if (head === "v") {
+    const code = rest[0] != null ? cleanSegment(rest[0]) : null;
+    return code && /^[A-Za-z0-9_-]{4,32}$/.test(code) ? `/v/${encodeURIComponent(code)}` : "/servers";
+  }
   if (head === "server" || head === "servers") {
     const id = rest[0] != null ? cleanSegment(rest[0]) : null;
     if (!id) return "/servers";
@@ -107,6 +113,8 @@ function invitePathForSegments(rawSegments) {
     return `/invite/${value}`;
   }
   if (head === "s" && VANITY_SLUG_RE.test(value)) return `/s/${value.toLowerCase()}`;
+  // Doğrudan ses linki (/v/<code>).
+  if (head === "v" && /^[A-Za-z0-9_-]{4,32}$/.test(value)) return `/v/${value}`;
   // Davet Merkezi: personal friend invite (/r/<username>).
   if (head === "r" && /^[A-Za-z0-9_.-]{2,24}$/.test(value)) return `/r/${value}`;
   return null;
