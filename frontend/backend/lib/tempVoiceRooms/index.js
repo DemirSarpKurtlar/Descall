@@ -20,7 +20,8 @@
  *                 the creator's empty delay (never shorter than the 0.6 s fade) and closes. The
  *                 owner leaving hands the room to the person in it longest.
  *   start         leader sweeper (opsJobs "tempVoiceRoomsSweep"): rooms left without a timer
- *                 (node restart) close; 15 min between passes, skipped while the breaker is open.
+ *                 (node restart) are marked empty and close after their delay (at least the
+ *                 60 s orphan grace); 15 min between passes, skipped while the breaker is open.
  *
  * Sockets go only to people who can VIEW the room (lib/channelViewers.js) or to the user.
  */
@@ -814,11 +815,33 @@ async function sweepOnce(io, now = Date.now()) {
       if (await closeIfEmpty(io, room.server_id, room.id)) closed += 1;
     } else if (verdict === "wait" && !seated) {
       seenNow.add(id);
+      // Left over without an empty mark (the node that held its seats restarted): mark it
+      // now and close it after its delay (at least the orphan grace for reconnects) instead
+      // of a second pass 15 minutes later. The timer re-checks the seats.
+      if (!room.temp_empty_since && orphanAge(room, now) && !closing.has(id)) {
+        const next = await store.updateChannel(room.server_id, room.id, { temp_empty_since: new Date(now).toISOString() }).catch(() => null);
+        if (next) {
+          noteChannel(next);
+          void emitChannel(io, next.server_id, next);
+        }
+        schedule(io, next || room, Math.max(model.closeDelayMs(config), orphanGraceMs()));
+      }
     }
   }
   seenEmpty.clear();
   for (const id of seenNow) seenEmpty.add(id);
   return { ready: true, closed };
+}
+
+/** A seatless room this old has outlived its owner's pending wait (sweepVerdict's own floor). */
+function orphanAge(room, now) {
+  const created = Date.parse(room?.created_at || "") || 0;
+  return now - created >= model.LIMITS.pendingJoinMs * 2;
+}
+
+function orphanGraceMs() {
+  const v = Number(process.env.TEMP_ROOMS_ORPHAN_GRACE_MS);
+  return Number.isFinite(v) && v >= 0 ? v : 60_000;
 }
 
 let sweepTimer = null;

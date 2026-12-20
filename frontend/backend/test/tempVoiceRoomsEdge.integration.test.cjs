@@ -12,11 +12,14 @@
  *   6. changing the creator's rules (or its category's, when the creator follows it) reaches
  *      the rooms already open: they kept the old copy, so a creator made private left its
  *      rooms public until they closed
+ *   7. a room left over by a restart (no seat, no empty mark) closes on the first sweep's
+ *      timer, not after a second sweep 15 minutes later
  * Same harness as tempVoiceRooms.integration.test.cjs (fake db, real routes + sockets).
  * Run from frontend/: node backend/test/tempVoiceRoomsEdge.integration.test.cjs
  */
 const B = require("path").join(__dirname, "..");
 process.env.VOICE_SEAT_GRACE_MS = "400";
+process.env.TEMP_ROOMS_ORPHAN_GRACE_MS = "300";
 process.env.JWT_SECRET = "x".repeat(32);
 process.env.SUPABASE_URL = "https://placeholder.supabase.co";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "p";
@@ -282,6 +285,21 @@ async function check(name, fn) {
     await call("alice", "DELETE", `/servers/${S1}/channels/${CAT}/overrides/role/r1-every`);
     await call("carol", "DELETE", `/servers/${S1}/temp-rooms/${room.id}`);
     await sleep(150);
+  });
+
+  await check("a room left over by a restart closes from the first sweep, not 15 minutes later", async () => {
+    const room = await open("carol");
+    assert.equal((await join("carol", room.id)).kind, "joined");
+    // Restart: the node's seat map and timers are gone, the row is still there.
+    const { activeServerVoiceCalls } = require(B + "/runtime/sharedState");
+    activeServerVoiceCalls.delete(room.id);
+    temp._reset();
+    channel(room.id).created_at = new Date(Date.now() - 3600e3).toISOString();
+    const out = await temp.sweepOnce(io);
+    assert.equal(out.closed, 0, "nothing closes on the first look");
+    assert.ok(channel(room.id).temp_empty_since, "the leftover room is marked empty");
+    await sleep(700);
+    assert.equal(channel(room.id), undefined, "closed after the orphan grace, without a second sweep");
   });
 
   console.log(`tempVoiceRoomsEdge.integration: ${passed} checks passed`);
