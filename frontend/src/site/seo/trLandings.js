@@ -22,7 +22,7 @@ export const TR_LANDING_UPDATED = "2026-10-17";
  * Turkey ourselves and the owner has not confirmed the status, so the page only reports
  * what dated public sources said. Every month: read the latest reliable reports (BTK
  * notice, ministers' statements, national news), then
- *   - set DISCORD_TR_STATUS_MONTH (seo/trMeta.js, the description answers with it too) to
+ *   - set DISCORD_TR_STATUS_MONTH (seo/trMeta.js) to
  *     the month of the latest public report the page cites,
  *   - add or update the dated entry in the "Zaman çizelgesi" list (EXTRA sections below),
  *   - move DISCORD_TR_STATUS_CHECKED to the day you reviewed the sources (Article

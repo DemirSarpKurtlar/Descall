@@ -744,6 +744,7 @@ jobs:
           node src/lib/callGridReturn.selftest.mjs
           node src/lib/videoPresence.selftest.mjs
           node src/lib/bootSession.selftest.mjs
+          node src/lib/marketingAppPrefetch.selftest.mjs
           node src/lib/iosNativeCall.selftest.mjs
           node src/lib/pinnedPopover.selftest.mjs
           node src/lib/appVersion.selftest.mjs

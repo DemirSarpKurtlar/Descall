@@ -2,28 +2,31 @@
 
 /**
  * Month of the latest public report /tr/discord-acildi-mi cites (not a live access test).
- * Its description answers with it, so the snippet and the page body never disagree; the
- * monthly review in seo/trLandings.js moves it.
+ * The page body shows it; the monthly review in seo/trLandings.js moves it. The
+ * description no longer names the month (a month-old date in the snippet reads stale).
  */
 export const DISCORD_TR_STATUS_MONTH = "Ekim 2026";
 
 /*
- * Titles <= 55 characters so phones show them whole, main query first (Search Console,
- * Dec 2026: Turkish mobile CTR was half of desktop). Descriptions 120-155 characters.
+ * Titles <= 60 characters, descriptions <= 160. The four money pages (discord-alternatifi,
+ * turk-sohbet-uygulamasi, sesli-sohbet-uygulamasi, discord-acildi-mi) are back on the titles
+ * they ranked with until 15 Dec 2026: the 15 Dec rewrite dropped the query words
+ * ("ücretsiz", "2026", "sohbet uygulaması", "güncel") and Google organic entries fell from
+ * about 16 to 7-12 a day in the days after it. Keep the main query words in these titles.
  */
 
 export const TR_LANDING_META = [
   {
     "path": "/tr/discord-alternatifi",
-    "title": "Yerli Discord Alternatifi: Ücretsiz, VPN’siz | Descall",
-    "description": "Discord’a Türkiye’den giremiyor musun? Türk yapımı, yerli Discord alternatifi Descall VPN’siz açılır: sunucular, sesli sohbet, ekran paylaşımı ücretsiz.",
+    "title": "Descall: Türk Yapımı, Ücretsiz Discord Alternatifi (2026)",
+    "description": "Discord’a Türkiye’den erişemiyor musun? Descall VPN gerekmeden çalışır: ücretsiz sunucular, sesli ve görüntülü arama, ekran paylaşımı. Windows, iPhone, Android.",
     "h1": "Discord alternatifi Descall: Türk yapımı, ücretsiz ses, sunucu ve ekran paylaşımı"
   },
   {
     "path": "/tr/turk-sohbet-uygulamasi",
-    "title": "Türk Yapımı Discord Benzeri Sohbet Uygulaması: Descall",
-    "description": "Türk Discord’u arayanlar için Descall: Türkiye’de geliştirilen, Türkçe ve ücretsiz sohbet uygulaması. Sunucular, sesli sohbet; Windows, iPhone, Android.",
-    "h1": "Türk yapımı sohbet uygulaması Descall: Discord benzeri, Türkçe ve ücretsiz"
+    "title": "Türk Sohbet Uygulaması: Türkiye’de Geliştirilen Descall",
+    "description": "Türk sohbet uygulaması Descall: Türkiye’de geliştirilen, Türkçe ve ücretsiz. Sunucular, sesli ve görüntülü arama, ekran paylaşımı: Windows, iPhone, Android.",
+    "h1": "Türk sohbet uygulaması Descall: Türkiye’de geliştirilen, Türkçe ve ücretsiz"
   },
   {
     "path": "/tr/discord-yerine-ne-kullanilir",
@@ -33,8 +36,8 @@ export const TR_LANDING_META = [
   },
   {
     "path": "/tr/sesli-sohbet-uygulamasi",
-    "title": "Sesli Sohbet Uygulaması: Telefon ve PC’de Ücretsiz",
-    "description": "Arkadaşlarınla her akşam aynı ses odasında buluş. Descall ücretsiz sesli sohbet uygulaması: gürültü bastırma, ekran paylaşımı; iPhone, Android, Windows.",
+    "title": "Sesli Sohbet Uygulaması: Arkadaşlarla Ücretsiz | Descall",
+    "description": "Ücretsiz sesli sohbet uygulaması Descall: arkadaşlarınla kalıcı ses odaları, görüntülü arama, ekran paylaşımı ve gürültü bastırma. iPhone, Android, Windows.",
     "h1": "Sesli sohbet uygulaması: arkadaşlarınla ücretsiz, her akşam aynı odada"
   },
   {
@@ -45,8 +48,8 @@ export const TR_LANDING_META = [
   },
   {
     "path": "/tr/discord-acildi-mi",
-    "title": "Discord Açıldı mı? Türkiye’de Son Durum, Kısa Cevap",
-    "description": `Kısa cevap: ${DISCORD_TR_STATUS_MONTH} tarihli haberlere göre hayır, Discord’a Türkiye’den erişim hâlâ engelliydi. 2024 engelinin özeti, kaynaklar ve VPN’siz seçenek.`,
+    "title": "Discord Açıldı mı? 2026 Güncel Erişim Durumu | Descall",
+    "description": "Discord Türkiye’de açıldı mı? 9 Ekim 2024’teki erişim engelinin güncel durumu, tarihli kaynaklar ve VPN gerektirmeyen ücretsiz alternatif: Descall.",
     "h1": "Discord açıldı mı? Türkiye’de Discord erişim durumu"
   },
   {

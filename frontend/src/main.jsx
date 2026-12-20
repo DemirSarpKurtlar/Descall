@@ -13,6 +13,7 @@ import { startErrorReporting } from "./lib/sentry";
 import { applyDocumentTheme } from "./lib/themeDocument";
 import { installWaapiCommitOnCancel } from "./lib/waapiCommitOnCancel.js";
 import { afterFirstScreen } from "./lib/afterFirstScreen.js";
+import { shouldPrefetchAppOnMarketing, afterLoadIdle } from "./lib/marketingAppPrefetch.js";
 
 // framer-motion WAAPI hand-off: no one-frame flash when a menu, modal or
 // Settings finishes fading (lib/waapiCommitOnCancel.js). Before any render.
@@ -452,13 +453,19 @@ async function boot() {
       import("./site/hydrateMarketing.jsx")
         .then((m) => {
           m.hydrateMarketing();
+          // Warm the App chunk after load + idle, never on Save-Data / 2G / 3G
+          // (lib/marketingAppPrefetch.js); lazy() loads it on demand otherwise.
           // Only a boot whose App chunk really loaded re-arms the one-shot module
-  // reload. Clearing on a bare timer turned a chunk that keeps failing into an
-  // endless reload loop behind "Yükleniyor" (2.11.9); now the second failure
-  // reaches the ErrorBoundary's error screen with its retry button.
-  prefetchAppChunk()
-    .then(() => window.setTimeout(() => clearModuleLoadRecovery(), 4000))
-    .catch(() => {});
+          // reload. Clearing on a bare timer turned a chunk that keeps failing into an
+          // endless reload loop behind "Yükleniyor" (2.11.9); now the second failure
+          // reaches the ErrorBoundary's error screen with its retry button.
+          if (shouldPrefetchAppOnMarketing()) {
+            afterLoadIdle(() => {
+              prefetchAppChunk()
+                .then(() => window.setTimeout(() => clearModuleLoadRecovery(), 4000))
+                .catch(() => {});
+            });
+          }
         })
         .catch((err) => {
           // The prerendered page stays as it is: readable, with working links.

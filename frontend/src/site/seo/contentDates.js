@@ -70,6 +70,8 @@ export const PAGE_UPDATED = {
   "/tr/compare/discord": "2026-11-06",
   "/tr/blog": "2026-11-13",
   // Turkish landings whose title or copy changed after TR_LANDING_UPDATED.
+  // 2026-12-20: discord-alternatifi, turk-sohbet-uygulamasi (H1 too), sesli-sohbet-uygulamasi
+  // and discord-acildi-mi back on their pre-15 Dec titles and descriptions (seo/trMeta.js).
   // 2026-12-15: titles <= 55 characters for phones and descriptions matched to the Search
   // Console queries (yerli / Türk yapımı Discord, sesli sohbet uygulaması, Discord açıldı
   // mı); /tr/turk-sohbet-uygulamasi H1 and both alternatives' first sentence. The
@@ -81,13 +83,13 @@ export const PAGE_UPDATED = {
   // 2026-11-08: own-brand URL /tr/turk-sohbet-uygulamasi (was /tr/turk-discord), links to the
   // Nov 8 guides; /faq gained the Quick answers group, /blog and /tr/blog the four guides.
   // 2026-11-07: guide links added to their related lists (second content round).
-  "/tr/discord-alternatifi": "2026-12-15",
-  "/tr/turk-sohbet-uygulamasi": "2026-12-15",
+  "/tr/discord-alternatifi": "2026-12-20",
+  "/tr/turk-sohbet-uygulamasi": "2026-12-20",
   "/tr/discord-yerine-ne-kullanilir": "2026-11-13",
   "/tr/oyuncu-sohbet-uygulamasi": "2026-11-13",
   "/tr/discord-alternatifleri": "2026-11-13",
-  "/tr/sesli-sohbet-uygulamasi": "2026-12-15",
-  "/tr/discord-acildi-mi": "2026-12-15",
+  "/tr/sesli-sohbet-uygulamasi": "2026-12-20",
+  "/tr/discord-acildi-mi": "2026-12-20",
   // 2026-11-13: Turkish keyword-gap pages (seo/trLandingsNov13.js, docs/seo/keyword-map-tr.md).
   ...Object.fromEntries(Object.keys(TR_LANDINGS_NOV13).map((p) => [p, TR_NOV13_UPDATED])),
   // 2026-11-27: screen share numbers (1080p / 30 fps) in these keyword-gap pages.

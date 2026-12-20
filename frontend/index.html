@@ -2653,7 +2653,8 @@
         try {
           var path = (location.pathname || "/").replace(/\/+$/, "") || "/";
           var isTrUrl = path === "/tr" || path.indexOf("/tr/") === 0
-            || path === "/descall-sahibi" || path === "/discord-alternative-turkey";
+            || path === "/descall-sahibi" || path === "/iletisim" || path === "/gizlilik"
+            || path === "/kosullar" || path === "/discord-alternative-turkey";
           // Site language prefix (/de, /pt-br): the prerender is already in that language,
           // cookie bar included. Only set <html lang> and leave the page alone.
           var bootIds = window.__descallBootIds || [];
@@ -2683,10 +2684,11 @@
               "/faq": "/tr/faq",
               "/compare/discord": "/tr/compare/discord",
               "/about": "/tr/about",
-              "/contact": "/tr/contact",
+              "/contact": "/iletisim",
               "/security": "/tr/security",
               "/who-owns-descall": "/descall-sahibi",
-              "/discord-alternative": "/discord-alternative-turkey"
+              // Final URLs only: /tr/contact and /discord-alternative-turkey answer 301.
+              "/discord-alternative": "/tr/discord-alternatifi"
             };
             var next = mirrors[path];
             if (next) {
