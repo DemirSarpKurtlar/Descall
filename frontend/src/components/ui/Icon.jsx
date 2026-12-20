@@ -82,6 +82,9 @@ import {
   Database as PDatabase,
   DeviceMobile as PDeviceMobile,
   Diamond as PDiamond,
+  Percent as PPercent,
+  ShieldStar as PShieldStar,
+  TShirt as PTShirt,
   DiceFive as PDiceFive,
   Dog as PDog,
   DotsSixVertical as PDotsSixVertical,
@@ -526,6 +529,9 @@ export const Ellipsis = make(PDotsThree, "Ellipsis");
 export const DollarSign = make(PCurrencyDollar, "DollarSign");
 export const Dice5 = make(PDiceFive, "Dice5");
 export const Diamond = make(PDiamond, "Diamond");
+export const Percent = make(PPercent, "Percent");
+export const ShieldStar = make(PShieldStar, "ShieldStar");
+export const TShirt = make(PTShirt, "TShirt");
 export const Database = make(PDatabase, "Database");
 export const Cpu = make(PCpu, "Cpu");
 export const Compass = make(PCompass, "Compass");

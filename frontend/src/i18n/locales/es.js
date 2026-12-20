@@ -29,6 +29,7 @@ import { FW_ES } from "./fw.es.js";
 import { ISV_ES } from "./isv.es.js";
 import { BCEL_ES } from "./bcel.es.js";
 import { STS_ES } from "./sts.es.js";
+import { DWH_ES } from "./dwh.es.js";
 import { SNF_ES } from "./snf.es.js";
 import { STO_ES } from "./sto.es.js";
 import { BDAY_ES } from "./bday.es.js";
@@ -148,6 +149,7 @@ export const nested = {
   "isv": ISV_ES,
   "bcel": BCEL_ES,
   "sts": STS_ES,
+  "dwh": DWH_ES,
   "snf": SNF_ES,
   "sto": STO_ES,
   "bday": BDAY_ES,

@@ -661,10 +661,12 @@ app.use("/api/streaks", require("./routes/streaks"));
 app.use("/api/dm-streaks", require("./routes/dmStreaks"));
 // Doğum günü (lib/birthdays, draft B "Kutlama kartı"): feed, settings, in-DM card.
 app.use("/api/birthdays", require("./routes/birthdays"));
+app.use("/api/daily-wheel", require("./routes/dailyWheel"));
 // 3D Ses (desktop spatial voice, Dec 2026): the account's saved voice layout (lib/voiceSpatial).
 app.use("/api/voice-spatial", require("./routes/voiceSpatial"));
 if (process.env.NODE_ENV !== "test") require("./lib/dmStreaks/notify").startSweeper();
 if (process.env.NODE_ENV !== "test") require("./lib/birthdays/notify").start();
+if (process.env.NODE_ENV !== "test") require("./lib/dailyWheel/sweep").start();
 // In-app stories (draft B, Dec 2026): friends-only 24 hour stories, views, replies as DMs; the
 // sweeper (opsJobs storiesSweep, leader only) removes expired media + rows (lib/stories).
 app.use("/api/stories", require("./routes/stories"));

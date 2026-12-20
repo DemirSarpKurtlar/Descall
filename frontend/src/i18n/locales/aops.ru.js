@@ -116,6 +116,7 @@ export const AOPS_RU = {
     "autoBadges": "Автоматические значки",
     "descoinReconcile": "Сверка DesCoin",
     "birthdayNotify": "Уведомления о днях рождения",
+    "dailyWheel": "Ежедневное колесо (конец примерки, уведомление)",
     "dmStreakNotify": "Уведомления о сериях в ЛС",
     "firstWeekReminders": "Напоминания первой недели",
     "healthWatch": "Уведомления о состоянии",

@@ -30,6 +30,7 @@ export const WALLET_REASON_KINDS = Object.freeze({
   promo: { icon: "Ticket", tone: "reward" },
   winback_gift: { icon: "Heart", tone: "reward" },
   dm_streak_milestone: { icon: "Flame", tone: "reward" },
+  daily_wheel: { icon: "Sparkle", tone: "reward" },
   premium_gift: { icon: "Crown", tone: "plus" },
   admin_grant: { icon: "ShieldCheck", tone: "team" },
   bug_bounty: { icon: "Bug", tone: "team" },

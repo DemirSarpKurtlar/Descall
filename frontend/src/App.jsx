@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
+import { attachDailyWheelSocket, resetDailyWheel } from "./lib/dailyWheelStore";
 import { attachStoriesSocket, openStoryViewer, resetStories } from "./lib/stories/store";
 import { attachUnreadMarksSocket, clearUnreadMark, getUnreadMark, loadUnreadMarks, markUnread as markUnreadStore, noteUnreadMarkMessage, resetUnreadMarks, restoreUnreadMark, syncUnreadMarkLoaded, unreadMarksReady, useUnreadMarks } from "./lib/unreadMarksStore";
 import { markKey as unreadMarkKey, overlayCounts as overlayUnreadMarks } from "./lib/unreadMarks";
@@ -286,6 +287,7 @@ const StreakCelebrationHost = lazy(() => import("./components/streaks/StreakCele
 const StoryShareHost = lazy(() => import("./components/story/StoryShareHost.jsx"));
 const StoryHost = lazy(() => import("./components/stories/StoryHost.jsx"));
 const BirthdayHost = lazy(() => import("./components/birthdays/BirthdayHost.jsx"));
+const DailyWheelHost = lazy(() => import("./components/store/wheel/DailyWheelHost.jsx"));
 // Davet Merkezi (growth phase 4, 4A): dashboard host + the /r/<username> invite landing.
 const InviteCenterHost = lazy(() => import("./components/invites/InviteCenterHost.jsx"));
 const FriendInviteLanding = lazy(() => import("./components/invites/FriendInviteLanding.jsx"));
@@ -3465,6 +3467,8 @@ export default function App() {
     // DM serisi (lib/dmStreakStore.js): views per friend, milestones, restores.
     attachDmStreakSocket(socket);
     void refreshDmStreaks({ force: true });
+    // Günlük çark (lib/dailyWheelStore.js): status refresh on wheel:updated / reconnect.
+    attachDailyWheelSocket(socket);
 
     // Message DesCoin cap reached: one notice per window (backend lib/descoinMessageReward.js).
     socket.on("descoin:cap", ({ kind, scope, limit, resetAt } = {}) => {
@@ -3874,6 +3878,7 @@ export default function App() {
   const handleLogout = () => {
     chatCacheLiveRef.current = false;
     resetDmStreaks();
+    resetDailyWheel();
     resetStories();
     resetUnreadMarks();
     resetBirthdays();
@@ -6755,6 +6760,7 @@ export default function App() {
             <StoryShareHost friends={friends} me={me} />
             <StoryHost friends={friends} me={me} onNavigate={navigate} />
             <BirthdayHost me={me} onNavigate={navigate} />
+            <DailyWheelHost me={me} onNavigate={navigate} />
           </Suspense>
         ) : null}
 

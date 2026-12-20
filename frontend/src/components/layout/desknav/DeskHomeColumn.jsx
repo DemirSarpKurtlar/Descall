@@ -23,6 +23,7 @@ import StoryStrip from "../../stories/StoryStrip.jsx";
 import DeskBirthdaySection from "../../birthdays/DeskBirthdaySection.jsx";
 import { BirthdayAvatarBadge, BirthdayRowPreview } from "../../birthdays/BirthdayBits.jsx";
 import { DeskInviteMini, DeskInviteRow } from "../../invites/ladder/DeskInviteNav.jsx";
+import { DailyWheelNavRow } from "../../store/wheel/DailyWheelEntries.jsx";
 import ReportUserModal from "../../social/ReportUserModal";
 import { StreakFlame } from "../../streaks/StreakIcons.jsx";
 import useConversationDraft from "../../../hooks/useConversationDraft";
@@ -681,6 +682,7 @@ export default function DeskHomeColumn({
               <span className="dnav-lb">{t("dnav.nav.shop")}</span>
               {!shopSeen ? <span className="dnav-new">{t("dnav.nav.new")}</span> : null}
             </button>
+            <DailyWheelNavRow />
             <DeskInviteRow active={row === "invite"} onOpen={() => deskHome?.onOpenInvite?.()} />
             {announcementUnread > 0 ? (
               <button type="button" className="dnav-nv" onClick={() => onOpenAnnouncements?.()} data-testid="dnav-announcements">

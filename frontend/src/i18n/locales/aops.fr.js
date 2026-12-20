@@ -116,6 +116,7 @@ export const AOPS_FR = {
     "autoBadges": "Badges automatiques",
     "descoinReconcile": "Rapprochement DesCoin",
     "birthdayNotify": "Alertes d'anniversaire",
+    "dailyWheel": "Roue du jour (fin des essais, avis prête)",
     "dmStreakNotify": "Alertes de séries de MP",
     "firstWeekReminders": "Rappels de la première semaine",
     "healthWatch": "Notifications d'état",

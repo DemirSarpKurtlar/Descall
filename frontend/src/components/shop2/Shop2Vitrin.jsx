@@ -11,6 +11,7 @@ import { keyStep, wrapIndex } from "../../lib/shop2Swipe.js";
 import { useShop2Swipe } from "../../hooks/useShop2Swipe.js";
 import { Chip, Coin, Layer, Num, Price, RollingClock, Seg, useNow } from "./Shop2Bits.jsx";
 import Shop2Art from "./Shop2Art.jsx";
+import { DailyWheelCard } from "../store/wheel/DailyWheelEntries.jsx";
 import { ItemDetail, SetQuickPanel, useAgo } from "./Shop2Detail.jsx";
 import {
   AlertTriangle,
@@ -815,6 +816,7 @@ export default function Shop2Vitrin() {
   return (
     <div className={`s2-vitrin${phone ? " is-phone" : ""}`}>
       <div className="s2-vitrin-main">
+        <DailyWheelCard variant={phone ? "phone" : "settings"} />
         {sticky}
         {nightStrip}
         {head}

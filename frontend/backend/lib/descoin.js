@@ -52,6 +52,8 @@ const UNCAPPED_REASONS = new Set([
   "daily_claim",
   "streak_bonus",
   "dm_streak_milestone",
+  // Günlük çark (lib/dailyWheel): owner decision, never part of the 400 earning cap.
+  "daily_wheel",
 ]);
 
 /** Base DesCoin for claiming the daily reward. Streak bonus stacks on top. */
@@ -213,6 +215,7 @@ const EXCLUDED_FROM_EARNING_CAP = new Set([
   "daily_claim",
   "streak_bonus",
   "dm_streak_milestone",
+  "daily_wheel",
 ]);
 
 // Today's positive rows per user, kept for a minute (see lib/descoinTodayCache.js).

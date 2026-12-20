@@ -81,7 +81,7 @@ async function countSince(field, userId, sinceIso, extra = null) {
 /** What `toUserId` would get and what it costs: item, set (recipient-owned pieces deducted) or night card. */
 async function resolveGift(senderId, toUserId, { itemId, setKey, nightCardIndex }) {
   const cat = await catalog.getCatalog();
-  const recipientOwned = await people.ownedIds(toUserId);
+  const recipientOwned = await people.ownedIds(toUserId, { trials: false });
   if (nightCardIndex != null) {
     const night = require("./night");
     const { night: n, card, item } = await night.revealedCard(senderId, nightCardIndex);
@@ -323,7 +323,7 @@ async function open(userId, giftId, { equip = false, io = null, now = Date.now()
   const [claimed] = await db.rows(db.from("shop2_gifts").update({ status: "opened", opened_at: new Date(now).toISOString(), delivered_at: g.delivered_at || g.send_at }).eq("id", giftId).in("status", ["scheduled", "delivered"]).select("*"));
   if (!claimed) throw shopError("gift_opened", 409);
   const cat = await catalog.getCatalog();
-  const owned = await people.ownedIds(userId);
+  const owned = await people.ownedIds(userId, { trials: false });
   const granted = [];
   const already = [];
   for (const id of g.item_ids || []) {

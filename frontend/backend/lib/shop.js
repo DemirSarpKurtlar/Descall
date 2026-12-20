@@ -677,6 +677,13 @@ async function grantItem(userId, itemId, { acquiredVia = "purchase", giftedBy = 
   // that's right now or days later) delivers the celebratory popup exactly
   // once. Purchases don't need it -- the buyer already sees a live toast.
   const notifiedAt = acquiredVia === "gift" ? null : new Date().toISOString();
+  // A 24 h try-on from the daily wheel (acquired_via 'wheel_trial') is replaced by a real copy
+  // (purchase, gift, ...): drop the trial row first so the upsert below inserts the real one and
+  // the wheel sweeper never takes it off.
+  if (acquiredVia !== "wheel_trial") {
+    const { error: trialError } = await supabase.from("user_inventory").delete().eq("user_id", userId).eq("item_id", itemId).eq("acquired_via", "wheel_trial");
+    if (trialError && !/does not exist|schema cache/i.test(String(trialError.message || ""))) throw trialError;
+  }
   const { data, error } = await supabase
     .from("user_inventory")
     .upsert(
