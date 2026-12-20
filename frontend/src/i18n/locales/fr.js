@@ -38,6 +38,7 @@ import { STODM_FR } from "./stodm.fr.js";
 import { SXP_FR } from "./sxp.fr.js";
 import { ADMN_FR } from "./admn.fr.js";
 import { TYA_FR } from "./tya.fr.js";
+import { MKU_FR } from "./mku.fr.js";
 import { DSTORE_FR } from "./dstore.fr.js";
 import { KESFET_FR } from "./kesfet.fr.js";
 import { SV3D_FR } from "./sv3d.fr.js";
@@ -153,6 +154,7 @@ export const nested = {
   "sxp": SXP_FR,
   "admn": ADMN_FR,
   "tya": TYA_FR,
+  "mku": MKU_FR,
   "dstore": DSTORE_FR,
   "kesfet": KESFET_FR,
   "sv3d": SV3D_FR,

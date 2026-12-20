@@ -124,6 +124,7 @@ const { signToken } = require("../config/jwt");
 const serversRouter = require("../routes/servers");
 const reactionsRouter = require("../routes/reactions");
 const translateRouter = require("../routes/translate");
+const unreadMarksRouter = require("../routes/unreadMarks");
 // Message translation: a stub provider that counts calls (no network).
 let translateCalls = 0;
 require("../lib/messageTranslate/provider").__setClientForTests({
@@ -157,6 +158,7 @@ async function run() {
   app.use("/servers", serversRouter);
   app.use("/reactions", reactionsRouter);
   app.use("/api/translate", translateRouter);
+  app.use("/api/unread-marks", unreadMarksRouter);
   const server = http.createServer(app);
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -424,6 +426,20 @@ async function run() {
       assert.ok([400, 404].includes(wrongChannel.status), `message of another channel (${wrongChannel.status})`);
       assert.ok(!JSON.stringify([viaA.body, hidden.body, wrongChannel.body]).includes("B staff only"));
       assert.equal(translateCalls, 0);
+    });
+
+    // ---- "Okunmadı olarak işaretle" (routes/unreadMarks.js): the channel is loaded inside its server
+    await check("mark unread on another server's hidden channel / a foreign message → refused, nothing stored", async () => {
+      const viaA = await call("alice", "PUT", "/api/unread-marks", { kind: "channel", serverId: "srv-A", channelId: "cB-secret", messageId: MSG_SECRET });
+      assert.ok([400, 404].includes(viaA.status), `via A (${viaA.status})`);
+      const hidden = await call("alice", "PUT", "/api/unread-marks", { kind: "channel", serverId: "srv-B", channelId: "cB-secret", messageId: MSG_SECRET });
+      assert.ok([400, 404].includes(hidden.status), `hidden channel (${hidden.status})`);
+      const wrongChannel = await call("alice", "PUT", "/api/unread-marks", { kind: "channel", serverId: "srv-B", channelId: "cB-text", messageId: MSG_SECRET });
+      assert.ok([400, 404].includes(wrongChannel.status), `message of another channel (${wrongChannel.status})`);
+      const crossA = await call("alice", "PUT", "/api/unread-marks", { kind: "channel", serverId: "srv-A", channelId: "cB-text" });
+      assert.ok([400, 404].includes(crossA.status), `B channel through A (${crossA.status})`);
+      assert.ok(!JSON.stringify([viaA.body, hidden.body, wrongChannel.body, crossA.body]).includes("B staff only"));
+      assert.equal(rows("conversation_unread_marks").length, 0, "no mark stored");
     });
 
     // ---- Permission resolver

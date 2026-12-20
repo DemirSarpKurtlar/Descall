@@ -38,7 +38,7 @@ assert.equal(unreadStartIndex([{ id: 1, sender_id: "a" }, { id: 2, sender_id: "m
 // Wiring in the message list: separator ref, pill on the chat panel, shortcut event.
 const here = dirname(fileURLToPath(import.meta.url));
 const list = readFileSync(join(here, "../components/chat/MessageList.jsx"), "utf8");
-assert.ok(list.includes('ref={unreadSepRef} className="message-unread-sep"'));
+assert.ok(list.includes('ref={unreadSepRef} className={`message-unread-sep${group.marked ? " is-marked" : ""}`}'), "separator ref (red is-marked line for a mark, draft A)");
 assert.ok(list.includes("unreadStartIndex(msgs, unreadCount, myId)"), "the list places the separator with unreadStartIndex");
 assert.ok(list.includes("pinRef.current?.suspendPin?.(1600)"), "the jump suspends pin-to-bottom so it is not pulled back down");
 assert.ok(/createPortal\(\s*<div className="msg-unread-dock"/.test(list), "pill row lives on the chat panel (above the phone header fade)");

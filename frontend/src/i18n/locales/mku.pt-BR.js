@@ -1,0 +1,22 @@
+/** "Okunmadı olarak işaretle" (mark-unread draft A "Çizgi taşınır", "mku.*"). Same keys in every mku.<locale>.js. */
+export const MKU_PT_BR = {
+  "unread": "Marcar como não lida",
+  "read": "Marcar como lida",
+  "unreadSub": "Novas a partir daqui",
+  "alt": "Alt",
+  "click": "+ clique",
+  "swipeUnread": "Não lida",
+  "swipeRead": "Lida",
+  "pillCount": "{n, plural, one {# nova mensagem} other {# novas mensagens}}",
+  "pillSince": "desde {time}",
+  "pillRead": "Marcar como lida",
+  "doneTitle": "Marcada como não lida",
+  "doneSub": "O selo fica depois que você sai da conversa",
+  "undo": "Desfazer",
+  "failed": "Não foi possível marcar como não lida",
+  "copyLink": "Copiar link",
+  "copied": "Link copiado",
+  "shortcut": "Marcar uma mensagem como não lida",
+  "muteChannel": "Silenciar canal",
+  "unmuteChannel": "Reativar som do canal",
+};

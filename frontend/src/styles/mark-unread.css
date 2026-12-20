@@ -1,0 +1,188 @@
+/*
+ * "Okunmadı olarak işaretle" (owner pick draft A "Çizgi taşınır", docs/design/mark-unread/).
+ * Prefix mku-. The red "Yeni mesajlar" line above the marked message, the brand pill under
+ * the chat header ("4 yeni mesaj · 20:41’den beri · Okundu işaretle"), the "Alt + tık" hint of
+ * the desktop menus, the iPhone sub line of the long-press row, the leading "Okunmadı" swipe
+ * action of the chat list and the phone toast tile. Motion is transform / opacity only.
+ */
+
+/* The line moves to the marked message: red, line from the left, label at the right end
+   (draft .nml). Out-ranks base.css, glass-desktop/menus.css and glass/chat.css. */
+html .message-unread-sep.is-marked.is-marked.is-marked.is-marked {
+  gap: 8px;
+  margin: 4px 0 2px;
+  padding: 0 12px;
+  color: #fff;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html .message-unread-sep.is-marked.is-marked.is-marked.is-marked::before {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(242, 84, 91, 0.2), #F2545B);
+}
+html .message-unread-sep.is-marked.is-marked.is-marked.is-marked::after {
+  content: none;
+  display: none;
+}
+html .message-unread-sep.is-marked.is-marked.is-marked.is-marked span {
+  display: flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: #D7373F;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Top pill while the open chat is marked (draft .jump). Lives in .msg-unread-dock. */
+.msg-unread-dock .mku-pill {
+  --mku-a: rgba(var(--g-brand-rgb, 88, 122, 246), 0.95);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 6px 0 14px;
+  border-radius: 999px;
+  pointer-events: auto;
+  white-space: nowrap;
+  color: var(--g-brand-fill-ink, #fff);
+  font-size: 13px;
+  font-weight: 700;
+  background: linear-gradient(180deg, var(--mku-a), color-mix(in srgb, var(--mku-a) 88%, #2a3cb0));
+  box-shadow: 0 12px 28px -12px rgba(var(--g-brand-rgb, 88, 122, 246), 0.9);
+}
+.mku-pill button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.mku-pill-jump {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+}
+.mku-pill-since {
+  font-size: inherit;
+  font-weight: 550;
+  opacity: 0.85;
+}
+.mku-pill .mku-pill-read {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 12px;
+}
+.mku-pill .mku-pill-read:hover { background: rgba(255, 255, 255, 0.28); }
+.mku-pill button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 999px; }
+
+/* "Alt + tık" on the right of the desktop menu row (draft .cm .it .r + .kb). */
+.mku-hint {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 12px;
+  font-size: 11.5px;
+  font-weight: 500;
+  opacity: 0.78;
+  white-space: nowrap;
+}
+.mku-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font: 700 11px/1 ui-monospace, Menlo, Consolas, monospace;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: inherit;
+}
+html:is([data-theme="light"], .theme-light) .mku-kbd {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.14);
+}
+
+/* iPhone long press: "Okunmadı olarak işaretle" with "Buradan itibaren yeni sayılır" under it. */
+.mku-gmi-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }
+.mku-gmi-sub { display: block; font-size: 12px; font-weight: 400; opacity: 0.62; margin-top: 1px; }
+
+/* Chat list, phones: swipe the row right for the leading action (88 pt, draft .swact.l). */
+.swipe-lead-actions {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  /* Past the strip the action widens to cover the gap (iOS Mail), like the trailing one. */
+  width: max(var(--swipe-lead-width, 88px), var(--swipe-lead, 0px));
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+.swipe-lead-actions > .mku-swipe-btn { width: 100%; min-width: var(--swipe-lead-width, 88px); }
+.mku-swipe-btn {
+  appearance: none;
+  border: 0;
+  width: 88px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--g-brand-fill-ink, #fff);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  background: linear-gradient(180deg, color-mix(in srgb, rgba(var(--g-brand-rgb, 88, 122, 246), 1) 70%, #8aa4ff), color-mix(in srgb, rgba(var(--g-brand-rgb, 88, 122, 246), 1) 88%, #2a3cb0));
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Phone toast "Okunmadı olarak işaretlendi": brand tile like the draft. */
+.t2.mku-toast .t2-ic,
+.t2.mku-toast .t2-tile {
+  color: #fff;
+  background: linear-gradient(145deg, #7d97ff, #4e6ff2);
+}
+
+/* Reduce transparency / solid: the pill and the swipe action are already opaque fills. */
+html.a11y-solid .msg-unread-dock .mku-pill,
+html.gd-lite .msg-unread-dock .mku-pill {
+  background: rgb(var(--g-brand-rgb, 88, 122, 246));
+}
+@media (prefers-reduced-transparency: reduce) {
+  .msg-unread-dock .mku-pill { background: rgb(var(--g-brand-rgb, 88, 122, 246)); }
+}
+
+/* Divider before Bildir / Sil in the message "⋯" and right-click menus (draft .cm .dv). */
+.mhb-more .mku-sep {
+  height: 1px;
+  margin: 5px 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+html:is([data-theme="light"], .theme-light) .mhb-more .mku-sep { background: rgba(0, 0, 0, 0.08); }
+.mhb-mi.mku-mi { width: 100%; }

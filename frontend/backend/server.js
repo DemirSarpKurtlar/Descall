@@ -637,6 +637,8 @@ app.use("/api/read-receipts", require("./routes/readReceipts"));
 app.use("/api/privacy", require("./routes/privacy"));
 // Messaging phase 4: per-conversation notification options.
 app.use("/api/notify-prefs", require("./routes/notifyPrefs"));
+// "Okunmadı olarak işaretle" (draft A): the reader's own unread marks, never anyone's read state.
+app.use("/api/unread-marks", require("./routes/unreadMarks"));
 // Messaging phase 4: scheduled sending; the sender runs here so schedules fire while the author is offline.
 app.use("/api/scheduled-messages", require("./routes/scheduledMessages"));
 if (process.env.NODE_ENV !== "test") require("./lib/scheduledMessages").scheduledMessages().start({ getIo: () => app.get("io") });

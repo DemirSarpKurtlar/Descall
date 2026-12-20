@@ -4,10 +4,15 @@ import { hapticImpactMedium } from "../../lib/fluid/haptics";
 import { confirmAction, promptAction } from "../../lib/glassConfirm";
 import GlassConfirm from "../ui/GlassConfirm";
 import { copyText } from "../../lib/copyText";
+import { MARK_UNREAD_EVENT, markKey as unreadMarkKey } from "../../lib/unreadMarks";
+import { useUnreadMark } from "../../lib/unreadMarksStore";
+import { serverPath } from "../../lib/appRoutes";
+import { PUBLIC_SITE_ORIGIN } from "../../lib/referral";
+import { showToast } from "../../lib/toastBus";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import BumpBadge from "../ui/BumpBadge.jsx";
-import { Plus, Hash, Volume2, Folder, ChevronDown, ChevronRight, ChevronLeft, MoreHorizontal, LogOut, Trash2, RefreshCw, Server, X, Pencil, Settings2, Shield, LogIn, MicOff, BellOff, Bell, BellRing, Lock, Radio, Settings, Check, Gamepad2, Crosshair, Users, Megaphone, GraduationCap, Sparkles, Layers, Camera, Upload, ImagePlus, FolderPlus, GripVertical, HeadphoneOff, Info, Compass, Search, Video } from "../ui/Icon.jsx";
+import { Plus, Hash, Volume2, Folder, ChevronDown, ChevronRight, ChevronLeft, MoreHorizontal, LogOut, Trash2, RefreshCw, Server, X, Pencil, Settings2, Shield, LogIn, MicOff, BellOff, Bell, BellRing, Lock, Radio, Settings, Check, Gamepad2, Crosshair, Users, Megaphone, GraduationCap, Sparkles, Layers, Camera, Upload, ImagePlus, FolderPlus, GripVertical, HeadphoneOff, Info, Compass, Search, Video, EnvelopeSimple, Checks, Link2 } from "../ui/Icon.jsx";
 import { GlassListHeader, GlassToolbarMenu, useGlassShell } from "../layout/glass/GlassShell";
 import ServerEventsEntry, { ServerEventChannelTag } from "./events/ServerEventsEntry.jsx";
 
@@ -1273,6 +1278,7 @@ export default function ServersSidebar({
                     // Discord: a channel muted only through its category is quiet, without its own bell.
                     mutedByCategory={(ch.type === "text" || ch.type === "announcement") && !isChannelMuted(ch.id) && isChannelMuted(node.id)}
                     unread={ch.type === "text" || ch.type === "announcement" ? channelUnread[ch.id] || 0 : 0}
+                    serverId={activeServer?.id || null}
                     muteTick={mutedChannelTick}
                     canManageRoles={canManageRoles}
                     voiceChannels={(activeServer?.channels || []).filter((c) => c.type === "voice" || c.type === "stage")}
@@ -1358,6 +1364,7 @@ export default function ServersSidebar({
             myUserId={myVoiceUserId}
             muted={node.type === "text" || node.type === "announcement" ? isChannelMuted(node.id) : false}
             unread={node.type === "text" || node.type === "announcement" ? channelUnread[node.id] || 0 : 0}
+            serverId={activeServer?.id || null}
             muteTick={mutedChannelTick}
             canManageRoles={canManageRoles}
             voiceChannels={(activeServer?.channels || []).filter((c) => c.type === "voice" || c.type === "stage")}
@@ -2465,9 +2472,12 @@ function ChannelRow({
   desk = false,
   mentions = 0,
   mutedByCategory = false,
+  serverId = null,
 }) {
   const t = useT();
   const menuBtnRef = useRef(null);
+  // "Okunmadı olarak işaretle" (draft A): a marked channel stays bold even while open.
+  const unreadMark = useUnreadMark(serverId ? unreadMarkKey("channel", channel.id) : null);
   // Rules screening: a voice / stage row is locked until the member accepts; a tap shows
   // a small hint with "Kuralları aç" instead of joining (the server refuses it anyway).
   const [rulesHint, setRulesHint] = useState(false);
@@ -2573,12 +2583,54 @@ function ChannelRow({
           role="menu"
           onContextMenu={(e) => e.preventDefault()}
         >
+          {canMute && serverId ? (
+            <>
+              <button
+                type="button"
+                className="server-dropdown-item"
+                data-testid="channel-menu-read"
+                onClick={() => {
+                  onCloseMenu?.();
+                  window.dispatchEvent(new CustomEvent(MARK_UNREAD_EVENT, { detail: { kind: "channel", id: channel.id, serverId, read: true } }));
+                }}
+              >
+                <Checks size={14} />
+                {t("mku.read")}
+              </button>
+              <button
+                type="button"
+                className="server-dropdown-item"
+                data-testid="channel-menu-unread"
+                onClick={() => {
+                  onCloseMenu?.();
+                  window.dispatchEvent(new CustomEvent(MARK_UNREAD_EVENT, { detail: { kind: "channel", id: channel.id, serverId } }));
+                }}
+              >
+                <EnvelopeSimple size={14} />
+                {t("mku.unread")}
+              </button>
+            </>
+          ) : null}
           {canMute && (
             <button type="button" className="server-dropdown-item" onClick={onToggleMute}>
               {muted ? <Bell size={14} /> : <BellOff size={14} />}
               {muted ? t("Unmute channel") : t("Mute channel")}
             </button>
           )}
+          {canMute && serverId ? (
+            <button
+              type="button"
+              className="server-dropdown-item"
+              data-testid="channel-menu-link"
+              onClick={() => {
+                onCloseMenu?.();
+                void copyText(`${PUBLIC_SITE_ORIGIN}${serverPath(serverId, channel.id)}`).then((ok) => showToast(ok ? t("mku.copied") : t("Could not copy to clipboard"), ok ? "success" : "error"));
+              }}
+            >
+              <Link2 size={14} />
+              {t("mku.copyLink")}
+            </button>
+          ) : null}
           {canAccess && (
             <button type="button" className="server-dropdown-item" onClick={onOpenAccess}>
               <Lock size={14} />
@@ -2653,7 +2705,7 @@ function ChannelRow({
   if (desk) {
     // New desktop navigation (draft A): 34 px rows, the unread pill at the panel edge, a red
     // mention badge, the member count on voice rows, the members listed under the channel.
-    const { unread: showUnread, mentions: mentionCount } = channelRowState({ unread: unreadCount, mentions, active, muted });
+    const { unread: showUnread, mentions: mentionCount } = channelRowState({ unread: unreadCount, mentions, active: active && !unreadMark, muted });
     return renderRowShell(
       `dnav-chw${active ? " is-active" : ""}${joinedHere ? " is-joined" : ""}${muted ? " is-muted" : ""}${showUnread ? " is-unread" : ""}${dragging ? " is-dragging" : ""}${dragOver ? " is-drag-over" : ""}${menuOpen ? " is-menu-open" : ""}`,
       <>
@@ -2759,7 +2811,7 @@ function ChannelRow({
 
   // Discord (draft A) on the phone / old column too: unread = bold name + white pill,
   // red = mentions only (a muted channel keeps them), muted = dim + bell-slash.
-  const { unread: rowUnread, mentions: rowMentions } = channelRowState({ unread: unreadCount, mentions, active, muted });
+  const { unread: rowUnread, mentions: rowMentions } = channelRowState({ unread: unreadCount, mentions, active: active && !unreadMark, muted });
   return renderRowShell(
     `server-channel-row-wrap ${active ? "active" : ""} ${joinedHere ? "is-joined-voice" : ""} ${muted ? "is-muted-channel" : ""} ${rowUnread ? "has-unread" : ""} ${dragging ? "is-dragging" : ""} ${dragOver ? "is-drag-over" : ""}`,
     <>
