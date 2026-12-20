@@ -4,6 +4,11 @@
  */
 import assert from "node:assert/strict";
 import {
+  CLOSE_RING_STOPS,
+  RING_STATES,
+  isCloseStory,
+  personRingState,
+  ringIsNew,
   RING_STOPS,
   STRIP_SIZE,
   addOwnStory,
@@ -223,6 +228,31 @@ test("settings normalised", () => {
     notifyReplies: false,
     notifyNew: true,
   });
+});
+
+test("close friends: green ring for an unseen close story (draft A)", () => {
+  assert.deepEqual([...CLOSE_RING_STOPS], ["#7CF2A6", "#2FD27A", "#17B36A", "#0E9C5E"]);
+  assert.ok(RING_STATES.includes("close"));
+  const feed = {
+    ready: true,
+    me: { stories: [] },
+    people: [
+      person("ayse", [st("a1", 10, false, { audience: "close" }), st("a2", 5)]),
+      person("mert", [st("m1", 10)]),
+      person("can", [st("c1", 10, true, { audience: "close" })]),
+      person("zey", [st("z1", 10, false, { audience: "close" })], { muted: true }),
+    ],
+  };
+  assert.equal(ringStateFor(feed, "ayse"), "close", "any unseen close story = green");
+  assert.equal(ringStateFor(feed, "mert"), "unseen");
+  assert.equal(ringStateFor(feed, "can"), "seen", "a seen close story is grey like any other");
+  assert.equal(ringStateFor(feed, "zey"), "seen", "muted stays grey");
+  assert.equal(personRingState(feed.people[0]), "close");
+  assert.ok(ringOpensViewer("close"));
+  assert.ok(ringIsNew("close") && ringIsNew("unseen") && !ringIsNew("seen"));
+  assert.equal(isCloseStory({ audience: "close" }), true);
+  assert.equal(isCloseStory({}), false);
+  assert.equal(ringIndex(feed).get("ayse"), "close");
 });
 
 console.log(`stories model selftest: ${n} groups ok`);

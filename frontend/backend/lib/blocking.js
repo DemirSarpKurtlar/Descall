@@ -86,6 +86,8 @@ async function blockUser(userId, targetId) {
   }
   pendingRequests.get(userId)?.delete(targetId);
   pendingRequests.get(targetId)?.delete(userId);
+  // Yakın arkadaşlar: the pair leaves both close friends lists (fire and forget).
+  void require("./closeFriends").onFriendshipEnded(userId, targetId);
   // Both ids go into a PostgREST or() filter on a DELETE: plain ids only (no PostgREST syntax) (security scan
   // 17 Nov 2026, P0: a crafted id matched every friendship row).
   const SAFE_ID = BLOCK_ID_RE;

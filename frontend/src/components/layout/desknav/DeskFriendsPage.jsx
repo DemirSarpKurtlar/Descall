@@ -42,6 +42,8 @@ import {
 } from "../../../lib/deskFriendsPage.js";
 import StoryRing, { StoryNewTag } from "../../stories/StoryRing.jsx";
 import { storyContextItems } from "../../stories/StoryMenuItems.jsx";
+import { CloseFriendsButton } from "../../closeFriends/CloseFriendBits.jsx";
+import { useCloseFriends } from "../../../lib/closeFriends/store";
 import "../../../styles/desk-nav-main.css";
 
 const TAB_ICON = { friends: Users, activity: Activity, calls: Phone };
@@ -359,6 +361,7 @@ export default function DeskFriendsPage({
   const searchRef = useRef(null);
   const tabRefs = useRef({});
   const badge = deskFriendsBadge(friendsProps);
+  const closeFriendsState = useCloseFriends();
 
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
@@ -386,6 +389,7 @@ export default function DeskFriendsPage({
     tabRefs.current[next]?.focus();
   };
 
+  const closeReady = closeFriendsState.ready;
   return (
     <section className="dnav-page" data-tab={tab} data-testid="dnav-friends-page">
       <header className="dnav-top">
@@ -437,6 +441,8 @@ export default function DeskFriendsPage({
             />
           </label>
         ) : null}
+        {/* Yakın arkadaşlar (draft A screen 3): the list window, once the list is usable. */}
+        {closeReady ? <CloseFriendsButton className="dnav-clf" /> : null}
         <button type="button" className="dnav-btn gho" onClick={() => onAddClick?.("friend")} data-testid="dnav-add-friend">
           <UserPlus size={15} aria-hidden />
           {t("Add friend")}

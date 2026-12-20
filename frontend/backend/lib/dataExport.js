@@ -240,6 +240,14 @@ async function buildExport(userId, { requestedBy = "self", now = new Date(), lan
     hiddenFrom: (Array.isArray(r.hide_from) ? r.hide_from : []).map((id) => storyPeople[id] || null),
     replies: r.replies, notifyReplies: r.notify_replies, notifyNew: r.notify_new, updatedAt: r.updated_at,
   }));
+  // Yakın arkadaşlar (lib/closeFriends): the people on your own list. Only you ever see it;
+  // lists that other people put you on are their data and are left out. Your close-friends
+  // stories are marked by the audience below (read apart so the section above keeps working
+  // before the stories.audience column exists).
+  const closeFriends = await readAll("close_friends", "friend_id, created_at", eq("owner_id"));
+  const closePeople = await namesById("users", closeFriends.rows.map((r) => r.friend_id), "username");
+  put("closeFriends", closeFriends, (r) => ({ user: closePeople[r.friend_id] || null, at: r.created_at }));
+  put("closeFriendsStories", await readAll("stories", "id, audience, created_at", (q) => eq("user_id")(q).eq("audience", "close")), (r) => ({ story: r.id, audience: "close", at: r.created_at }));
   put("notificationPreferences", await readAll("notification_preferences", "dm, groups, calls, mentions, friend_requests", eq("user_id"), { order: null }));
   put("conversationPreferences", await readAll("dm_conversation_prefs", "peer_id, pinned, muted, hidden, updated_at", eq("user_id"), { order: null }));
   put("devices", await readAll("push_devices", "platform, created_at, last_seen", eq("user_id")));

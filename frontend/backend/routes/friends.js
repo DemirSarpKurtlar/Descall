@@ -304,6 +304,8 @@ router.post("/remove", requireAuth, async (req, res) => {
     friendsMap.get(friendId)?.delete(userId);
     friendSince.forgetFriendship(userId, friendId);
     refreshPresence(userId, friendId);
+    // Yakın arkadaşlar: the pair leaves both close friends lists (fire and forget).
+    void require("../lib/closeFriends").onFriendshipEnded(userId, friendId);
     const io = req.app.get("io");
     await emitFriendState(io, userId, { requests: false });
     await emitFriendState(io, friendId, { requests: false });

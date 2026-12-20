@@ -663,6 +663,9 @@ if (process.env.NODE_ENV !== "test") require("./lib/dmStreaks/notify").startSwee
 // In-app stories (draft B, Dec 2026): friends-only 24 hour stories, views, replies as DMs; the
 // sweeper (opsJobs storiesSweep, leader only) removes expired media + rows (lib/stories).
 app.use("/api/stories", require("./routes/stories"));
+// Yakın arkadaşlar listesi (draft A "Instagram gibi", Dec 2026): the owner's private list; a
+// story with audience "close" is visible only to friends on it (lib/closeFriends, lib/stories).
+app.use("/api/close-friends", require("./routes/closeFriends"));
 require("./lib/stories/sweep").start();
 // Story reminders (voice invite start, countdown Hatırlat; opsJobs storyReminders, leader only).
 require("./lib/stories/reminders").start();

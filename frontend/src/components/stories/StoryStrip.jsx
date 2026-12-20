@@ -11,15 +11,18 @@
  * story: "Henüz hikâye yok" next to Hikâyen, with a "Hikâye ekle" button while you have none
  * yourself, else "Arkadaşların paylaşınca burada görünür.". Not ready (no migration / feed
  * failed): renders nothing.
+ * Close-friends draft A: a friend's unseen close-friends story draws the green ring and a green
+ * name; the desk strip then shows the legend "Yakın arkadaşlar / Tüm arkadaşlar" under it.
  */
 import { memo } from "react";
 import { Plus } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
 import { Avatar } from "../ui/Avatar";
 import { resolveDisplayName } from "../../lib/userProfile";
-import { STRIP_SIZE, ringGeometry, ringOpensViewer, unseenCount } from "../../lib/stories/model";
+import { STRIP_SIZE, personRingState, ringGeometry, ringOpensViewer, unseenCount } from "../../lib/stories/model";
 import { openStoryComposer, openStoryViewer, useStoryFeed, useStoryRing } from "../../lib/stories/store";
 import { RingSvg, PlusBadge } from "./StoryRing.jsx";
+import { CloseLegend } from "../closeFriends/CloseFriendBits.jsx";
 
 function firstName(user) {
   const full = String(resolveDisplayName(user) || user?.username || "").trim();
@@ -32,7 +35,7 @@ const Balloon = memo(function Balloon({ user, size, label, state, onOpen, testId
   return (
     <button
       type="button"
-      className={`sto-strip-it${seen ? " is-seen" : ""}`}
+      className={`sto-strip-it${seen ? " is-seen" : ""}${state === "close" ? " is-close" : ""}`}
       onClick={onOpen}
       aria-label={ariaLabel}
       data-testid={testId}
@@ -111,7 +114,7 @@ function StoryStrip({ variant = "desk", me }) {
         ) : (
           people.map((p) => {
             const n = unseenCount(p);
-            const state = p.muted ? "seen" : n > 0 ? "unseen" : "seen";
+            const state = p.muted ? "seen" : personRingState(p);
             const name = firstName(p.user);
             return (
               <div role="listitem" className="sto-strip-cell" key={p.user.id}>
@@ -122,13 +125,14 @@ function StoryStrip({ variant = "desk", me }) {
                   state={state}
                   onOpen={() => openStoryViewer({ userId: p.user.id })}
                   testId={`sto-strip-${p.user.id}`}
-                  ariaLabel={n > 0 ? t("sto.strip.openNew", { name: resolveDisplayName(p.user), n }) : t("sto.strip.openSeen", { name: resolveDisplayName(p.user) })}
+                  ariaLabel={state === "close" ? t("clf.ringLabel", { name: resolveDisplayName(p.user) }) : n > 0 ? t("sto.strip.openNew", { name: resolveDisplayName(p.user), n }) : t("sto.strip.openSeen", { name: resolveDisplayName(p.user) })}
                 />
               </div>
             );
           })
         )}
       </div>
+      {!phone && !empty && people.some((p) => !p.muted && personRingState(p) === "close") ? <CloseLegend className="sto-strip-legend" /> : null}
     </section>
   );
 }

@@ -1071,7 +1071,7 @@ const DmListRow = memo(function DmListRow({ dm, isActive, unread, presence, isOn
   // Phone list: holding a row of someone with a story opens the story menu (draft B screen 6,
   // iPhone long press). Rows without a story keep the swipe actions only, as before.
   const storyState = useStoryRing(dm.id);
-  const phoneStoryMenu = isMobile && (storyState === "unseen" || storyState === "seen");
+  const phoneStoryMenu = isMobile && (storyState === "unseen" || storyState === "close" || storyState === "seen");
   const [lpOpen, setLpOpen] = useState(false);
   const lpAnchor = useRef(null);
   const press = isMobile

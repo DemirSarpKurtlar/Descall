@@ -6,7 +6,7 @@
  *   <ContextMenu anchor={{ x, y, rect }} items={[...]} header={node} onClose={fn} />
  *
  * items: "-" (separator) or
- *   { id, label, icon: IconComponent, hint?, danger?, accent?, disabled?,
+ *   { id, label, icon: IconComponent, hint?, danger?, accent?, tone?: "green", disabled?,
  *     checked?: boolean (radio row), submenu?: items, onSelect?, keepOpen? }
  *
  * - Opens at the pointer and stays in the window (useContextMenuPlacement); a keyboard
@@ -68,6 +68,7 @@ function Row({ item, active, open, onEnter, onClick, rowRef, back = false }) {
     "ctxm-item",
     item.danger && "is-danger",
     item.accent && "is-accent",
+    item.tone === "green" && "is-green",
     item.disabled && "is-disabled",
     active && "is-active",
     open && "is-open",

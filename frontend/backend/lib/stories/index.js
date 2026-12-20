@@ -12,6 +12,12 @@
  * Sockets (no content in payloads): story:new { userId } and story:deleted { userId, storyId } to
  * the people who can see the owner's stories (and the owner's own devices); story:viewed
  * { storyId, viewer, reaction, replied } to the owner.
+ *
+ * Yakın arkadaşlar (draft A "Instagram gibi", lib/closeFriends): a story with audience "close"
+ * is visible only to the owner and to the friends on the owner's close friends list (on top of
+ * the rules above). Every read path checks it (feed, user/:id, view, react, reply, stickers,
+ * thumb); story:new / story:deleted and the notices of a close story go only to those people.
+ * Anyone else gets the same 404 as for a story that does not exist.
  */
 
 const crypto = require("crypto");
@@ -20,6 +26,7 @@ const LY = require("./layers");
 const REM = require("./reminders");
 const VI = require("./voiceInvite");
 const DC = require("./dmCards");
+const CF = require("../closeFriends/model");
 
 const MAX_MENTIONS = 10;
 
@@ -57,6 +64,7 @@ function defaultDeps() {
     db: () => require("../../db/supabase"),
     signUrl: (path, now) => require("../privateMedia").signedUrlForPath(path, now, { expUnix: M.urlExpiry(now) }),
     sweepWake: (ms) => require("./sweep").wake(ms),
+    closeFriends: () => require("../closeFriends"),
     log: console,
   };
 }
@@ -153,12 +161,36 @@ async function audienceOf(ownerId, { settings = null } = {}) {
   return out;
 }
 
+const isClose = (row) => CF.audienceOf(row) === "close";
+
+/** Yakın arkadaşlar: may `viewerId` see this row's audience (owner-level check done)? */
+async function audienceOk(viewerId, row) {
+  if (!isClose(row) || String(viewerId) === String(row.user_id)) return true;
+  return D.closeFriends().isListed(row.user_id, viewerId);
+}
+
+/** Who gets the sockets / notices of this row: everyone for "all", the list for "close". */
+async function audienceForRow(row, base = null) {
+  const all = base || (await audienceOf(row.user_id));
+  if (!isClose(row)) return all;
+  const list = new Set((await D.closeFriends().listIds(row.user_id)).map((x) => String(x).toLowerCase()));
+  return all.filter((id) => list.has(String(id).toLowerCase()));
+}
+
+/** The owner's active close stories (lib/closeFriends: list changes add / remove their rings). */
+async function activeCloseStoryIds(ownerId) {
+  if (!D.store.ready()) return [];
+  const rows = await D.store.activeByUsers([String(ownerId)], new Date(D.now()).toISOString());
+  return rows.filter((r) => M.isActive(r, D.now()) && isClose(r)).map((r) => r.id);
+}
+
 /** A story the caller may see (any owner), else 404. */
 async function visibleStory(me, storyId) {
   if (!M.isUuid(storyId)) throw svcError("not_found", 404);
   const row = await D.store.getStory(storyId);
   if (!row || !M.isActive(row, D.now())) throw svcError("not_found", 404);
   if (!(await canSeeOwner(me, row.user_id))) throw svcError("not_found", 404);
+  if (!(await audienceOk(me, row))) throw svcError("not_found", 404);
   return row;
 }
 
@@ -201,6 +233,16 @@ async function buildFeed(me) {
     if (await blockedEitherWay(me, o, blockCache)) continue;
     visibleOwners.push(o);
   }
+  // Yakın arkadaşlar: drop close stories of owners whose list does not have me.
+  const closeOwners = visibleOwners.filter((o) => byOwner.get(o).some(isClose));
+  if (closeOwners.length) {
+    const listing = await D.closeFriends().ownersListing(me, closeOwners);
+    for (const o of closeOwners) {
+      if (listing.has(String(o).toLowerCase())) continue;
+      byOwner.set(o, byOwner.get(o).filter((r) => !isClose(r)));
+    }
+  }
+  for (let i = visibleOwners.length - 1; i >= 0; i -= 1) if (!byOwner.get(visibleOwners[i]).length) visibleOwners.splice(i, 1);
   const theirIds = visibleOwners.flatMap((o) => byOwner.get(o).map((r) => r.id));
   const [views, mutes, people, ownViews] = await Promise.all([
     theirIds.length ? D.store.viewsBy(me, theirIds) : [],
@@ -254,7 +296,8 @@ async function userStories(me, userId) {
   if (!D.store.ready(now)) return { ready: false, user: null, stories: [] };
   const own = String(userId) === String(me);
   if (!own && !(await canSeeOwner(me, userId))) throw svcError("not_found", 404);
-  const rows = M.sortStories((await D.store.activeByUsers([String(userId)], new Date(now).toISOString())).filter((r) => M.isActive(r, now)));
+  let rows = M.sortStories((await D.store.activeByUsers([String(userId)], new Date(now).toISOString())).filter((r) => M.isActive(r, now)));
+  if (!own && rows.some(isClose) && !(await D.closeFriends().isListed(userId, me))) rows = rows.filter((r) => !isClose(r));
   if (!own && !rows.length) throw svcError("not_found", 404);
   const sign = urls(now);
   const users = await D.store.usersByIds([String(userId)]);
@@ -362,6 +405,10 @@ async function prepare(me, meta, { hasFile = false, fileKind = null } = {}) {
   if (isMedia && fileKind !== kind) throw svcError("unsupported_media", 415);
   const norm = M.normalizeBody(kind, meta.body, { now });
   if (!norm.ok) throw svcError(norm.code, norm.code === "too_complex" ? 413 : 400);
+  if (meta.audience != null && !CF.AUDIENCES.includes(meta.audience)) throw svcError("bad_audience", 400);
+  const audience = CF.normalizeAudience(meta.audience);
+  // A close story needs the list (and the stories.audience column): before the migration it is 503.
+  if (audience === "close" && (!D.closeFriends().ready() || !D.store.audienceReady())) throw svcError("not_ready", 503);
   await checkLimits(me, now);
   let body = norm.body;
   const layers = body.layers || null;
@@ -370,7 +417,7 @@ async function prepare(me, meta, { hasFile = false, fileKind = null } = {}) {
   else if (kind === "now") body = await nowSnapshot(me, body);
   let mentions = [];
   if (layers) {
-    const snap = await snapshotStickers(me, layers);
+    const snap = await snapshotStickers(me, layers, { audience });
     mentions = snap.mentions;
     if (snap.layers.length) body = { ...body, layers: snap.layers };
     else {
@@ -378,7 +425,7 @@ async function prepare(me, meta, { hasFile = false, fileKind = null } = {}) {
       delete body.layers;
     }
   }
-  return { id: crypto.randomUUID(), kind, body, mentions };
+  return { id: crypto.randomUUID(), kind, body, mentions, audience };
 }
 
 /**
@@ -388,10 +435,12 @@ async function prepare(me, meta, { hasFile = false, fileKind = null } = {}) {
  * that does not qualify is dropped; Şu an / Seri / Rozet that is no longer true fails the create
  * with the same code as the card of that kind.
  */
-async function snapshotStickers(me, layers) {
+async function snapshotStickers(me, layers, { audience = "all" } = {}) {
   const out = [];
   const mentions = [];
   let settings = null;
+  // A close story can only mention people on the list (anyone else could not open it).
+  let closeList = null;
   const blockCache = new Map();
   for (const l of layers) {
     if (l.type !== "sticker") {
@@ -405,6 +454,10 @@ async function snapshotStickers(me, layers) {
       if (await blockedEitherWay(me, uid, blockCache)) continue;
       if (!settings) settings = (await D.store.settingsOf([me])).get(String(me)) || null;
       if (M.hiddenFrom(settings, uid)) continue;
+      if (audience === "close") {
+        if (!closeList) closeList = new Set((await D.closeFriends().listIds(me)).map((x) => String(x).toLowerCase()));
+        if (!closeList.has(uid)) continue;
+      }
       const u = M.publicUser((await D.store.usersByIds([uid])).get(uid));
       if (!u) continue;
       mentions.push(uid);
@@ -470,6 +523,7 @@ async function commit(me, plan, media = null) {
       height: media?.height ?? null,
       duration_ms: media?.durationMs ?? null,
       body: plan.body,
+      audience: CF.normalizeAudience(plan.audience),
       created_at: createdIso,
       expires_at: M.expiresAtFor(now),
       deleted_at: null,
@@ -478,7 +532,7 @@ async function commit(me, plan, media = null) {
     await D.store.removeObjects([paths.media, paths.thumb]);
     throw err;
   }
-  const audience = await audienceOf(me).catch(() => []);
+  const audience = await audienceForRow({ ...row, user_id: row.user_id || me, audience: row.audience || CF.normalizeAudience(plan.audience) }).catch(() => []);
   invalidate(me, audience);
   emit([me, ...audience], "story:new", { userId: String(me) });
   try {
@@ -496,7 +550,7 @@ async function commit(me, plan, media = null) {
       return D.notify.onNew({ owner, story: row, audience: audience.filter((id) => !mentioned.includes(String(id))) });
     })
     .catch(() => {});
-  return { story: M.storyJson(row, { urls: urls(now), own: true, viewCount: 0 }), paths };
+  return { story: M.storyJson({ ...row, audience: row.audience || CF.normalizeAudience(plan.audience) }, { urls: urls(now), own: true, viewCount: 0 }), paths };
 }
 
 /* ---- delete / view / react / reply ---------------------------------------- */
@@ -508,7 +562,7 @@ async function remove(me, storyId) {
   const paths = [row.media_path, row.thumb_path];
   await D.store.markDeleted(row.id, new Date(D.now()).toISOString());
   await D.store.removeObjects(paths);
-  const audience = await audienceOf(me).catch(() => []);
+  const audience = await audienceForRow(row).catch(() => []);
   invalidate(me, audience);
   emit([me, ...audience], "story:deleted", { userId: String(me), storyId: row.id });
   return { ok: true };
@@ -530,7 +584,7 @@ async function takeDownMedia(path) {
       const others = [row.media_path, row.thumb_path].filter((p) => p && p !== path);
       await D.store.markDeleted(row.id, new Date(D.now()).toISOString());
       await D.store.removeObjects(others);
-      const audience = await audienceOf(row.user_id).catch(() => []);
+      const audience = await audienceForRow(row).catch(() => []);
       invalidate(row.user_id, audience);
       emit([row.user_id, ...audience], "story:deleted", { userId: String(row.user_id), storyId: row.id });
       n += 1;
@@ -658,6 +712,7 @@ async function thumb(me, storyId) {
     const v = await D.store.getView(row.id, me);
     if (!v || !(v.replied || v.reaction)) throw svcError("not_found", 404);
     if (await blockedEitherWay(me, row.user_id)) throw svcError("not_found", 404);
+    if (!(await audienceOk(me, row))) throw svcError("not_found", 404);
   }
   const path = row.thumb_path || (row.kind === "photo" ? row.media_path : null);
   return { url: path ? urls(now)(path) : null, kind: row.kind, expiresAt: new Date(Date.parse(row.expires_at)).toISOString() };
@@ -838,7 +893,8 @@ async function saveSettings(me, input) {
       const nowIso = new Date(D.now()).toISOString();
       const mine = await D.store.activeByUsers([String(me)], nowIso).catch(() => []);
       if (mine.length) {
-        for (const r of mine) emit(newlyHidden, "story:deleted", { userId: String(me), storyId: r.id });
+        const list = mine.some(isClose) ? new Set((await D.closeFriends().listIds(me).catch(() => [])).map((x) => String(x).toLowerCase())) : new Set();
+        for (const r of mine) emit(isClose(r) ? newlyHidden.filter((id) => list.has(String(id).toLowerCase())) : newlyHidden, "story:deleted", { userId: String(me), storyId: r.id });
         const shown = [];
         for (const f of newlyShown) if (await canSeeOwner(f, me, { settings: row }).catch(() => false)) shown.push(f);
         emit(shown, "story:new", { userId: String(me) });
@@ -864,6 +920,8 @@ module.exports = {
   invalidate,
   canSeeOwner,
   audienceOf,
+  audienceForRow,
+  activeCloseStoryIds,
   feed,
   userStories,
   prepare,

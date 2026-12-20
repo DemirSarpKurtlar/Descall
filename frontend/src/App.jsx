@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
 import { attachStoriesSocket, openStoryViewer, resetStories } from "./lib/stories/store";
+import { attachCloseFriendsSocket, resetCloseFriends } from "./lib/closeFriends/store";
 import { storyIdFromSearch, storyNotificationTarget } from "./lib/stories/links";
 import { pokePreviewToken, storyReactPreviewToken } from "./lib/listPreview";
 import { notePokeRefused, clearPoke, confirmPoke, pendingPokePeer, _resetPokeState } from "./components/streaks/pokeState.js";
@@ -1024,6 +1025,11 @@ export default function App() {
   useEffect(() => {
     if (!socketApi || !me?.id) return undefined;
     return attachStoriesSocket(socketApi, me.id);
+  }, [socketApi, me?.id]);
+  // Yakın arkadaşlar (lib/closeFriends/store.js): my own list, one load per session.
+  useEffect(() => {
+    if (!socketApi || !me?.id) return undefined;
+    return attachCloseFriendsSocket(socketApi);
   }, [socketApi, me?.id]);
   // Push / web push / universal link `/?story=<id>` opens the viewer on that story (once signed in).
   useEffect(() => {
@@ -3824,6 +3830,7 @@ export default function App() {
     chatCacheLiveRef.current = false;
     resetDmStreaks();
     resetStories();
+    resetCloseFriends();
     _resetPokeState();
     // Bump epoch so any in-flight getMe/socket reconnect cannot restore the session.
     sessionEpochRef.current += 1;

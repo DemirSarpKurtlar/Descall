@@ -35,6 +35,7 @@ import { STOV_ES } from "./stov.es.js";
 import { STOE_ES } from "./stoe.es.js";
 import { STKP_ES } from "./stkp.es.js";
 import { STODM_ES } from "./stodm.es.js";
+import { CLF_ES } from "./clf.es.js";
 import { SXP_ES } from "./sxp.es.js";
 import { ADMN_ES } from "./admn.es.js";
 import { TYA_ES } from "./tya.es.js";
@@ -150,6 +151,7 @@ export const nested = {
   "stoe": STOE_ES,
   "stkp": STKP_ES,
   "stodm": STODM_ES,
+  "clf": CLF_ES,
   "sxp": SXP_ES,
   "admn": ADMN_ES,
   "tya": TYA_ES,

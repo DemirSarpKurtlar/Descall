@@ -15,8 +15,24 @@ const RING_W = 3;
 const RING_GAP = 2.5;
 const RING_SEEN_W = 2;
 
-/** Ring states `useStoryRing` answers. */
-export const RING_STATES = Object.freeze(["none", "unseen", "seen", "own-none", "own", "uploading"]);
+/**
+ * Yakın arkadaşlar (close-friends draft A "Instagram gibi", docs/design/close-friends/): an
+ * unseen story shared with the owner's close friends only draws this green ring.
+ */
+export const CLOSE_RING_STOPS = Object.freeze(["#7CF2A6", "#2FD27A", "#17B36A", "#0E9C5E"]);
+
+/** Ring states `useStoryRing` answers ("close" = unseen close-friends story, green ring). */
+export const RING_STATES = Object.freeze(["none", "unseen", "close", "seen", "own-none", "own", "uploading"]);
+
+/** Story shared with close friends only (server field `audience`, missing = "all"). */
+export function isCloseStory(story) {
+  return story?.audience === "close";
+}
+
+/** A coloured ring: something new to watch (rainbow or green). */
+export function ringIsNew(state) {
+  return state === "unseen" || state === "close";
+}
 
 /** Strip balloon sizes from the draft: desktop column 54, phone Sohbetler 66. */
 export const STRIP_SIZE = Object.freeze({ desk: 54, phone: 66 });
@@ -136,6 +152,7 @@ export function newPeopleCount(feed) {
  *   me + uploading         -> "uploading"
  *   me + live stories      -> "own", else "own-none"
  *   friend, muted          -> "seen" (grey ring, last in the strip)
+ *   friend, an unseen close-friends story -> "close" (green ring)
  *   friend, any unseen     -> "unseen", all seen -> "seen", no live story -> "none"
  */
 export function ringStateFor(feed, userId, { meId = null, uploading = false } = {}) {
@@ -148,7 +165,14 @@ export function ringStateFor(feed, userId, { meId = null, uploading = false } = 
   const p = (feed.people || []).find((x) => String(x.user?.id) === id);
   if (!p || !(p.stories || []).length) return "none";
   if (p.muted) return "seen";
-  return unseenCount(p) > 0 ? "unseen" : "seen";
+  return personRingState(p);
+}
+
+/** One friend's ring from their stories (not muted): green, rainbow or grey. */
+export function personRingState(person) {
+  const unseen = (person?.stories || []).filter((s) => !s.seen);
+  if (!unseen.length) return "seen";
+  return unseen.some(isCloseStory) ? "close" : "unseen";
 }
 
 /** userId -> ring state for every person in the feed (plus me). Built once per store change. */
@@ -166,7 +190,7 @@ export function ringIndex(feed, { meId = null, uploading = false } = {}) {
 
 /** True when this ring opens the viewer (own-none opens the composer, none does nothing). */
 export function ringOpensViewer(state) {
-  return state === "unseen" || state === "seen" || state === "own";
+  return state === "unseen" || state === "close" || state === "seen" || state === "own";
 }
 
 /** The feed after `storyId` was seen (optimistic). People keep their order until the next load. */

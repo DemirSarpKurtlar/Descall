@@ -11,12 +11,14 @@ import { useLocale } from "../../context/LocaleContext";
 import { getUpload, onUpload, retryStoryUpload, cancelStoryUpload } from "../../lib/stories/upload.js";
 import { refreshStories, takePendingStoryOpen } from "../../lib/stories/store.js";
 import { isPhoneLayout, storyIdFromSearch } from "../../lib/stories/layout.js";
+import { CLOSE_FRIENDS_OPEN_EVENT, takePendingCloseFriendsOpen } from "../../lib/closeFriends/store.js";
 import { IcX, IcRetry, IcCheck, IcWarn } from "./storyIcons.jsx";
 import "../../styles/story-viewer.css";
 import "../../styles/story-editor.css";
 
 const StoryViewer = lazy(() => import("./StoryViewer.jsx"));
 const StoryComposer = lazy(() => import("./StoryComposer.jsx"));
+const CloseFriendsWindow = lazy(() => import("../closeFriends/CloseFriendsWindow.jsx"));
 
 export const STORY_VIEW_EVENT = "descall:story-view";
 export const STORY_COMPOSE_EVENT = "descall:story-compose";
@@ -111,7 +113,19 @@ export default function StoryHost({ me = null, friends = [], onNavigate = null }
   const { t } = useLocale();
   const [view, setView] = useState(null); // detail of descall:story-view
   const [compose, setCompose] = useState(null); // detail of descall:story-compose
+  const [closeList, setCloseList] = useState(null); // detail of descall:close-friends-open
   const upload = useUpload();
+
+  useEffect(() => {
+    const onOpen = (e) => {
+      takePendingCloseFriendsOpen();
+      setCloseList({ ...(e?.detail || {}), at: Date.now() });
+    };
+    window.addEventListener(CLOSE_FRIENDS_OPEN_EVENT, onOpen);
+    const early = takePendingCloseFriendsOpen();
+    if (early) setCloseList({ ...early, at: Date.now() });
+    return () => window.removeEventListener(CLOSE_FRIENDS_OPEN_EVENT, onOpen);
+  }, []);
 
   useEffect(() => {
     const onView = (e) => {
@@ -165,6 +179,7 @@ export default function StoryHost({ me = null, friends = [], onNavigate = null }
         {compose ? (
           <StoryComposer key={compose.at} detail={compose} me={me} friends={friends} onClose={() => setCompose(null)} onNavigate={navigate} />
         ) : null}
+        {closeList ? <CloseFriendsWindow key={closeList.at} initialTab={closeList.tab || "list"} onClose={() => setCloseList(null)} /> : null}
       </Suspense>
       {view || compose ? null : <UploadCard upload={upload} t={t} />}
     </>
