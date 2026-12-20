@@ -115,6 +115,7 @@ export const AOPS_FR = {
     "antibotRisk": "Risque de l'anti-bot DesCoin",
     "autoBadges": "Badges automatiques",
     "descoinReconcile": "Rapprochement DesCoin",
+    "birthdayNotify": "Alertes d'anniversaire",
     "dmStreakNotify": "Alertes de séries de MP",
     "firstWeekReminders": "Rappels de la première semaine",
     "healthWatch": "Notifications d'état",

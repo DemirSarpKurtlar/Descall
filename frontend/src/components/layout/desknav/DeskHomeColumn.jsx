@@ -20,6 +20,8 @@ import { useOnboarding } from "../../onboarding/OnboardingContext";
 import { DmContextMenu, GroupContextMenu, ConfirmDialog, useGroupActions } from "../ServerSidebar.jsx";
 import StoryRing from "../../stories/StoryRing.jsx";
 import StoryStrip from "../../stories/StoryStrip.jsx";
+import DeskBirthdaySection from "../../birthdays/DeskBirthdaySection.jsx";
+import { BirthdayAvatarBadge, BirthdayRowPreview } from "../../birthdays/BirthdayBits.jsx";
 import { DeskInviteMini, DeskInviteRow } from "../../invites/ladder/DeskInviteNav.jsx";
 import ReportUserModal from "../../social/ReportUserModal";
 import { StreakFlame } from "../../streaks/StreakIcons.jsx";
@@ -235,6 +237,7 @@ const ConvRow = memo(function ConvRow({ row, active, status, unread, callPeople,
             <Avatar key={item.id} name={name} size={32} user={item} />
           </StoryRing>
           <StatusDot status={status} />
+          <BirthdayAvatarBadge userId={item.id} />
         </span>
       )}
       <span className="dnav-tx">
@@ -243,14 +246,16 @@ const ConvRow = memo(function ConvRow({ row, active, status, unread, callPeople,
           {item.pinned ? <Pin size={12} className="dnav-flag" data-flag="pin" aria-hidden="true" /> : null}
           {muted ? <BellOff size={12} className="dnav-flag" data-flag="mute" aria-hidden="true" /> : null}
         </span>
-        <RowPreview
-          kind={kind}
-          item={item}
-          draftKey={active ? null : `${kind}:${item.id}`}
-          typingKey={isGroup ? `group:${item.id}` : `dm:${item.id}`}
-          inCall={inCall}
-          typingNames={typingNames}
-        />
+        <BirthdayRowPreview userId={!isGroup && !inCall ? item.id : null} className="dnav-pv">
+          <RowPreview
+            kind={kind}
+            item={item}
+            draftKey={active ? null : `${kind}:${item.id}`}
+            typingKey={isGroup ? `group:${item.id}` : `dm:${item.id}`}
+            inCall={inCall}
+            typingNames={typingNames}
+          />
+        </BirthdayRowPreview>
       </span>
       <span className="dnav-meta">
         {cc ? <span className="dnav-cn" role={cc.m ? "img" : undefined} aria-label={cc.m ? t("dnav.callCountAria", { n: cc.n, m: cc.m }) : undefined}>{cc.m ? `${cc.n}/${cc.m}` : cc.n}</span> : null}
@@ -687,6 +692,8 @@ export default function DeskHomeColumn({
           </nav>
 
           <StoryStrip variant="desk" me={me} />
+
+          <DeskBirthdaySection />
 
           <div className="dnav-lsec">
             <span className="dnav-sec" id="dnav-sec-messages">{t("dnav.sec.messages")}</span>

@@ -255,6 +255,10 @@ async function send(senderId, body, { now = Date.now(), base = "" } = {}) {
   await actions.log(senderId, "gift_send", { giftId, to: toUserId, kind: r.kind, amount: r.price, sendAt: row.send_at }, { undo: { type: "gift_recall", giftId }, undoMinutes: limits.purchases.actionUndoMinutes });
   events.toAdmins("shop2:admin:sale", { sale: { id: giftId, kind: "gift", userId: senderId, setKey: r.setKey, itemIds: row.item_ids, amount: r.price, listAmount: r.list, ownedDeducted: r.ownedDeducted || 0, gift: true, at: row.created_at } });
   if (row.status === "delivered") await notifyDelivered(row, { base });
+  // Doğum günü: a named gift on the recipient's birthday joins their "Gelen kutlamalar".
+  try {
+    require("../birthdays").noteGift(row);
+  } catch { /* best effort */ }
   return { duplicate: false, gift: row, balance: res.balance, ring: ring && ring.ring ? { flagged: true } : null };
 }
 

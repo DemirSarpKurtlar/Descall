@@ -3,6 +3,7 @@ import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dm
 import { attachStoriesSocket, openStoryViewer, resetStories } from "./lib/stories/store";
 import { attachUnreadMarksSocket, clearUnreadMark, getUnreadMark, loadUnreadMarks, markUnread as markUnreadStore, noteUnreadMarkMessage, resetUnreadMarks, restoreUnreadMark, syncUnreadMarkLoaded, unreadMarksReady, useUnreadMarks } from "./lib/unreadMarksStore";
 import { markKey as unreadMarkKey, overlayCounts as overlayUnreadMarks } from "./lib/unreadMarks";
+import { attachBirthdaysSocket, resetBirthdays } from "./lib/birthdays/store.js";
 import { storyIdFromSearch, storyNotificationTarget } from "./lib/stories/links";
 import { pokePreviewToken, storyReactPreviewToken } from "./lib/listPreview";
 import { maskSpoilers } from "./lib/spoiler.js";
@@ -280,6 +281,7 @@ const ScreenShareStartCard = lazy(() => import("./components/call/ScreenShareSta
 const StreakCelebrationHost = lazy(() => import("./components/streaks/StreakCelebrationHost.jsx"));
 const StoryShareHost = lazy(() => import("./components/story/StoryShareHost.jsx"));
 const StoryHost = lazy(() => import("./components/stories/StoryHost.jsx"));
+const BirthdayHost = lazy(() => import("./components/birthdays/BirthdayHost.jsx"));
 // Davet Merkezi (growth phase 4, 4A): dashboard host + the /r/<username> invite landing.
 const InviteCenterHost = lazy(() => import("./components/invites/InviteCenterHost.jsx"));
 const FriendInviteLanding = lazy(() => import("./components/invites/FriendInviteLanding.jsx"));
@@ -1044,6 +1046,11 @@ export default function App() {
     void loadUnreadMarks();
     if (!socketApi) return undefined;
     return attachUnreadMarksSocket(socketApi);
+  }, [socketApi, me?.id]);
+  // Birthdays (lib/birthdays/store.js): one feed load per session, then birthday:* socket events.
+  useEffect(() => {
+    if (!socketApi || !me?.id) return undefined;
+    return attachBirthdaysSocket(socketApi, me.id);
   }, [socketApi, me?.id]);
   // Push / web push / universal link `/?story=<id>` opens the viewer on that story (once signed in).
   useEffect(() => {
@@ -3854,6 +3861,7 @@ export default function App() {
     resetDmStreaks();
     resetStories();
     resetUnreadMarks();
+    resetBirthdays();
     _resetPokeState();
     // Bump epoch so any in-flight getMe/socket reconnect cannot restore the session.
     sessionEpochRef.current += 1;
@@ -6590,6 +6598,7 @@ export default function App() {
             <StreakCelebrationHost friends={friends} onNavigate={navigate} />
             <StoryShareHost friends={friends} me={me} />
             <StoryHost friends={friends} me={me} onNavigate={navigate} />
+            <BirthdayHost me={me} onNavigate={navigate} />
           </Suspense>
         ) : null}
 

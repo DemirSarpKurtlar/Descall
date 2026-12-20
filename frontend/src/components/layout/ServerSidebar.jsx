@@ -61,6 +61,7 @@ import StoryMenuItems, { storyContextItems } from "../stories/StoryMenuItems.jsx
 import GlassActionMenu from "../ui/GlassActionMenu";
 import { useStoryRing } from "../../lib/stories/store";
 import StoryRing, { StoryNewTag } from "../stories/StoryRing.jsx";
+import { BirthdayAvatarBadge, BirthdayRowPreview } from "../birthdays/BirthdayBits.jsx";
 import StoryStrip from "../stories/StoryStrip.jsx";
 import { framerSpring, SPRINGS } from "../../lib/fluid/springs";
 import { hapticImpactMedium } from "../../lib/fluid/haptics";
@@ -1232,6 +1233,7 @@ function DmRowContent({ dm, unread, timeLabel, presence: rawPresence = null, isO
         {glass && (presence === "offline" || presence === "invisible") ? (
           <span className="status-badge g-st-off" aria-hidden />
         ) : null}
+        <BirthdayAvatarBadge userId={dm.id} />
       </div>
       <div className="dm-info conv-row-body">
         <div className="conv-row-top">
@@ -1247,9 +1249,11 @@ function DmRowContent({ dm, unread, timeLabel, presence: rawPresence = null, isO
           </span>
         </div>
         <div className="conv-row-bottom">
-          <span className={`dm-preview ${unread > 0 ? "unread" : ""}${typing ? " is-typing" : ""}${draft && !typing ? " has-draft" : ""}`}>
-            {draft && !typing ? <DraftPreview text={draft} /> : preview}
-          </span>
+          <BirthdayRowPreview userId={typing ? null : dm.id} className="dm-preview">
+            <span className={`dm-preview ${unread > 0 ? "unread" : ""}${typing ? " is-typing" : ""}${draft && !typing ? " has-draft" : ""}`}>
+              {draft && !typing ? <DraftPreview text={draft} /> : preview}
+            </span>
+          </BirthdayRowPreview>
           {dm.id ? <StreakCapsule peerId={dm.id} variant="dm" size={glass ? "lg" : "md"} /> : null}
           <UnreadBadge count={unread} />
         </div>

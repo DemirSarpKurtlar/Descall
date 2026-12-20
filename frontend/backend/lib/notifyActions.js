@@ -310,7 +310,10 @@ function createNotifyActions(deps = {}) {
    * the person, so it skips the per-sender rate limit (several mentions go out at once) and the
    * DesCoin reward / anti-bot / DM streak hooks (an automatic card earns and counts nothing).
    */
-  async function replyDm(io, me, peerId, text, { markRead = true, media = null, silent = false, replyTo = null, system = false } = {}) {
+  async function replyDm(io, me, peerId, text, { markRead = true, media = null, silent = false, replyTo = null, system = false, cardType = null } = {}) {
+    // cardType: a server-made DM card without a file (lib/birthdays "birthday_card"); clients can
+    // never set it (socket dm:send strips it).
+    const serverCard = cardType === "birthday_card" ? cardType : null;
     const s = state();
     const { convKey, cacheDmMessages, messageSender, isAcceptedFriend } = dm();
     const myId = me.id;
@@ -348,7 +351,7 @@ function createNotifyActions(deps = {}) {
       to_user_id: peerId,
       content: text,
       media_url: file?.url || null,
-      media_type: file?.mediaType || null,
+      media_type: file?.mediaType || serverCard || null,
       mime_type: file?.mimeType || null,
       file_size: file?.size ?? null,
       original_name: file?.spoiler ? spoilerLib.spoilerName(file.originalName) : (file?.originalName || null),
@@ -409,7 +412,7 @@ function createNotifyActions(deps = {}) {
       from: sender,
       text,
       mediaUrl: file?.url || null,
-      mediaType: file?.mediaType || null,
+      mediaType: file?.mediaType || serverCard || null,
       mimeType: file?.mimeType || null,
       size: file?.size ?? null,
       originalName: dmRow.original_name,
@@ -509,6 +512,8 @@ function createNotifyActions(deps = {}) {
     assertNotTimedOut(userId);
     const me = await loadActor(userId);
     const extra = { ...(hasMedia ? { media } : {}), ...(silent ? { silent: true } : {}) };
+    // A birthday card (lib/birthdays) carries its card in reply_to.birthday and media_type birthday_card.
+    if (c.type === "dm" && replyTo?.birthday && !hasMedia) return replyDm(io, me, c.id, body, { markRead, ...extra, replyTo: { birthday: replyTo.birthday }, cardType: "birthday_card" });
     if (c.type === "dm") return replyDm(io, me, c.id, body, { markRead, ...extra, ...(replyTo?.story ? { replyTo, ...(system ? { system: true } : {}) } : {}) });
     if (c.type === "group") return replyGroup(io, me, c.id, body, extra);
     return replyChannel(io, me, c.id, body, extra);

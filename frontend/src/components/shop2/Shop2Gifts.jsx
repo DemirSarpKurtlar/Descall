@@ -185,7 +185,8 @@ export function GiftComposer({ target: initial, variant = "tab", onDone, onClose
   const [target, setTarget] = useState(initial || null);
   const draftKey = target?.setKey ? `set:${target.setKey}` : target?.item ? `item:${target.item.id}` : "";
   const draft = s2.data.prefs.giftDrafts?.[draftKey] || {};
-  const [to, setTo] = useState(draft.to || null);
+  // Doğum günü: the in-DM card opens the composer with the birthday person already picked.
+  const [to, setTo] = useState(initial?.toUserId || draft.to || null);
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [message, setMessage] = useState(draft.message || "");
@@ -199,7 +200,10 @@ export function GiftComposer({ target: initial, variant = "tab", onDone, onClose
   const [busy, setBusy] = useState(false);
   const { list, loading } = useRecipients(target);
   const phone = s2.layout === "phone";
-  useEffect(() => setTarget(initial || null), [initial]);
+  useEffect(() => {
+    setTarget(initial || null);
+    if (initial?.toUserId) setTo(initial.toUserId);
+  }, [initial]);
   const set = target?.setKey ? s2.data.setDetails[target.setKey] : null;
   const { loadSet } = s2.actions;
   useEffect(() => {

@@ -2,6 +2,9 @@ import { useRef, useEffect, useLayoutEffect, useState, useMemo, useCallback, cre
 import { mediaTypeLabel } from "../../lib/listPreview.js";
 import { isPokeMessage } from "../../lib/dmStreakModel";
 import PokeBubble from "../streaks/PokeBubble.jsx";
+import BirthdayCardBubble from "../birthdays/BirthdayCardBubble.jsx";
+import { useBirthdayToday } from "../../lib/birthdays/store.js";
+import { cardAnchor, dayKey as birthdayDay, insertAfterIndex } from "../../lib/birthdays/model.js";
 import { copyText as writeClipboardText } from "../../lib/copyText.js";
 import { localizedField, textI18n } from "../../i18n/serverText.js";
 import { usePrivateMediaUrl, openFreshMediaUrl, needsRefresh as needsPrivateMediaRefresh } from "../../lib/privateMediaUrls.js";
@@ -30,6 +33,32 @@ const LinkPreviewCard = lazy(() => import("./LinkPreviewCard.jsx"));
 // Market 2.0 "Arkadaşlarına göster": a look link renders the look card instead of a link preview.
 const Shop2LookCard = lazy(() => import("../shop2/LookCard.jsx"));
 const BadgeShareMessage = lazy(() => import("../badges/BadgeShareMessage.jsx"));
+const BirthdayDmCard = lazy(() => import("../birthdays/BirthdayDmCard.jsx"));
+
+const bdayStorage = {
+  get: (k) => {
+    try {
+      return window.localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set: (k, v) => {
+    try {
+      window.localStorage.setItem(k, v);
+    } catch {
+      /* private mode */
+    }
+  },
+};
+
+/** Puts the in-DM birthday card into the rendered rows right after index `after`. */
+function withBirthdayCard(rows, after, node) {
+  if (after == null || !node) return rows;
+  const out = rows.slice();
+  out.splice(Math.max(0, after + 1), 0, node);
+  return out;
+}
 import { Avatar } from "../ui/Avatar";
 import CallSummaryBubble from "./CallSummaryBubble";
 import { resolveCallSummary } from "../../lib/callSummary";
@@ -932,6 +961,30 @@ function MessageList({
     requestAnimationFrame(() => { if (liveRef.current === el) el.textContent = line; });
   }, [messages, conversationId, loading, isSearching, myId, senderFor, t]);
 
+  // Doğum günü (draft B): the friend's birthday card, once a day in this chat, after the messages
+  // that were there when the chat was first opened that day.
+  const bdayPeerId = conversationType === "dm" && activeDmUser?.id ? String(activeDmUser.id) : null;
+  const bdayToday = useBirthdayToday(bdayPeerId);
+  const bdayAnchor = useMemo(
+    () => (bdayToday && bdayPeerId && typeof window !== "undefined" ? cardAnchor(bdayPeerId, birthdayDay(), Date.now(), bdayStorage) : null),
+    [bdayToday, bdayPeerId]
+  );
+  const bdayAfter = useMemo(() => {
+    if (bdayAnchor == null) return null;
+    const times = groupedMessages.map((g) => {
+      const m = g.messages?.[0] || g.eventMsg || g.gameMsg || null;
+      const ts = m?.timestamp || m?.created_at || null;
+      return ts ? Date.parse(ts) : NaN;
+    });
+    return insertAfterIndex(times, bdayAnchor);
+  }, [bdayAnchor, groupedMessages]);
+  const bdayPhone = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 768px)").matches;
+  const bdayCard = bdayAfter != null && !isSearching ? (
+    <Suspense key="bday-card" fallback={null}>
+      <BirthdayDmCard ownerId={bdayPeerId} phone={bdayPhone} />
+    </Suspense>
+  ) : null;
+
   if (loading && loadError) {
     return (
       <div className="message-list is-load-error" ref={listRef} role="alert">
@@ -1005,6 +1058,7 @@ function MessageList({
               start.onProfile ? { id: "profile", label: t("View profile"), icon: User, onClick: start.onProfile } : null,
             ]}
           />
+          {bdayCard}
           {voiceOutbox}
         </div>
       );
@@ -1052,7 +1106,7 @@ function MessageList({
         </div>
       )}
       <MarkUnreadContext.Provider value={markCtx}>
-      {groupedMessages.map((group, groupIndex) => {
+      {withBirthdayCard(groupedMessages.map((group, groupIndex) => {
         if (group.isDaySep) {
           return (
             <div key={group.id || `day-${groupIndex}`} className="message-day-sep">
@@ -1203,7 +1257,7 @@ function MessageList({
             </div>
           </div>
         );
-      })}
+      }), bdayAfter, bdayCard)}
       </MarkUnreadContext.Provider>
       {voiceOutbox}
       <div ref={messagesEndRef} className="message-list-end" />
@@ -1498,6 +1552,8 @@ function MessageBubbleView({
   const isPollV2 = mediaTypeNorm === "poll_v2";
   // DM serisi "Dürt": a text-less DM row drawn as the poke card (never an empty bubble).
   const isPoke = mediaTypeNorm === "poke";
+  // Doğum günü: a "Kutlama kartı" DM (server made, media_type birthday_card) is its own card.
+  const isBirthdayCard = mediaTypeNorm === "birthday_card";
   // Frameless media (Dec 2026, owner rule): photos, GIFs, videos, voice notes, poke cards and
   // stickers never sit in a bubble frame; only text does. A photo / video with a caption = the
   // media frameless, then the caption in its own text bubble under it (`.message-caption`).
@@ -1516,7 +1572,7 @@ function MessageBubbleView({
   // skin in its own caption bubble (same as a photo with a caption). Default bubbles keep the
   // card inside the bubble (draft A).
   const storyCaption = Boolean(storyMarkOf) && Boolean(chatBubbleKey) && !storyCardText && Boolean(String(message.text || "").trim()) && !rawMediaUrl;
-  const frameless = storyReactOnly || storyCaption || isPoke || Boolean(sticker) || Boolean(serverSticker) || isVisualMedia || isVideoMedia || isVoiceMedia;
+  const frameless = storyReactOnly || storyCaption || isPoke || isBirthdayCard || Boolean(sticker) || Boolean(serverSticker) || isVisualMedia || isVideoMedia || isVoiceMedia;
   // Seen ticks of a photo / video ride on the media (pill) or in its caption bubble.
   const metaOnMedia = isVisualMedia || isVideoMedia;
   const isPollEnd = mediaTypeNorm === "poll_end";
@@ -1550,7 +1606,7 @@ function MessageBubbleView({
   const forwarded = isForwardedMeta(rawReply);
   // A story reply carries { story: { id, ownerId, kind } } (in-app stories): its own card.
   const storyReply = forwarded ? null : storyReplyOf(rawReply);
-  const reply = forwarded || storyReply ? null : rawReply;
+  const reply = forwarded || storyReply || isBirthdayCard ? null : rawReply;
   const forwardable = canForward(message);
   // Link preview (messaging phase 4): first http(s) link, fetched by our server.
   // A look link (Market 2.0) shows the look card instead, so it gets no link preview.
@@ -1669,7 +1725,7 @@ function MessageBubbleView({
 
   const canDelete = isOwn || (conversationType === "server" && canManageMessages);
   // Polls, poll-end lines and app cards are not text-editable (the poll has its own editor).
-  const canEdit = isOwn && !isPollV2 && !isPollEnd && !appCard && mediaTypeNorm !== "app_card" && Boolean(String(message.text || "").trim());
+  const canEdit = isOwn && !isBirthdayCard && !isPollV2 && !isPollEnd && !appCard && mediaTypeNorm !== "app_card" && Boolean(String(message.text || "").trim());
   const isEditTarget = Boolean(glass && editingMessageId && editingMessageId === message.id);
 
   const beginEdit = useCallback(() => {
@@ -2480,7 +2536,7 @@ function MessageBubbleView({
         onContextMenu={onBubbleContextMenu}
         data-message-id={message?.id || undefined}
         data-editing={isEditTarget ? "1" : undefined}
-        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${serverSticker ? "has-sticker has-server-sticker" : ""} ${isPoke ? "has-poke" : ""} ${isVisualMedia ? "has-media" : ""} ${frameless ? "is-frameless" : ""} ${mediaCaption ? "has-caption" : ""} ${isVideoMedia ? "has-video" : ""} ${isVoiceMedia ? "has-voice" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
+        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${serverSticker ? "has-sticker has-server-sticker" : ""} ${isPoke ? "has-poke" : ""} ${isBirthdayCard ? "has-bday-card" : ""} ${isVisualMedia ? "has-media" : ""} ${frameless ? "is-frameless" : ""} ${mediaCaption ? "has-caption" : ""} ${isVideoMedia ? "has-video" : ""} ${isVoiceMedia ? "has-voice" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
         onMouseEnter={glass ? undefined : openMenu}
         onMouseLeave={glass ? undefined : scheduleClose}
         onPointerDown={(e) => {
@@ -2581,6 +2637,8 @@ function MessageBubbleView({
           </div>
         ) : isPoke ? (
           <PokeBubble message={message} isOwn={isOwn} peer={pokePeer} socket={socket} fresh={isFresh} />
+        ) : isBirthdayCard ? (
+          <BirthdayCardBubble message={message} isOwn={isOwn} />
         ) : isPollV2 ? (
           <PollCard
             message={message}

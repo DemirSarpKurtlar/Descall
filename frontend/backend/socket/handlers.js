@@ -1440,7 +1440,7 @@ function registerSocketHandlers(io) {
       if (typeof text === "string" && text.includes("<")) {
         text = await require("../lib/serverExpressions/extrasStore").sanitizeForSender(text, { senderId: myId });
       }
-      if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card" || mediaType === "poke") mediaType = null;
+      if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card" || mediaType === "poke" || mediaType === "birthday_card") mediaType = null;
       if (bannedUserIds.has(myId)) {
         appendErrorLog("dm:send", "User is banned", { toUserId }, myId, me.username);
         return emitDmError({ message: "You are banned.", tempId: tempId || null, toUserId });
@@ -1740,6 +1740,8 @@ function registerSocketHandlers(io) {
 
       // Growth 3B: shared streak, today's tasks, return tracking (lib/reengage/hooks.js).
       require("../lib/reengage/hooks").onDm(myId, toUserId);
+      // Doğum günü: a typed wish on the friend's birthday joins their "Gelen kutlamalar" list.
+      if (!isPoke && !isVoice && storedText) require("../lib/birthdays").noteDm(myId, toUserId, storedText, messageId);
 
       // Wake backgrounded clients (web push + FCM) when the recipient isn't
       // looking at this DM. Mentions get a distinct payload for notification UX.
@@ -2704,7 +2706,7 @@ function registerSocketHandlers(io) {
         .eq("to_user_id", toUserId)
         .maybeSingle();
       if (!current) return fail("Failed to edit message.");
-      if (["poll_v2", "poll_end", "app_card"].includes(current.media_type)) return fail("This message can't be edited as text.");
+      if (["poll_v2", "poll_end", "app_card", "birthday_card", "poke"].includes(current.media_type)) return fail("This message can't be edited as text.");
 
       const key = convKey(myId, toUserId);
       cluster.invalidate("dmConv", key); // other nodes drop their cached copy of this thread
