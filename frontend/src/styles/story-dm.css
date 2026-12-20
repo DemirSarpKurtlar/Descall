@@ -63,7 +63,7 @@ html:is([data-theme="light"], .theme-light) .sdm-mst { box-shadow: 0 6px 18px rg
    (reference story width 400 px: 18 px = 4.5cqw, 8 px = 2cqw, 24 px = 6cqw). */
 .sdm-mst {
   font-family: var(--font-ui, Inter, system-ui, -apple-system, "Segoe UI", sans-serif);
-  font-size: 16px;
+  font-size: 1rem;
   font-style: normal;
   font-weight: 400;
   line-height: var(--line-normal, 1.4);
