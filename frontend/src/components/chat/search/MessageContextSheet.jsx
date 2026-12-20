@@ -7,6 +7,8 @@ import { useLocale } from "../../../context/LocaleContext";
 import { formatAppDateTime } from "../../../lib/datetime";
 import { messageContext } from "../../../lib/messageSearch";
 import { plainText } from "../../../lib/messageMarkdown";
+import { hasSpoiler } from "../../../lib/spoiler";
+import { SpoilerPlain } from "../spoiler/Spoiler.jsx";
 
 /**
  * An older search result with its neighbours (3.7.7). The chat only keeps the
@@ -77,7 +79,7 @@ export default function MessageContextSheet({ conversationKey, hit, query, onClo
                     ) : m.kind !== "text" ? (
                       <span className="msr-kind"><Paperclip size={13} /> {t("search.kindFile")}</span>
                     ) : (
-                      <p>{m.hit ? highlight(plainText(m.text || ""), query) : plainText(m.text || "")}</p>
+                      <p>{hasSpoiler(m.text) ? <SpoilerPlain scope={m.id ? String(m.id) : ""} parts={plainText(m.text || "", { spoiler: "marks" })} /> : m.hit ? highlight(plainText(m.text || ""), query) : plainText(m.text || "")}</p>
                     )}
                   </div>
                 </li>

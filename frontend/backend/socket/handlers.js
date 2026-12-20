@@ -1401,7 +1401,7 @@ function registerSocketHandlers(io) {
       }
     });
 
-    socket.on("dm:send", async ({ toUserId, tempId, text, mediaUrl, mediaType, mimeType, size, originalName, duration, replyTo, forwarded, poll: pollInput, poke } = {}) => {
+    socket.on("dm:send", async ({ toUserId, tempId, text, mediaUrl, mediaType, mimeType, size, originalName, duration, replyTo, forwarded, poll: pollInput, poke, spoiler: spoilerFlag, mediaSpoiler: mediaSpoilerFlag } = {}) => {
       let pollDraft = null;
       // "Dürt" (DM serisi): an empty message with media_type "poke", friends only, one per pair per
       // 5 minutes, counts for the streak, earns no DesCoin (lib/dmStreaks).
@@ -1550,7 +1550,13 @@ function registerSocketHandlers(io) {
       const { voiceNoteSeconds, voiceNoteContent } = require("../lib/voiceNote");
       const voiceDuration = isVoice ? voiceNoteSeconds({ duration, text }) : null;
       const storedText = isVoice ? voiceNoteContent({ duration, text }) : (text || "");
-      const dmRow = {
+      // Spoiler picture / video (draft A): `spoiler: true` or a SPOILER_ file name. The name
+      // gets the prefix too, so the flag survives before the media_spoiler column exists.
+      const spoilerLib = require("../lib/spoiler");
+      const mediaSpoiler = !isPoke && !isVoice && Boolean(mediaUrl) && spoilerLib.canSpoilerMedia(mediaType)
+        && (spoilerLib.mediaSpoilerFlag({ spoiler: spoilerFlag, mediaSpoiler: mediaSpoilerFlag }) || spoilerLib.isSpoilerName(originalName));
+      if (mediaSpoiler) originalName = spoilerLib.spoilerName(originalName);
+      const dmRow = spoilerLib.withSpoilerColumn("dm_messages", {
         from_user_id: myId,
         to_user_id: toUserId,
         content: storedText,
@@ -1561,7 +1567,7 @@ function registerSocketHandlers(io) {
         original_name: originalName || null,
         duration: voiceDuration,
         reply_to: replyMeta,
-      };
+      }, mediaSpoiler);
       if (planDmSend({ friends: friendsOk }) === "request") {
         const preview = messageRequestPreview({ text, mediaType, mediaUrl });
         const request = await upsertMessageRequest(supabase, {
@@ -1691,6 +1697,7 @@ function registerSocketHandlers(io) {
         duration: voiceDuration,
         replyTo: replyMeta,
         timestamp,
+        ...(mediaSpoiler ? { mediaSpoiler: true } : {}),
         ...(pollSnapshot ? { poll: pollSnapshot } : {}),
       };
       cacheDmMessages(convKey(myId, toUserId), [{ ...messagePayload, to: { id: toUserId } }]);
@@ -1726,7 +1733,7 @@ function registerSocketHandlers(io) {
           emitToUser(io, toUserId, "mention:received", {
             dmConversationId: myId,
             from: me.username,
-            text,
+            text: spoilerLib.maskSpoilers(text),
           });
         }
       }
@@ -1744,11 +1751,13 @@ function registerSocketHandlers(io) {
           if (!muted && notifyOk) {
             const { sendDmMessagePush, sendMentionPush } = require("../lib/webPush");
             // Voice / attachment / empty previews are catalog text, localized per recipient (lib/webPush.js).
-            const literalPreview = isVoice || mediaUrl ? "" : String(storedText || text || "").slice(0, 140);
-            const previewKey = isPoke ? "push.pokePlain" : isVoice ? "push.voicePlain" : mediaUrl ? "push.attachmentPlain" : literalPreview ? null : "push.newMessage";
+            // Spoiler: hidden parts masked before the cut, a spoiler picture is a label (no thumbnail).
+            const shownText = spoilerLib.maskSpoilers(String(storedText || text || ""));
+            const literalPreview = isVoice || mediaUrl ? "" : shownText.slice(0, 140);
+            const previewKey = isPoke ? "push.pokePlain" : isVoice ? "push.voicePlain" : mediaSpoiler ? spoilerLib.spoilerMediaKey(mediaType) : mediaUrl ? "push.attachmentPlain" : literalPreview ? null : "push.newMessage";
             const preview = literalPreview || bt("en", previewKey);
-            const previewKind = isVoice ? "voice" : mediaUrl ? "media" : "text";
-            const rawText = isVoice ? "" : String(storedText || text || "").slice(0, 140);
+            const previewKind = isVoice ? "voice" : mediaSpoiler ? (mediaType === "video" ? "spoiler-video" : "spoiler") : mediaUrl ? "media" : "text";
+            const rawText = isVoice ? "" : shownText.slice(0, 140);
             const fromRef = me.username || { key: "push.someone" };
             if (dmMentioned) {
               void sendMentionPush([toUserId], {

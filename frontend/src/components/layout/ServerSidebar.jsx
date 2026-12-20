@@ -1,5 +1,6 @@
 import { Fragment, Suspense, lazy, memo, useState, useMemo, useEffect, useRef, useLayoutEffect } from "react";
 import { rowMenuMotion, rowMenuOrigin } from "../../lib/rowMenuMotion";
+import { maskSpoilers } from "../../lib/spoiler.js";
 import { createPortal } from "react-dom";
 import PopMotion from "../ui/PopMotion.jsx";
 import { useStableHandler } from "../../hooks/useStableHandler";
@@ -1896,7 +1897,8 @@ function GroupList({ groups, friends, activeGroup, expanded, onToggle, onGroupSe
                   const isActive = activeGroup?.id === group.id;
                   const unread = group.unreadCount || unreadById[group.id] || 0;
                   const timeLabel = formatConversationTime(group.lastActivity, t, locale);
-                  const preview = group.lastMessage || (group.removed ? t("gk.previewRemovedMe") : t("No messages yet"));
+                  // Spoiler parts never show in the list (draft A); the server already masks stored ones.
+                  const preview = (group.lastMessage ? maskSpoilers(group.lastMessage, t("spo.mask")) : "") || (group.removed ? t("gk.previewRemovedMe") : t("No messages yet"));
                   const swipeOpen = isMobile && swipeOpenId === group.id;
 
                   return (

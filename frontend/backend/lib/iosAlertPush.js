@@ -1,5 +1,7 @@
 "use strict";
 
+const { maskSpoilers } = require("./spoiler");
+
 /**
  * Standard (alert) APNs pushes for the native iOS app: DMs, group DMs, server
  * channel messages, mentions, friend requests, group calls, and DM calls when
@@ -145,8 +147,13 @@ function buildApnsBody(payload = {}) {
 function previewFor(event, s) {
   const kind = String(event.previewKind || "text");
   if (kind === "voice") return s.voice;
-  // Bad words are masked with *** in iOS notification text (App Review).
-  const text = clip(maskProfanity(event.text), MAX_PREVIEW);
+  // Bad words are masked with *** in iOS notification text (App Review). Spoiler parts are
+  // masked before the cut (lib/spoiler.js), so a clipped preview never shows them.
+  const text = clip(maskProfanity(maskSpoilers(event.text)), MAX_PREVIEW);
+  if (kind === "spoiler" || kind === "spoiler-video") {
+    const label = s.t(kind === "spoiler-video" ? "spoilerVideo" : "spoilerImage");
+    return text ? `${label} · ${text}` : label;
+  }
   if (kind === "media") {
     const mediaKind = String(event.mediaKind || "");
     const label = mediaKind === "image" ? s.photo : mediaKind === "video" ? s.video : "";

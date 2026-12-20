@@ -35,6 +35,10 @@ class DescallBridgeViewController: CAPBridgeViewController {
     private var scrollOffsetObservation: NSKeyValueObservation?
     private var resettingScrollOffset = false
     static let keyboardHandler = "descallKeyboard"
+    /// Spoiler (draft A): the composer reports a text selection (`{on, title}`), the system
+    /// edit menu then gets a "Spoiler" item that wraps the selection (window.__descallSpoilerSelection).
+    static let spoilerHandler = "descallSpoiler"
+    fileprivate var spoilerMenuTitle: String?
     /// Frame the bridge gave the web view for the keyboard, with the container
     /// size it was planned for (a window layout pass may reset a root view).
     private var plannedWebViewFrame: (container: CGSize, frame: CGRect)?
@@ -122,6 +126,21 @@ class DescallBridgeViewController: CAPBridgeViewController {
         webView.uiDelegate = proxy
     }
 
+    // MARK: Spoiler item in the text edit menu (iOS 16+, responder chain buildMenu)
+
+    override func buildMenu(with builder: UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        guard #available(iOS 16.0, *), builder.system == .context, let title = spoilerMenuTitle else { return }
+        let action = UIAction(title: title, image: UIImage(systemName: "eye.slash")) { [weak self] _ in
+            self?.webView?.evaluateJavaScript("window.__descallSpoilerSelection && window.__descallSpoilerSelection()", completionHandler: nil)
+        }
+        builder.insertChild(UIMenu(title: "", options: .displayInline, children: [action]), atEndOfMenu: .standardEdit)
+    }
+
+    fileprivate func setSpoilerMenu(_ title: String?) {
+        spoilerMenuTitle = title
+    }
+
     // MARK: Keyboard (DescallKeyboardLogic)
 
     /// On iPhone WebKit never hears about the keyboard; the bridge is the one
@@ -148,6 +167,8 @@ class DescallBridgeViewController: CAPBridgeViewController {
         if let controller = webView?.configuration.userContentController {
             controller.removeScriptMessageHandler(forName: Self.keyboardHandler)
             controller.add(DescallKeyboardMessageProxy(self), name: Self.keyboardHandler)
+            controller.removeScriptMessageHandler(forName: Self.spoilerHandler)
+            controller.add(DescallSpoilerMessageProxy(self), name: Self.spoilerHandler)
         }
         detachWebKitKeyboard()
         if let scrollView = webView?.scrollView {
@@ -470,6 +491,20 @@ final class DescallKeyboardMessageProxy: NSObject, WKScriptMessageHandler {
         if let mode = DescallKeyboardLogic.mode(fromMessage: message.body) {
             target?.setKeyboardMode(mode)
         }
+    }
+}
+
+/// Weak proxy for the composer's selection reports (components/chat/spoiler/ComposerFormat.jsx):
+/// `{on: true, title: "Spoiler"}` while the field has a selection, `{on: false}` after.
+final class DescallSpoilerMessageProxy: NSObject, WKScriptMessageHandler {
+    weak var target: DescallBridgeViewController?
+    init(_ target: DescallBridgeViewController) { self.target = target }
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any] else { return }
+        let on = body["on"] as? Bool ?? false
+        let raw = (body["title"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = raw.isEmpty ? "Spoiler" : String(raw.prefix(24))
+        target?.setSpoilerMenu(on ? title : nil)
     }
 }
 

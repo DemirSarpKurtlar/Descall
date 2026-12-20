@@ -5,6 +5,7 @@ import { attachUnreadMarksSocket, clearUnreadMark, getUnreadMark, loadUnreadMark
 import { markKey as unreadMarkKey, overlayCounts as overlayUnreadMarks } from "./lib/unreadMarks";
 import { storyIdFromSearch, storyNotificationTarget } from "./lib/stories/links";
 import { pokePreviewToken, storyReactPreviewToken } from "./lib/listPreview";
+import { maskSpoilers } from "./lib/spoiler.js";
 import { notePokeRefused, clearPoke, confirmPoke, pendingPokePeer, _resetPokeState } from "./components/streaks/pokeState.js";
 import { syncThemePalette } from "./lib/themeDocument";
 import { mmss } from "./components/streaks/streakUi.js";
@@ -488,6 +489,7 @@ function normalizeGroupMessage(m) {
     mediaUrl: m.media_url,
     mediaType: voice.isVoice ? "voice" : m.media_type,
     originalName: m.original_name,
+    mediaSpoiler: m.media_spoiler === true || m.mediaSpoiler === true || undefined,
     size: m.file_size,
     duration: voice.duration ?? m.duration ?? null,
     reactions: Array.isArray(m.reactions) ? m.reactions : [],
@@ -518,7 +520,8 @@ function previewMediaBody(msg, t = (k) => k) {
   if (msg?.type === "call_summary" || (text.startsWith("{") && text.includes('"call_summary"'))) {
     return t("📞 Call");
   }
-  if (text) return text;
+  // Spoiler parts read "[spoiler]" in the list (draft A); masked before any cut.
+  if (text) return maskSpoilers(text, t("spo.mask"));
   if (msg?.mediaType === "image") return t("📷 Photo");
   if (msg?.mediaType === "voice" || msg?.mediaType === "audio") return t("🎤 Voice message");
   if (msg?.mediaUrl) return t("📎 Attachment");
@@ -547,7 +550,7 @@ function formatGroupPreviewFromMsg(msg, t = (k) => k, meId = null) {
   const who = previewSenderName(msg);
   let body = null;
   const text = String(msg.text || "").trim();
-  if (text) body = text;
+  if (text) body = maskSpoilers(text, t("spo.mask"));
   else if (msg.mediaType === "image") body = t("📷 Photo");
   else if (msg.mediaType === "voice" || msg.mediaType === "audio") body = t("🎤 Voice message");
   else if (msg.mediaUrl) body = t("📎 Attachment");
@@ -2920,6 +2923,7 @@ export default function App() {
         mediaUrl: message.media_url,
         mediaType: voice.isVoice ? "voice" : message.media_type,
         originalName: message.original_name,
+        mediaSpoiler: message.media_spoiler === true || message.mediaSpoiler === true || undefined,
         size: message.file_size,
         duration: voice.duration ?? message.duration ?? null,
         replyTo: message.replyTo || message.reply_to || null,
@@ -7085,6 +7089,7 @@ export default function App() {
                 mediaUrl: isMediaObject ? msg.mediaUrl : undefined,
                 mediaType: isMediaObject ? msg.mediaType : undefined,
                 originalName: isMediaObject ? msg.originalName : undefined,
+                mediaSpoiler: isMediaObject && msg.mediaSpoiler === true ? true : undefined,
                 size: isMediaObject ? msg.size : undefined,
                 duration: isMediaObject ? msg.duration : undefined,
                 replyTo: replyMeta || undefined,
@@ -7100,7 +7105,7 @@ export default function App() {
                 ...prev,
                 [activeDmUser.id]: isMediaObject
                   ? previewMediaBody(msg, t)
-                  : String(textPayload).slice(0, 80),
+                  : maskSpoilers(String(textPayload), t("spo.mask")).slice(0, 80),
               }));
               if (isMediaObject) {
                 const isVoice = msg.mediaType === "voice" || msg.mediaType === "audio";
@@ -7110,6 +7115,7 @@ export default function App() {
                   text: isVoice ? encodeVoiceContent(msg.duration || 0) : mediaCaption,
                   mediaUrl: msg.mediaUrl,
                   mediaType: isVoice ? "voice" : msg.mediaType,
+                  spoiler: !isVoice && msg.mediaSpoiler === true ? true : undefined,
                   mimeType: msg.mimeType,
                   size: msg.size,
                   originalName: msg.originalName,
@@ -7149,6 +7155,7 @@ export default function App() {
                 mediaUrl: isMediaObject ? msg.mediaUrl : undefined,
                 mediaType: isMediaObject ? msg.mediaType : undefined,
                 originalName: isMediaObject ? msg.originalName : undefined,
+                mediaSpoiler: isMediaObject && msg.mediaSpoiler === true ? true : undefined,
                 size: isMediaObject ? msg.size : undefined,
                 duration: isMediaObject ? msg.duration : undefined,
                 replyTo: replyMeta || undefined,
@@ -7175,7 +7182,7 @@ export default function App() {
                     mediaUrl: isMediaObject ? msg.mediaUrl : undefined,
                   },
                   t
-                ) || `${me?.username || t("You")}: ${String(textStr).slice(0, 60)}`,
+                ) || `${me?.username || t("You")}: ${maskSpoilers(String(textStr), t("spo.mask")).slice(0, 60)}`,
               }));
               if (isMediaObject) {
                 const isVoice = msg.mediaType === "voice" || msg.mediaType === "audio";
@@ -7185,6 +7192,7 @@ export default function App() {
                   content: isVoice ? encodeVoiceContent(msg.duration || 0) : mediaCaption,
                   mediaUrl: msg.mediaUrl,
                   mediaType: isVoice ? "voice" : msg.mediaType,
+                  spoiler: !isVoice && msg.mediaSpoiler === true ? true : undefined,
                   duration: msg.duration,
                   replyTo: replyMeta || undefined,
                 });
@@ -7222,6 +7230,7 @@ export default function App() {
                   mediaUrl: isMediaObject ? msg.mediaUrl : undefined,
                   mediaType: isMediaObject ? msg.mediaType : undefined,
                   originalName: isMediaObject ? msg.originalName : undefined,
+                mediaSpoiler: isMediaObject && msg.mediaSpoiler === true ? true : undefined,
                   size: isMediaObject ? msg.size : undefined,
                   duration: isMediaObject ? msg.duration : undefined,
                   replyTo: replyMeta || undefined,
@@ -7242,6 +7251,7 @@ export default function App() {
                   content: isVoice ? encodeVoiceContent(msg.duration || 0) : mediaCaption,
                   mediaUrl: msg.mediaUrl,
                   mediaType: isVoice ? "voice" : msg.mediaType,
+                  spoiler: !isVoice && msg.mediaSpoiler === true ? true : undefined,
                   duration: msg.duration,
                   replyTo: replyMeta || undefined,
                 });

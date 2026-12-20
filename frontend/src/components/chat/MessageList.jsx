@@ -7,7 +7,7 @@ import { localizedField, textI18n } from "../../i18n/serverText.js";
 import { usePrivateMediaUrl, openFreshMediaUrl, needsRefresh as needsPrivateMediaRefresh } from "../../lib/privateMediaUrls.js";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
-import { FileText, Download, Smile, Plus, Reply, X, Pin, PinOff, Pencil, Trash2, Flag, Copy, MoreHorizontal, ChevronDown, ChevronUp, Translate } from "../ui/Icon.jsx";
+import { FileText, Download, Smile, Plus, Reply, X, Pin, PinOff, Pencil, Trash2, Flag, Copy, MoreHorizontal, ChevronDown, ChevronUp, Translate, EyeOff } from "../ui/Icon.jsx";
 import { isRetryable, requestFailedAction } from "../../lib/failedMessage";
 import { headerSpaceOf, separatorAbove, jumpTarget, pillTopIn, unreadStartIndex, JUMP_UNREAD_EVENT } from "../../lib/unreadJump";
 import { canForward, isForwardedMeta, openForwardSheet } from "../../lib/forwardMessage";
@@ -46,6 +46,8 @@ import MessageReactions from "./MessageReactions";
 import EmojiPickerSheet from "./EmojiPickerSheet";
 import { ServerEmojiSections } from "./expressions/ExpressionPicker.jsx";
 import MessageContent from "./MessageContent";
+import { SpoilerScope, SpoilerPlain, SpoilerMediaCover } from "./spoiler/Spoiler.jsx";
+import { clipMarked, hasRevealed, hideSpoilers, isMediaSpoiler, isRevealed, revealSpoiler, spoilerKey, spoilersVersion, subscribeSpoilers, withoutSpoilers } from "../../lib/spoiler";
 import { plainText } from "../../lib/messageMarkdown";
 import { decodeRoleMentions, encodeRoleMentions } from "../../lib/roleMentions";
 import { displayText } from "../../lib/profanity";
@@ -921,7 +923,7 @@ function MessageList({
     if (!last.from?.id || last.isGameMessage || /^(call_summary|member_removed|member_left|active_call|game_)/.test(kind)) return;
     const who = resolveDisplayName(senderFor(last.from)) || last.from?.username || "";
     let body = isPokeMessage(last) ? t("dms.poke.preview") : typeof last.text === "string" && last.text.trim()
-      ? displayText(plainText(last.text)).replace(/\s+/g, " ").trim()
+      ? displayText(plainText(last.text, { mask: t("spo.label") })).replace(/\s+/g, " ").trim()
       : mediaTypeLabel(last.mediaType || last.media_type, t) || "";
     if (body.length > NEWS_MAX) body = `${body.slice(0, NEWS_MAX - 1)}\u2026`;
     const line = t("a11y.chat.newMessage", { name: who, text: body });
@@ -1469,6 +1471,15 @@ function MessageBubbleView({
   const mediaPreview = visualMediaPreview(message);
   const isVisualMedia = Boolean(mediaPreview);
   const isGif = Boolean(mediaPreview?.isGif);
+  // Spoiler picture / video (draft A): blurred with the SPOILER chip until opened on this device.
+  useSyncExternalStore(subscribeSpoilers, spoilersVersion, spoilersVersion);
+  const mediaSpoilerKey = message?.id ? spoilerKey(String(message.id), "media") : "";
+  const [mediaSpoilerLocal, setMediaSpoilerLocal] = useState(false);
+  const mediaSpoilerHidden = isMediaSpoiler(message) && !(mediaSpoilerKey ? isRevealed(mediaSpoilerKey) : mediaSpoilerLocal);
+  const openMediaSpoiler = () => {
+    if (mediaSpoilerKey) revealSpoiler(mediaSpoilerKey);
+    else setMediaSpoilerLocal(true);
+  };
   // A Descall sticker (messaging phase 4): the whole text is one sticker token, drawn large without a bubble.
   const sticker = !message.mediaUrl && !message.media_url ? stickerOf(message.text) : null;
   // A server sticker `<sticker:name:id>`: drawn only in a channel of its own server; an unknown or
@@ -2010,7 +2021,7 @@ function MessageBubbleView({
   }, [message, onReply, resetSwipe]);
 
   const copyText = useCallback(() => {
-    const text = plainText(String(message.text || ""));
+    const text = plainText(String(message.text || ""), { spoiler: "keep" });
     if (!text) return;
     // Started inside the tap (user gesture); never rejects (lib/copyText.js).
     writeClipboardText(text).then((ok) => {
@@ -2252,6 +2263,11 @@ function MessageBubbleView({
           <Copy size={16} />{t("Copy")}
         </button>
       ) : null}
+      {message?.id && hasRevealed(String(message.id)) ? (
+        <button type="button" role="menuitem" className="mhb-mi" data-testid="menu-hide-spoiler" onClick={() => { done(); hideSpoilers(String(message.id)); }}>
+          <EyeOff size={16} />{t("spo.hide")}
+        </button>
+      ) : null}
       {markUnread ? (
         <button type="button" role="menuitem" className="mhb-mi mku-mi" data-testid="menu-mark-unread" onClick={() => { done(); setMenuOpen(false); markUnread(); }}>
           <MarkUnreadIcon size={16} />{t("mku.unread")}
@@ -2378,7 +2394,7 @@ function MessageBubbleView({
         )
       )}
       {serverL10n ? editedMark : null}
-      <InviteLinkEmbedList text={message.text} />
+      <InviteLinkEmbedList text={withoutSpoilers(message.text)} />
       {lookShare ? (
         <Suspense fallback={null}>
           <Shop2LookCard text={message.text} />
@@ -2406,6 +2422,7 @@ function MessageBubbleView({
   ) : null;
 
   return (
+    <SpoilerScope.Provider value={message?.id ? String(message.id) : ""}>
     <div className={`message-swipe-wrap is-left${swiping ? " is-swiping" : ""}`}>
       {swiping && (
         <motion.div
@@ -2516,7 +2533,7 @@ function MessageBubbleView({
             </span>
             <span className="message-reply-text">
               {reply.text
-                ? displayText(plainText(String(localizedField({ text: reply.text, i18n: textI18n(reply.i18n) }, "text"))).slice(0, 120))
+                ? <SpoilerPlain scope={reply.id ? String(reply.id) : ""} parts={displayText(clipMarked(plainText(String(localizedField({ text: reply.text, i18n: textI18n(reply.i18n) }, "text")), { spoiler: "marks" }), 120))} />
                 : reply.mediaType
                 ? mediaTypeLabel(reply.mediaType, t)
                 : t("Original message")}
@@ -2600,7 +2617,7 @@ function MessageBubbleView({
         )}
 
         {mediaUrl && (
-          <div className={`message-media${isVisualMedia ? " is-visual" : ""}`}>
+          <div className={`message-media${isVisualMedia ? " is-visual" : ""}${mediaSpoilerHidden ? " is-spoiler" : ""}`}>
             {isVisualMedia ? (
               <button
                 type="button"
@@ -2625,9 +2642,14 @@ function MessageBubbleView({
                     return;
                   }
                   if (!pressGate.current.accepts()) return;
+                  // First tap opens a spoiler picture, the second opens the viewer.
+                  if (mediaSpoilerHidden) {
+                    openMediaSpoiler();
+                    return;
+                  }
                   openLightbox();
                 }}
-                aria-label={isGif ? t("Open GIF") : t("Open image")}
+                aria-label={mediaSpoilerHidden ? t("spo.mediaAria") : isGif ? t("Open GIF") : t("Open image")}
               >
                 <MessageMediaImage
                   src={mediaUrl}
@@ -2642,9 +2664,10 @@ function MessageBubbleView({
                   imgClassName="message-image"
                   onError={onMediaError}
                 >
-                  {isGif && (
+                  {isGif && !mediaSpoilerHidden && (
                     <span className="message-media-badge" aria-hidden="true">GIF</span>
                   )}
+                  {mediaSpoilerHidden ? <SpoilerMediaCover compact={glass} /> : null}
                   {mediaMetaPill}
                 </MessageMediaImage>
               </button>
@@ -2657,6 +2680,21 @@ function MessageBubbleView({
                 onError={onMediaError}
                 onClick={(e) => e.stopPropagation()}
               >
+                {mediaSpoilerHidden ? (
+                  <button
+                    type="button"
+                    className="message-spoiler-video-hit"
+                    aria-label={t("spo.mediaAria")}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      openMediaSpoiler();
+                    }}
+                  >
+                    <SpoilerMediaCover compact={glass} />
+                  </button>
+                ) : null}
                 {mediaMetaPill}
               </MessageMediaVideo>
             ) : mediaTypeNorm === "audio" || mediaTypeNorm === "voice" ? (
@@ -3000,6 +3038,7 @@ function MessageBubbleView({
             onReply={triggerReply}
             translate={showInMenu(tr) ? { ...translateMenuLabels(tr, t), onPress: tr.act } : null}
             onCopy={message.text ? copyText : null}
+            onHideSpoiler={message?.id && hasRevealed(String(message.id)) ? () => hideSpoilers(String(message.id)) : null}
             onForward={forwardable ? forwardMessage : null}
             onMarkUnread={markUnread}
             canPin={canPin}
@@ -3046,6 +3085,7 @@ function MessageBubbleView({
         </AnimatePresence>
       </motion.div>
     </div>
+    </SpoilerScope.Provider>
   );
 }
 
@@ -3254,7 +3294,7 @@ function prefersReducedMotionNow() {
  */
 function GlassMessageMenu({
   bubbleRef, isOwn, onClose, quick, onReact, onMore,
-  onReply, translate = null, onCopy, onForward, onMarkUnread = null, canPin, isPinned, onPin, canEdit, onEdit, canDelete, onDelete, canReport, onReport, t,
+  onReply, translate = null, onCopy, onHideSpoiler = null, onForward, onMarkUnread = null, canPin, isPinned, onPin, canEdit, onEdit, canDelete, onDelete, canReport, onReport, t,
 }) {
   const [closing, setClosing] = useState(false);
   // #06 lens: the emoji under the finger grows inside a clear glass lens;
@@ -3388,7 +3428,7 @@ function GlassMessageMenu({
   const scrimPress = useRef(false);
 
   if (!lift || !geo || typeof document === "undefined") return null;
-  const menuRows = 1 + (translate ? 1 : 0) + (onCopy ? 1 : 0) + (onForward ? 1 : 0) + (onMarkUnread ? 1.4 : 0) + (canPin ? 1 : 0) + (canEdit ? 1 : 0) + (canDelete ? 1 : 0) + (canReport ? 1 : 0);
+  const menuRows = 1 + (translate ? 1 : 0) + (onCopy ? 1 : 0) + (onHideSpoiler ? 1 : 0) + (onForward ? 1 : 0) + (onMarkUnread ? 1.4 : 0) + (canPin ? 1 : 0) + (canEdit ? 1 : 0) + (canDelete ? 1 : 0) + (canReport ? 1 : 0);
   // Visible area: above the keyboard (Swift's overlap in the app, the visual
   // viewport in a browser; lib/visibleViewport.js), never the full window.
   const { area, dx, dy } = geo;
@@ -3561,6 +3601,9 @@ function GlassMessageMenu({
             )}
             {onCopy && (
               <button type="button" className="g-mi" {...act(onCopy)}><Copy size={19} />{t("Copy")}</button>
+            )}
+            {onHideSpoiler && (
+              <button type="button" className="g-mi" {...act(() => { beginClose(); onHideSpoiler(); })}><EyeOff size={19} />{t("spo.hide")}</button>
             )}
             {onForward && (
               <button type="button" className="g-mi" data-testid="menu-forward" {...act(() => { beginClose(); onForward(); })}><ForwardGlyph size={19} />{t("msg4.forward.action")}</button>

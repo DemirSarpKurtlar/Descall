@@ -45,12 +45,15 @@ function snippet(source, q, radius = 60) {
   const hay = fold(src);
   const needle = fold(q);
   let at = needle ? hay.indexOf(needle) : -1;
+  // A window never cuts a ||spoiler|| part (lib/spoiler.js): the pipes stay with their words,
+  // so the client keeps them frosted.
+  const { widenToSpoilers } = require("./spoiler");
   if (at < 0) {
-    const out = src.length > radius * 2 ? `${src.slice(0, radius * 2)}…` : src;
+    const [, cut] = widenToSpoilers(src, 0, Math.min(src.length, radius * 2));
+    const out = src.length > cut ? `${src.slice(0, cut)}…` : src;
     return { text: out, start: -1, end: -1 };
   }
-  const from = Math.max(0, at - radius);
-  const to = Math.min(src.length, at + needle.length + radius);
+  const [from, to] = widenToSpoilers(src, Math.max(0, at - radius), Math.min(src.length, at + needle.length + radius));
   const head = from > 0 ? "…" : "";
   const tail = to < src.length ? "…" : "";
   const text = `${head}${src.slice(from, to)}${tail}`;

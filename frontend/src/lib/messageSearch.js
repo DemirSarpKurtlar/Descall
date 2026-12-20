@@ -59,10 +59,12 @@ export function snippetParts(snippet, plain = null) {
     const out = String(plain(`${raw[0]}${MATCH_OPEN}${raw[1]}${MATCH_CLOSE}${raw[2]}`));
     const i = out.indexOf(MATCH_OPEN);
     const j = out.indexOf(MATCH_CLOSE);
-    if (i < 0 || j <= i || out.indexOf(MATCH_OPEN, i + 1) >= 0 || out.indexOf(MATCH_CLOSE, j + 1) >= 0) return raw;
+    // Markers lost: the plain text without a highlight (never the raw text, whose ||spoiler||
+    // words would show).
+    if (i < 0 || j <= i || out.indexOf(MATCH_OPEN, i + 1) >= 0 || out.indexOf(MATCH_CLOSE, j + 1) >= 0) return [String(plain(text)), "", ""];
     return [out.slice(0, i), out.slice(i + 1, j), out.slice(j + 1)];
   } catch {
-    return raw;
+    return /\|\|/.test(text) ? ["", "", ""] : raw;
   }
 }
 

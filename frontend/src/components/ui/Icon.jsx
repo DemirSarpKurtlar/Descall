@@ -95,6 +95,10 @@ import {
   Export as PExport,
   Eye as PEye,
   EyeSlash as PEyeSlash,
+  TextB as PTextB,
+  Scissors as PScissors,
+  TextItalic as PTextItalic,
+  TextStrikethrough as PTextStrikethrough,
   Eyeglasses as PEyeglasses,
   Fan as PFan,
   FileArrowDown as PFileArrowDown,
@@ -355,6 +359,10 @@ export const Plus = make(PPlus, "Plus");
 export const MessageSquare = make(PChatCenteredText, "MessageSquare");
 export const Mail = make(PEnvelope, "Mail");
 export const Eye = make(PEye, "Eye");
+export const TextB = make(PTextB, "TextB");
+export const Scissors = make(PScissors, "Scissors");
+export const TextItalic = make(PTextItalic, "TextItalic");
+export const TextStrikethrough = make(PTextStrikethrough, "TextStrikethrough");
 export const ChevronDown = make(PCaretDown, "ChevronDown");
 export const Ban = make(PProhibit, "Ban");
 export const Volume2 = make(PSpeakerHigh, "Volume2");
@@ -659,6 +667,10 @@ const BY_NAME = {
   MessageSquare,
   Mail,
   Eye,
+  TextB,
+  Scissors,
+  TextItalic,
+  TextStrikethrough,
   ChevronDown,
   Ban,
   Volume2,

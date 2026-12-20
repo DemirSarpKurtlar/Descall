@@ -107,7 +107,8 @@ function messageKind(row = {}) {
 function threadLine(row, { myId, nameOf, mask = (s) => s, textMax = THREAD_TEXT_MAX } = {}) {
   const kind = messageKind(row);
   const raw = kind === "voice" ? "" : String(row.content || "");
-  const text = mask(raw).replace(/\s+/g, " ").trim();
+  // Spoiler parts masked before the cut (lib/spoiler.js): the line never shows them.
+  const text = require("./spoiler").maskSpoilers(mask(raw)).replace(/\s+/g, " ").trim();
   return {
     id: row.id,
     fromId: row.sender_id,
@@ -296,6 +297,8 @@ function createNotifyActions(deps = {}) {
       mimeType: media.mimeType || null,
       size: media.size ?? null,
       originalName: media.originalName || null,
+      // Spoiler picture / video (draft A), kept through scheduled sends.
+      spoiler: media.spoiler === true && require("./spoiler").canSpoilerMedia(media.mediaType),
     };
   }
 
@@ -339,22 +342,25 @@ function createNotifyActions(deps = {}) {
     const file = await sendableMedia(myId, media);
     await profile().ensureCosmeticsCached([myId]).catch(() => {});
     const sender = messageSender(myId, me.username, me.avatar_url);
-    const { data: row, error } = await getDb()
-      .from("dm_messages")
-      .insert({
-        from_user_id: myId,
-        to_user_id: peerId,
-        content: text,
-        media_url: file?.url || null,
-        media_type: file?.mediaType || null,
-        mime_type: file?.mimeType || null,
-        file_size: file?.size ?? null,
-        original_name: file?.originalName || null,
-        duration: null,
-        reply_to: replyTo || null,
-      })
-      .select("id, created_at")
-      .single();
+    const spoilerLib = require("./spoiler");
+    const dmRow = spoilerLib.withSpoilerColumn("dm_messages", {
+      from_user_id: myId,
+      to_user_id: peerId,
+      content: text,
+      media_url: file?.url || null,
+      media_type: file?.mediaType || null,
+      mime_type: file?.mimeType || null,
+      file_size: file?.size ?? null,
+      original_name: file?.spoiler ? spoilerLib.spoilerName(file.originalName) : (file?.originalName || null),
+      duration: null,
+      reply_to: replyTo || null,
+    }, Boolean(file?.spoiler));
+    let { data: row, error } = await getDb().from("dm_messages").insert(dmRow).select("id, created_at").single();
+    if (error && dmRow.media_spoiler && spoilerLib.isMissingSpoilerColumn(error)) {
+      // Before the migration (20261219c_spoiler.sql): the SPOILER_ name still carries it.
+      spoilerLib.noteMissing("dm_messages");
+      ({ data: row, error } = await getDb().from("dm_messages").insert(spoilerLib.withoutSpoilerColumn(dmRow)).select("id, created_at").single());
+    }
     if (error || !row) {
       log.error("[notify-actions] DM insert failed:", error?.message || "no row");
       throw new NotifyActionError(502, "not_sent");
@@ -406,10 +412,11 @@ function createNotifyActions(deps = {}) {
       mediaType: file?.mediaType || null,
       mimeType: file?.mimeType || null,
       size: file?.size ?? null,
-      originalName: file?.originalName || null,
+      originalName: dmRow.original_name,
       duration: null,
       replyTo: replyTo || null,
       timestamp,
+      ...(file?.spoiler ? { mediaSpoiler: true } : {}),
       // "Sessiz gönder" (share sheet): delivered and counted, but no push and no sound.
       ...(silent ? { silent: true } : {}),
     };
@@ -428,20 +435,21 @@ function createNotifyActions(deps = {}) {
     const peerName = s.usernameById.get(peerId);
     if (peerName && new RegExp(`@${peerName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text)) {
       mentioned = true;
-      emitToUser(io, peerId, "mention:received", { dmConversationId: myId, from: me.username, text });
+      emitToUser(io, peerId, "mention:received", { dmConversationId: myId, from: me.username, text: spoilerLib.maskSpoilers(text) });
     }
     if (recipientActivePeer !== myId && !silent) {
       try {
         const np = deps.notifyPrefs || require("./notifyPrefs");
         const notifyOk = np.allows(await np.levelFor(peerId, "dm", myId), { mention: mentioned });
         if (notifyOk && !(await prefs().isMuted(peerId, myId))) {
-          const preview = text.slice(0, 140);
+          const preview = spoilerLib.maskSpoilers(text).slice(0, 140);
+          const spoilerKind = file?.spoiler ? (file.mediaType === "video" ? "spoiler-video" : "spoiler") : null;
           const common = {
             body: preview,
             rawText: preview,
-            previewKind: file ? "media" : "text",
+            previewKind: spoilerKind || (file ? "media" : "text"),
             // An attachment without a caption reads "sent an attachment" (as dm:send).
-            ...(file && !preview ? { i18n: { body: { key: "push.attachmentPlain" } } } : {}),
+            ...(file && !preview ? { i18n: { body: { key: spoilerKind ? spoilerLib.spoilerMediaKey(file.mediaType) : "push.attachmentPlain" } } } : {}),
             from: me.username,
             fromId: myId,
             messageId,
@@ -469,7 +477,7 @@ function createNotifyActions(deps = {}) {
     const v = createVirtualSocket(io, me);
     registerGroup(io, v.socket);
     const tempId = `notify-${crypto.randomUUID()}`;
-    const attach = media?.url ? { mediaUrl: media.url, mediaType: media.mediaType || "file" } : {};
+    const attach = media?.url ? { mediaUrl: media.url, mediaType: media.mediaType || "file", ...(media.spoiler === true ? { spoiler: true } : {}) } : {};
     const emitted = await v.call("group:message", { groupId, tempId, content: text, ...attach, ...(silent ? { silent: true } : {}) });
     return readSendOutcome(emitted, { messageEvent: "group:message", errorEvent: "group:message:error", tempId });
   }
@@ -478,7 +486,7 @@ function createNotifyActions(deps = {}) {
     const v = createVirtualSocket(io, me);
     registerChannel(io, v.socket);
     const tempId = `notify-${crypto.randomUUID()}`;
-    const attach = media?.url ? { mediaUrl: media.url, mediaType: media.mediaType || "file" } : {};
+    const attach = media?.url ? { mediaUrl: media.url, mediaType: media.mediaType || "file", ...(media.spoiler === true ? { spoiler: true } : {}) } : {};
     const emitted = await v.call("server:channel:message", { channelId, tempId, content: text, ...attach, ...(silent ? { silent: true } : {}) });
     const ack = emitted.find((e) => e.event === "server:channel:message:ack" && e.payload?.tempId === tempId);
     if (ack) return { messageId: null };

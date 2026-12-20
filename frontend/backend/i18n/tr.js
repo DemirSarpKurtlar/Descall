@@ -151,6 +151,8 @@ module.exports = {
     nodesBootstrap: "PC kurulumu: gizli ayarlar alındı. Sen değilsen düğüm anahtarını hemen iptal et.",
     voicePlain: "Sesli mesaj",
     attachmentPlain: "Dosya gönderdi",
+    spoilerImage: "Spoiler görsel",
+    spoilerVideo: "Spoiler video",
     pokePlain: "Seni dürttü",
     badgeCardPlain: "Bir rozet kartı paylaştı",
     stickerPlain: "Bir çıkartma gönderdi",

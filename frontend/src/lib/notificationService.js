@@ -14,6 +14,12 @@ import {
 import { premiumNotifyGate, setDeferredFlusher } from "../premium/notify/premiumNotify.js";
 import { allowNotify } from "./notifyPrefs";
 import { stickerPreviewText } from "./descallStickers";
+import { maskSpoilers } from "./spoiler.js";
+
+/** Spoiler (draft A): ||hidden|| parts become "[spoiler]" before any cut, on every card. */
+function spoilerSafe(text) {
+  return maskSpoilers(String(text || ""), t("spo.mask"));
+}
 
 /** Settings › Bildirimler › "Mesaj önizlemesi" off: no message text on this device's cards. */
 function hidePreviews() {
@@ -297,7 +303,7 @@ class NotificationService {
     if (!allowNotify("dm", conversationId)) return;
     await this.show({
       title: from,
-      body: (!hidePreviews() && stickerPreviewText(text || "", t)?.substring(0, 120)) || t("New message"),
+      body: (!hidePreviews() && stickerPreviewText(spoilerSafe(text), t)?.substring(0, 120)) || t("New message"),
       tag: `dm-${conversationId}`,
       avatarUrl,
       // fromId: letter-avatar colour (same as the app); avatarUrl: desktop capsule photo.
@@ -314,7 +320,7 @@ class NotificationService {
     if (isDndMuted()) return;
     if (readUserSettings().msgNotifications === false) return;
     if (!allowNotify("group", groupId)) return;
-    const preview = ((!hidePreviews() && stickerPreviewText(text || "", t)) || t("New message")).substring(0, 100);
+    const preview = ((!hidePreviews() && stickerPreviewText(spoilerSafe(text), t)) || t("New message")).substring(0, 100);
     await this.show({
       title: groupName,
       body: `${from}: ${preview}`,
@@ -343,6 +349,7 @@ class NotificationService {
     if (channelId && isChannelMuted(channelId)) return;
     if (groupId && !allowNotify("group", groupId, { mention: true })) return;
     if (dmConversationId && !allowNotify("dm", dmConversationId, { mention: true })) return;
+    text = spoilerSafe(text);
     const contextLabel =
       serverName && channelName
         ? `${serverName} #${channelName}`
@@ -377,9 +384,12 @@ class NotificationService {
     const where = serverName && channelName
       ? `${serverName} #${channelName}`
       : serverName || (channelName ? `#${channelName}` : t("New message"));
+    const shown = spoilerSafe(text).trim();
     const preview = kind === 'voice'
       ? t("🎤 Voice message")
-      : (text || '').trim() || (kind === 'media' ? t("📎 Attachment") : t("New message"));
+      : kind === 'spoiler' || kind === 'spoiler-video'
+        ? (shown ? `${t(kind === 'spoiler-video' ? "spo.pushVideo" : "spo.pushImage")} · ${shown}` : t(kind === 'spoiler-video' ? "spo.pushVideo" : "spo.pushImage"))
+        : shown || (kind === 'media' ? t("📎 Attachment") : t("New message"));
     await this.show({
       title: where,
       body: `${from || t("Someone")}: ${preview.substring(0, 100)}`,
@@ -441,6 +451,7 @@ class NotificationService {
 
   async messageRequest({ from, fromId, preview }) {
     if (isDndMuted()) return;
+    preview = preview ? spoilerSafe(preview) : preview;
     await this.show({
       title: t("Message request"),
       body: preview
