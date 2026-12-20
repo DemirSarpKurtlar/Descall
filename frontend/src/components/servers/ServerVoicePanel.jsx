@@ -69,7 +69,7 @@ import SpatialDockButton from "../voice/spatial/SpatialDockButton.jsx";
 import { getSpatialState, setSpatialEnabled, spatialSupported } from "../../lib/spatialVoice.js";
 import { VOICE_ALONE_MS, isDismissed as inviteStripDismissed, voiceStripState } from "../../lib/inviteStrip.js";
 import { isTempCreator, isTempRoom, requestTempRoomOpen } from "../../lib/tempVoiceRooms.js";
-import WhiteboardStage, { WhiteboardDockButton, WhiteboardPersonTile } from "../whiteboard/WhiteboardStage.jsx";
+import { LazyWhiteboardStage as WhiteboardStage, WhiteboardDockButton, WhiteboardPersonTile } from "../whiteboard/WhiteboardDock.jsx";
 import { useWhiteboard, useWhiteboardScope } from "../../lib/whiteboard/session.js";
 import { useIsNarrowViewport } from "../../lib/useIsNarrowViewport";
 import { shareTargets } from "../../lib/whiteboard/share.js";

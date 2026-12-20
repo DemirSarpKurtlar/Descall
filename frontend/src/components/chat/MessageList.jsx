@@ -91,7 +91,8 @@ import VotersSheet from "../polls/VotersSheet";
 import PollCreateSheet from "../polls/PollCreateSheet";
 import { useCompact } from "../polls/dsxShared";
 import { bindPollSocket, editPollNow } from "../../lib/pollStore";
-import ChatGameCard from "./games/ChatGameCard";
+import ChatGameCard, { preloadChatGameCard } from "./games/LazyChatGameCard";
+import { idlePreload } from "../../lib/idlePreload.js";
 import { bindChatGameSocket } from "../../lib/chatGames/store";
 import { isGameMessage } from "../../lib/chatGames/model";
 import { BarChart3, AlertCircle, RefreshCw, HandWaving, Phone, User, UserPlus } from "../ui/Icon.jsx";
@@ -490,6 +491,9 @@ function MessageList({
   useEffect(() => {
     bindChatGameSocket(socket, me || currentUser);
   }, [socket, me, currentUser]);
+  // The game card is a lazy chunk: fetch it at idle time once this chat has a game in it.
+  const hasGameCard = useMemo(() => Array.isArray(messages) && messages.some((m) => isGameMessage(m)), [messages]);
+  useEffect(() => (hasGameCard ? idlePreload(preloadChatGameCard) : undefined), [hasGameCard]);
   const appActions = useMemo(
     () => ({
       startDm: (u) => u?.id && onStartDm?.(u),
