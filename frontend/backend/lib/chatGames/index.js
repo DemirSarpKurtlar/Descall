@@ -151,9 +151,7 @@ async function recordScore(state) {
   const delta = M.scoreDelta(state);
   if (!delta) return;
   try {
-    const rows = await store.getScores(delta.lo, delta.hi);
-    const row = rows.find((r) => r.kind === delta.kind) || null;
-    await store.upsertScore(M.addScore(row, delta));
+    await store.bumpScore(delta.lo, delta.hi, delta.kind, (row) => M.addScore(row, delta));
     scoreCache.delete(`${delta.lo}:${delta.hi}:${delta.kind}`);
   } catch (e) {
     console.warn("[chatGames] score update failed:", e?.message || e);
@@ -463,4 +461,4 @@ function _resetForTests() {
   scoreCache.clear();
 }
 
-module.exports = { start, act, rematch, forMessages, forGames, getOne, openFor, scoreWith, status, tickRow, emitUpdate, present, onDeadline, _resetForTests };
+module.exports = { start, act, rematch, forMessages, forGames, getOne, openFor, scoreWith, status, tickRow, emitUpdate, present, onDeadline, _resetForTests, _recordScoreForTests: recordScore };
