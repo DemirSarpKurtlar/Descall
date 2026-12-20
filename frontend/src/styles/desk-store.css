@@ -1719,11 +1719,6 @@ html[data-theme="light"] .dst-ngt-ic {
 /* ── narrow main area (1024 px window: rail 72 + column 272) ───── */
 /* Narrow store (the draft's 1024 px window = a ~640 px store; also tablets): container queries
    on the store's own width, so a narrow window, the 272 px column and an iPad all fit. */
-@container dst (max-width: 980px) {
-  .dst-hero-chat {
-    display: none;
-  }
-}
 @container dst (max-width: 720px) {
   .dst-today .dst-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1755,17 +1750,6 @@ html[data-theme="light"] .dst-ngt-ic {
     padding: 0;
     width: 36px;
     justify-content: center;
-  }
-  .dst-hero-look,
-  .dst-hero-chat {
-    display: none;
-  }
-  .dst-hero-shade {
-    background: linear-gradient(90deg, rgba(9, 11, 30, 0.88) 0%, rgba(9, 11, 30, 0.55) 60%, rgba(9, 11, 30, 0.2) 100%);
-  }
-  .dst-hero-tx {
-    width: auto;
-    right: 28px;
   }
   .dst-head .dst-seg {
     display: none;
@@ -1892,13 +1876,72 @@ html[data-theme="light"].gd-lite .dst-pc {
   white-space: nowrap;
 }
 
-/* Hero text never runs under the profile card on mid widths. */
+/* Hero layout follows the HERO's own width, never the store's: on wide windows the hero shares
+   its row with the Günlük çark card (.dwh-herorow: 360 px + 14 px gap), so it is ~374 px narrower
+   than the store. Queried on the store, the chat preview stayed on at a 624-784 px hero and covered
+   the price row and "Üzerimde dene" (owner report 20 Dec 2026, Kapadokya Şafağı).
+   Zones: text column from 28 px, at most 420 px; try-on card 236 px at right 32 px; the chat line
+   sits between them (right 282 px = 14 px left of the card) and only where it fits beside the
+   text column with a 16 px gap: 100% - 28 - 420 - 16 - 282 = 100% - 746 px, shown from 980 px
+   (at least 234 px: the line wraps to two). */
+.dst-hero {
+  container: dsthero / inline-size;
+}
 .dst-hero-tx {
   width: min(420px, calc(100% - 340px));
 }
-@container dst (max-width: 720px) {
+.dst-hero-chat {
+  max-width: min(300px, calc(100% - 746px));
+  /* Room for the bubble's corner ornament (::after at top -12 / right -6) and its glow, so it is
+     never pressed against or cut by the card's edge. */
+  padding: 12px 18px 10px 12px;
+}
+@container dsthero (max-width: 979px) {
+  .dst-hero-chat {
+    display: none;
+  }
+}
+/* Mid widths: a smaller try-on card keeps the text column at full width. */
+@container dsthero (max-width: 820px) {
+  .dst-hero-look {
+    right: 24px;
+    width: 204px;
+  }
+  .dst-hero-tx {
+    width: min(420px, calc(100% - 280px));
+  }
+}
+@container dsthero (max-width: 680px) {
+  .dst-hero-look {
+    right: 20px;
+    width: 180px;
+  }
+  .dst-hero-tx {
+    width: min(420px, calc(100% - 252px));
+  }
+}
+/* Narrow hero (iPad portrait, a narrow window without the wheel): text over the whole art; the
+   arrows move up next to the price row so they never sit on "Üzerimde dene". */
+@container dsthero (max-width: 559px) {
+  .dst-hero-look {
+    display: none;
+  }
+  .dst-hero-nav {
+    right: 20px;
+    bottom: 76px;
+  }
+  .dst-hero-nav .dst-dots {
+    display: none;
+  }
+  .dst-hero-buy {
+    padding-right: 92px;
+  }
+  .dst-hero-shade {
+    background: linear-gradient(90deg, rgba(9, 11, 30, 0.88) 0%, rgba(9, 11, 30, 0.55) 60%, rgba(9, 11, 30, 0.2) 100%);
+  }
   .dst-hero-tx {
     width: auto;
+    right: 28px;
   }
 }
 
