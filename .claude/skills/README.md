@@ -14,7 +14,7 @@ Scripts inside a skill run only when a task explicitly calls them.
 | apple-design | owner upload | Apple-style fluid motion, materials, typography |
 | ui-ux-pro-max, ui-styling, design, design-system, brand, banner-design, slides | ui-ux-pro-max-skill | Design system search, styling, brand, decks |
 | free-llm-apis | awesome-free-llm-apis (wrapped here) | Free LLM provider reference |
-| grill-me | mattpocock/skills (MIT) | Asks question after question until a plan or prompt holds up |
+| grill-me, grilling | mattpocock/skills (MIT) | Asks question after question until a plan or prompt holds up (`/grill-me` runs `grilling`) |
 | caveman | juliusbrussee/caveman (Apache-2.0) | Terse replies, only when asked (`/caveman`, "be brief"); "stop caveman" ends it |
 | agent-browser | vercel-labs/agent-browser (Apache-2.0) | Drives a real browser through the `agent-browser` CLI (install it first) |
 | find-skills | vercel-labs/skills (MIT) | Finds and installs more skills (`npx skills find`) |
