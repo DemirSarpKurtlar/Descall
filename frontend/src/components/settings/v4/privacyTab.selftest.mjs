@@ -46,7 +46,7 @@ assert.match(apps, /<GroupSheet\b/, "picker is a portaled glass sheet");
 assert.match(css, /\.gs-scrim:has\(> \.s4g-apps-sheet\) \{\s*z-index: 100060;/, "sheet above the Settings window (z 100001)");
 
 // Applied before activity leaves the device, matched on the detected identity.
-assert.match(hook, /resolveActivity\(processList, db, \(e\) => activityShareable\(\{ appName: e\.name, appType: e\.type \}, settings\)\)/);
+assert.match(hook, /resolveActivity\(processList, db, \(e\) => activityShareable\(\{ appName: e\.name, appType: e\.type \}, settings\)(?:, ranking)?\)/);
 assert.match(hook, /'hidden_apps' in clean\) clean\.hidden_apps = normalizeHiddenApps/);
 // Server members and the Descall time reach the hover card through the gated glance route.
 assert.match(hover, /\/api\/activity\/user\/\$\{encodeURIComponent\(id\)\}\/glance/);
