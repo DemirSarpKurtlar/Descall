@@ -34,3 +34,22 @@ export const SITE_DRAFT_PAGE_GROUPS = {
   // translated yet. Titles and descriptions are, because live pages link to them.
   guides: ["de", "es", "fr", "pt-BR", "ru"],
 };
+
+/**
+ * Served site languages kept out of the search index (SEO round 2, 20 Dec 2026).
+ *
+ * Search Console (public.seo_search_console_daily): non-brand impressions fell from about
+ * 130 a day to about 20 a day from 13 Dec 2026 (Google's December core and spam updates).
+ * About 145 machine-translated mirror pages (29 per language) went live together in
+ * Nov 2026, the pattern the scaled-content rules target. Until the copy of a language is
+ * reviewed by a native speaker, its pages stay live for people but out of the index.
+ *
+ * A locale listed here keeps every route, shell and the language picker entry, but its
+ * pages carry `noindex,follow` (prerendered meta, SeoHead, X-Robots-Tag from the Pages
+ * worker: NOINDEX_LOCALE_PREFIXES in public/_worker.js, kept equal by
+ * pagesWorkerRoutes.selftest.mjs), are in no sitemap (no sitemap-<id>.xml either) and in
+ * no hreflang set, so en / tr / x-default stay reciprocal among themselves.
+ *
+ * To put a language back in the index: remove its id here (and its prefix from the worker).
+ */
+export const SITE_NOINDEX_LOCALES = ["de", "es", "fr", "pt-BR", "ru"];

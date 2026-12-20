@@ -15,7 +15,7 @@ import {
 import { ogLocaleTag } from "./siteLocales.js";
 import { ogImageFor } from "./ogImages.js";
 import { SITE_OPERATOR } from "./siteIdentity";
-import { prerenderedNoindexPath, robotsContent } from "./seo/indexPolicy.js";
+import { isNoindexFollowPath, prerenderedNoindexPath, robotsContent } from "./seo/indexPolicy.js";
 
 function upsertMeta(attr, key, content) {
   if (content == null) return;
@@ -59,7 +59,9 @@ export default function SeoHead({ forceNoindex = false, title, description, path
   const pageTitle = title || (meta.locale ? t(meta.title) : meta.title);
   const pageDesc = description || (meta.locale ? t(meta.description) : meta.description);
   const cleanPath = rawPath.replace(/\/+$/, "") || "/";
-  const noindexFollow = Boolean(meta.noindexFollow) || prerenderedNoindexPath() === cleanPath;
+  // isNoindexFollowPath: the pages of seo/indexPolicy.js and every page of a
+  // SITE_NOINDEX_LOCALES language (de, es, fr, pt-BR, ru since Dec 2026).
+  const noindexFollow = Boolean(meta.noindexFollow) || isNoindexFollowPath(cleanPath) || prerenderedNoindexPath() === cleanPath;
   const robots = robotsContent({ forceNoindex, metaNoindex: meta.noindex, noindexFollow });
   const noindex = forceNoindex || meta.noindex || noindexFollow;
   const tr = !meta.locale && (locale === "tr" || isTrPath(rawPath) || meta.lang === "tr");

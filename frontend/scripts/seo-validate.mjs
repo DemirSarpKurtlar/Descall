@@ -360,6 +360,25 @@ if (checkDist) {
     for (const table of SITEMAP_TABLES) {
       if (indexXml.includes(`https://descall.com/${table.file}`)) fail(`dist/sitemap.xml still lists the topic table ${table.file}`);
     }
+    // SEO round 2 (Dec 2026): the languages of SITE_NOINDEX_LOCALES (siteDraftLocales.js) are
+    // in no sitemap: no child sitemap of their own, no <loc> and no xhtml:link to them.
+    {
+      const { SITE_NOINDEX_LOCALES: noindexLocales } = await import(pathToFileURL(path.join(root, "src/site/siteDraftLocales.js")).href);
+      const prefixes = noindexLocales.map((id) => `https://descall.com/${id.toLowerCase()}`);
+      const hitsLocale = (u) => prefixes.some((pre) => u === pre || u.startsWith(`${pre}/`));
+      for (const id of noindexLocales) {
+        if (indexXml.includes(`/sitemap-${id.toLowerCase()}.xml`)) fail(`dist/sitemap.xml lists sitemap-${id.toLowerCase()}.xml of the noindex language ${id}`);
+      }
+      for (const f of fs.readdirSync(dist).filter((n) => /^sitemap.*\.xml$/.test(n))) {
+        const body = fs.readFileSync(path.join(dist, f), "utf8");
+        for (const m of body.matchAll(/(?:<loc>|href=")(https:\/\/descall\.com[^<"]*)/g)) {
+          if (hitsLocale(m[1])) {
+            fail(`dist/${f} points to ${m[1]}, a page of a noindex language`);
+            break;
+          }
+        }
+      }
+    }
 
     const humanSitemap = fs.readFileSync(path.join(dist, "sitemap.html"), "utf8");
     if (!humanSitemap.includes('class="card"') || !humanSitemap.includes("--font-display")) {

@@ -4,7 +4,7 @@
  */
 
 import { PUBLIC_ROUTES, DEFAULT_ORIGIN } from "./seoConfig.js";
-import { SITE_LOCALES, localeNativeName, prefixedLocaleFromPath, stripPrefixedLocale } from "./siteLocales.js";
+import { INDEXED_SITE_LOCALES, localeNativeName, prefixedLocaleFromPath, stripPrefixedLocale } from "./siteLocales.js";
 import { contentLastmod } from "./seo/contentDates.js";
 import { isDirectoryPath } from "./directory/directoryPaths.js";
 
@@ -48,8 +48,13 @@ export const SITEMAP_TABLES = [
  * (sitemap-en.xml, sitemap-tr.xml, sitemap-de.xml, ...), each URL in exactly one, so
  * Search Console reports coverage per language. The topic tables above stay served
  * (old bookmarks, the human sitemap) but are no longer in the index.
+ *
+ * Dec 2026: only the INDEXED languages get a child. The pages of a SITE_NOINDEX_LOCALES
+ * language (siteDraftLocales.js: de, es, fr, pt-BR, ru) are noindex,follow, so they are in
+ * no sitemap and sitemap-<id>.xml is not built (an index child with 0 URLs is a daily
+ * Search Console warning).
  */
-export const SITEMAP_LANG_TABLES = SITE_LOCALES.map((lang) => ({
+export const SITEMAP_LANG_TABLES = INDEXED_SITE_LOCALES.map((lang) => ({
   id: `lang-${lang.toLowerCase()}`,
   lang,
   file: `sitemap-${lang.toLowerCase()}.xml`,

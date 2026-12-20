@@ -417,9 +417,8 @@ export const TR_HUB_LINKS = [
   ["/tr/discord-acildi-mi", "Discord açıldı mı?"],
   ["/tr/discord-alternatifleri", "Discord alternatifleri"],
   ["/tr/turk-sohbet-uygulamasi", "Türk sohbet uygulaması"],
-  ["/tr/discord-yerine-ne-kullanilir", "Discord yerine ne kullanılır?"],
   ["/tr/sesli-sohbet-uygulamasi", "Sesli sohbet uygulaması"],
-  ["/tr/oyuncu-sohbet-uygulamasi", "Oyuncu sohbet uygulaması"],
+  ["/tr/sesli-sohbet-programi", "Oyun için sesli sohbet programı"],
 ];
 
 /** Other site languages as footer links to their home pages ("Türkçe" on English pages). */

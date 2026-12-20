@@ -176,13 +176,13 @@
     "src/site/seo/blogBodies.js": "76bec138f95b9303",
     "src/site/seo/guideBodies.js": "84c9d437c9dabffb",
     "src/site/seo/mergedGuides.js": "d2752db6072af031",
-    "src/site/seo/pageExtras.js": "df47d15e47f55c5f",
-    "src/site/seo/prerenderCopy.js": "c569a08fd56b0bde",
-    "src/site/seo/trBlog.js": "ff5ac0d11d1c7686",
+    "src/site/seo/pageExtras.js": "857979aa14b6f811",
+    "src/site/seo/prerenderCopy.js": "4cfc9b092504bfd8",
+    "src/site/seo/trBlog.js": "9aa581c7d1c558df",
     "src/site/seo/trGuideBodies.js": "1b703398dc920296",
-    "src/site/seo/trLandings.js": "c087de57271cc079",
-    "src/site/seo/trLandingsNov13.js": "4f72572cc72e6f5d",
-    "src/site/seo/trMeta.js": "b89aab3237946a4a",
+    "src/site/seo/trLandings.js": "309e969f9b1a5048",
+    "src/site/seo/trLandingsNov13.js": "763dc44a72b2eb4e",
+    "src/site/seo/trMeta.js": "469aff80d50fba4e",
     "src/site/seo/trSystemRequirements.js": "1314db775095a623"
   }
 }

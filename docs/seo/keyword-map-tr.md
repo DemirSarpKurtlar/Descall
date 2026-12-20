@@ -54,7 +54,7 @@ Her kümede: sorgular (otomatik tamamlamada görülenler **kalın**), hedef URL,
 | **discord yerine hangi uygulama kullanılır**, **discord yerine uygulama**, **discord yerine alternatif** |
 | **discord yerine ne kullanıyorsunuz** (forum niyeti) |
 
-- **Hedef:** `/tr/discord-yerine-ne-kullanilir`.
+- **Hedef:** `/tr/discord-alternatifleri` (20 Aralık 2026'dan beri; `/tr/discord-yerine-ne-kullanilir` bu sayfaya 301 ile birleştirildi).
 - **Uyum:** İyi; senaryoya göre (arkadaş grubu, klan, ders, mesajlaşma, iş) dürüst öneri veriyor. 13 Kasım'da TeamSpeak alternatifi ve grup araması sayfalarına bağlandı.
 - **Öne çıkanlar:** voicechanger.easeus.com/tr, donanimhaber.com, clickup.com/tr, chanty.com/blog/tr; İngilizce listeler (slack.com, tuta.com, circle.so).
 
@@ -98,7 +98,7 @@ Her kümede: sorgular (otomatik tamamlamada görülenler **kalın**), hedef URL,
 | teamspeak alternatifi, teamspeak benzeri program, ts3 yerine ne kullanılır |
 | **teamspeak**, **teamspeak indir**, **teamspeak 6**, **teamspeak server**, **teamspeak türkçe yapma** (gezinme niyeti) |
 
-- **Hedef:** `/tr/sesli-sohbet-programi` (yeni), `/tr/oyuncu-sohbet-uygulamasi`, `/tr/teamspeak-alternatifi` (yeni).
+- **Hedef:** `/tr/sesli-sohbet-programi`, `/tr/teamspeak-alternatifi`. (`/tr/oyuncu-sohbet-uygulamasi` 20 Aralık 2026'da `/tr/sesli-sohbet-programi` sayfasına 301 ile birleştirildi.)
 - **Uyum:** "Oyun için sesli sohbet / konuşma programı" tam uyuyor; önceden bunu doğrudan hedefleyen sayfa yoktu. "teamspeak alternatifi" otomatik tamamlamada görünmüyor (hacim düşük, niyet net); TeamSpeak sorgularının çoğu indirme ve kurulum niyetli, onları hedeflemiyoruz.
 - **Öne çıkanlar:** shiftdelete.net ("oyunlar için en iyi ücretsiz sesli sohbet uygulamaları"), tamindir.com (TeamSpeak, Mumble), kizlarsoruyor.com (forum), alternativeto.net, voicechanger.easeus.com/tr.
 
@@ -193,3 +193,16 @@ Yeni sayfalar (`frontend/src/site/seo/trLandingsNov13.js`, başlıklar `trMeta.j
 | `/tr/pubg-mobile-sesli-sohbet` | pubg mobile sesli sohbet, pubg mobile arka planda sesli sohbet, pubg mobile sesli sohbet sorunu |
 
 Güçlendirilen sayfalar: `/tr`, `/tr/download`, `/tr/discord-alternatifi`, `/tr/sesli-sohbet-uygulamasi`, `/tr/turk-sohbet-uygulamasi` (başlık / H1 / giriş ana sorguyla eşleşti; ücretsiz mi, iPhone, VPN olmadan çalışır mı, güvenli mi, sistem gereksinimleri bölümleri; yeni sayfalara bağlantı). iPhone uygulamasının adının geçmediği yerler `/tr/oyuncu-sohbet-uygulamasi`, `/tr/discord-yerine-ne-kullanilir` ve `/tr/discord-alternatifleri` sayfalarında da düzeltildi.
+
+## 20 Aralık 2026: birleştirmeler (SEO turu 2)
+
+Search Console verisi (16 Kasım - 19 Aralık, `public.seo_search_console_daily`) aynı sorguyu paylaşan sayfaları gösterdi. Her grupta tıklama, sonra gösterim, sonra ortalama pozisyona göre en güçlü sayfa tutuldu; diğerleri 301 ile ona yönlendi ve benzersiz bölümleri tutulan sayfaya taşındı (`src/site/seo/mergedPages.js` `TR_CONSOLIDATED_PAGES`).
+
+| Kaldırılan | Tutulan | Sebep |
+| --- | --- | --- |
+| `/tr/discord-yerine-ne-kullanilir` (0 tık, 32 gösterim, 47.7) | `/tr/discord-alternatifleri` (0 tık, 48 gösterim, 37.9) | İkisi de "discord benzeri uygulamalar", "discord alternatifi" ve "discord yerine kullanılabilecek uygulamalar" için gösterildi |
+| `/tr/blog/best-discord-alternatives-2026` (gösterim yok) | `/tr/discord-alternatifleri` | Aynı liste niyeti |
+| `/tr/blog/discord-competitors` (0 tık, 1 marka gösterimi) | `/tr/discord-alternatifleri` | Aynı liste niyeti |
+| `/tr/oyuncu-sohbet-uygulamasi` (0 tık, 257 gösterim, 256'sı "descall") | `/tr/sesli-sohbet-programi` (0 tık, 248 gösterim, 33'ü markasız 15 oyun sorgusu) | İkisi de "oyun oynarken konuşma programı" için gösterildi; markasız sorgular belirledi |
+
+Birleştirilmedi: `/tr/discord-alternatifi` (49 tık) ve `/tr/turk-sohbet-uygulamasi` (78 tık) "türk yapımı discord" ve "yerli discord" sorgularını paylaşıyor, ama ikisi de ilk beşte tık alıyor ve `/tr/discord-alternatifi` ayrıca genel "discord alternatifi" sorgusunun ve `/discord-alternative` sayfasının hreflang çiftinin sayfası. Karar sahibe bırakıldı. `/tr/sesli-sohbet-uygulamasi` (arkadaşlarla sesli sohbet, telefon) ile `/tr/sesli-sohbet-programi` (oyun, Windows) farklı niyet olarak ayrı kaldı.

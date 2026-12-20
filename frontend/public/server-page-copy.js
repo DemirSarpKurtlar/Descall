@@ -57,6 +57,7 @@ export const PAGE_COPY = {
     ogInvalidTitle: "Bu davet artık geçerli değil", ogInvalidBody: "Süresi dolmuş ya da kaldırılmış olabilir. Gönderen kişiden yeni bir bağlantı iste.",
     invalidMetaTitle: "Davet geçersiz · Descall", invalidMetaDesc: "Bu davet bağlantısının süresi dolmuş ya da kaldırılmış. Gönderen kişiden yeni bir bağlantı iste.",
     reportSubject: "Herkese açık sunucu sayfası bildirimi",
+    descChannels: "Kanallar: {text} yazı, {voice} ses.", descVoice: "Ses odaları: {names}.", descEvents: "Yaklaşan etkinlik: {n}.", descJoin: "Katılmak ücretsiz.",
   },
   en: {
     intl: "en-US", ogLocale: "en_US",
@@ -79,6 +80,7 @@ export const PAGE_COPY = {
     ogInvalidTitle: "This invite is no longer valid", ogInvalidBody: "It may have expired or been removed. Ask the sender for a new link.",
     invalidMetaTitle: "Invite not valid · Descall", invalidMetaDesc: "This invite link has expired or was removed. Ask the sender for a new link.",
     reportSubject: "Public server page report",
+    descChannels: "Channels: {text} text, {voice} voice.", descVoice: "Voice rooms: {names}.", descEvents: "Upcoming events: {n}.", descJoin: "Free to join.",
   },
   de: {
     intl: "de-DE", ogLocale: "de_DE",
@@ -101,6 +103,7 @@ export const PAGE_COPY = {
     ogInvalidTitle: "Diese Einladung gilt nicht mehr", ogInvalidBody: "Sie ist abgelaufen oder wurde entfernt. Bitte die Person um einen neuen Link.",
     invalidMetaTitle: "Einladung ungültig · Descall", invalidMetaDesc: "Dieser Einladungslink ist abgelaufen oder wurde entfernt. Bitte die Person um einen neuen Link.",
     reportSubject: "Meldung einer öffentlichen Serverseite",
+    descChannels: "Kanäle: {text} Text, {voice} Sprache.", descVoice: "Sprachräume: {names}.", descEvents: "Anstehende Events: {n}.", descJoin: "Kostenlos beitreten.",
   },
   es: {
     intl: "es-ES", ogLocale: "es_ES",
@@ -123,6 +126,7 @@ export const PAGE_COPY = {
     ogInvalidTitle: "Esta invitación ya no es válida", ogInvalidBody: "Puede que haya caducado o se haya eliminado. Pide un enlace nuevo a quien te la envió.",
     invalidMetaTitle: "Invitación no válida · Descall", invalidMetaDesc: "Este enlace de invitación caducó o se eliminó. Pide un enlace nuevo a quien te lo envió.",
     reportSubject: "Denuncia de página pública de servidor",
+    descChannels: "Canales: {text} de texto, {voice} de voz.", descVoice: "Salas de voz: {names}.", descEvents: "Próximos eventos: {n}.", descJoin: "Unirse es gratis.",
   },
   fr: {
     intl: "fr-FR", ogLocale: "fr_FR",
@@ -145,6 +149,7 @@ export const PAGE_COPY = {
     ogInvalidTitle: "Cette invitation n'est plus valide", ogInvalidBody: "Elle a peut-être expiré ou été supprimée. Demande un nouveau lien à la personne qui l'a envoyée.",
     invalidMetaTitle: "Invitation non valide · Descall", invalidMetaDesc: "Ce lien d'invitation a expiré ou a été supprimé. Demande un nouveau lien à la personne qui l'a envoyé.",
     reportSubject: "Signalement d'une page publique de serveur",
+    descChannels: "Salons : texte {text}, vocal {voice}.", descVoice: "Salons vocaux : {names}.", descEvents: "Événements à venir : {n}.", descJoin: "Gratuit.",
   },
   "pt-BR": {
     intl: "pt-BR", ogLocale: "pt_BR",
@@ -167,6 +172,7 @@ export const PAGE_COPY = {
     ogInvalidTitle: "Este convite não é mais válido", ogInvalidBody: "Ele pode ter expirado ou sido removido. Peça um link novo a quem enviou.",
     invalidMetaTitle: "Convite inválido · Descall", invalidMetaDesc: "Este link de convite expirou ou foi removido. Peça um link novo a quem enviou.",
     reportSubject: "Denúncia de página pública de servidor",
+    descChannels: "Canais: {text} de texto, {voice} de voz.", descVoice: "Salas de voz: {names}.", descEvents: "Próximos eventos: {n}.", descJoin: "Entrar é grátis.",
   },
   ru: {
     intl: "ru-RU", ogLocale: "ru_RU",
@@ -189,6 +195,7 @@ export const PAGE_COPY = {
     ogInvalidTitle: "Это приглашение больше не действует", ogInvalidBody: "Возможно, оно истекло или было удалено. Попросите отправителя прислать новую ссылку.",
     invalidMetaTitle: "Приглашение недействительно · Descall", invalidMetaDesc: "Срок действия ссылки истёк или она удалена. Попросите отправителя прислать новую.",
     reportSubject: "Жалоба на открытую страницу сервера",
+    descChannels: "Каналы: текстовых {text}, голосовых {voice}.", descVoice: "Голосовые комнаты: {names}.", descEvents: "Ближайших событий: {n}.", descJoin: "Вход бесплатный.",
   },
 };
 

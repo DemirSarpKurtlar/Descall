@@ -19,7 +19,7 @@ const SITE = "https://descall.com";
 const { ogImageFor } = await import(pathToFileURL(path.join(root, "src/site/ogImages.js")).href);
 const { SMART_APP_BANNER_META } = await import(pathToFileURL(path.join(root, "src/site/appStoreLink.js")).href);
 const { PUBLIC_ROUTES, localizeRouteMeta } = await import(pathToFileURL(path.join(root, "src/site/seoConfig.js")).href);
-const { ROBOTS_INDEX, ROBOTS_NOINDEX_FOLLOW } = await import(pathToFileURL(path.join(root, "src/site/seo/indexPolicy.js")).href);
+const { ROBOTS_INDEX, ROBOTS_NOINDEX_FOLLOW, isNoindexFollowPath } = await import(pathToFileURL(path.join(root, "src/site/seo/indexPolicy.js")).href);
 const { NICHE_LANDINGS } = await import(pathToFileURL(path.join(root, "src/site/seo/nicheLandings.js")).href);
 const { BLOG_POSTS, BLOG_RELATED, ALTERNATIVE_HUB_FAQ, ALTERNATIVES_FAQ, COMPARE_FAQ, TURKEY_FAQ, BLOG_FAQ_BY_SLUG, GAMER_FAQ } = await import(
   pathToFileURL(path.join(root, "src/site/content/discordSeoContent.js")).href
@@ -924,8 +924,9 @@ export function injectMeta(html, sourceRoute, { keepBootSplash = false } = {}) {
   // hreflang only for real translations (served site languages); reciprocal, x-default → EN.
   const loc = routeLocale(route);
   const ogUrl = `${SITE}${ogImageFor(route.image, loc)}`;
-  // noindex,follow pages (seo/indexPolicy.js, thin directory pages) are in no hreflang set.
-  const noindexFollow = Boolean(route.noindexFollow) || directoryThin.has(route.path);
+  // noindex,follow pages (seo/indexPolicy.js: listed pages and every page of a
+  // SITE_NOINDEX_LOCALES language; thin directory pages) are in no hreflang set.
+  const noindexFollow = Boolean(route.noindexFollow) || isNoindexFollowPath(route.path) || directoryThin.has(route.path);
   const alternates = noindexFollow ? [] : hreflangAlternates(route.path);
   const hreflang = alternates.map(
     (alt) => `<link rel="alternate" hreflang="${alt.hreflang}" href="${SITE}${alt.path}" />`

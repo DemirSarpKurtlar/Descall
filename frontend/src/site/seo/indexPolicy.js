@@ -13,7 +13,10 @@
  * The rest of the prefixed languages (de, es, fr, pt-BR, ru) was measured too: every page
  * shares at most 8 % of its five-word sequences with its English page (fully translated),
  * the body length is 0.9 to 1.3 times the English page, and no two pages of one language
- * share more than 25 % of their own text (copyright / terms aside). They stay indexed.
+ * share more than 25 % of their own text (copyright / terms aside). They stayed indexed
+ * until 20 Dec 2026; since then every page of a SITE_NOINDEX_LOCALES language
+ * (siteDraftLocales.js) is noindex,follow too (Google December 2026 core / spam updates,
+ * see the note there).
  *
  * Directory topic pages with fewer than 3 servers are the other noindex,follow pages; that
  * list is decided per build (dist/directory-manifest.json, directory/directoryPaths.js).
@@ -21,17 +24,22 @@
  * To drop a page from the index: add its English path here. The prefixed copies
  * (/de/status, ...) follow. To bring one back: remove it; it returns to the sitemaps.
  */
-import { prefixedLocaleFromPath, stripPrefixedLocale } from "../siteLocales.js";
+import { SITE_NOINDEX_LOCALES, prefixedLocaleFromPath, stripPrefixedLocale } from "../siteLocales.js";
 
 export const NOINDEX_FOLLOW_PAGES = Object.freeze({
   "/status": "thin utility page, no live data",
   "/copyright": "duplicate of the notice-and-takedown section of /terms",
 });
 
-/** True for a page that is served with noindex,follow and kept out of the sitemaps. */
-export function isNoindexFollowPath(pathname = "/") {
+/**
+ * True for a page that is served with noindex,follow and kept out of the sitemaps: a page
+ * listed above (in every language) or any page of a SITE_NOINDEX_LOCALES language
+ * (siteDraftLocales.js, Dec 2026: de, es, fr, pt-BR, ru).
+ */
+export function isNoindexFollowPath(pathname = "/", { noindexLocales = SITE_NOINDEX_LOCALES } = {}) {
   const clean = String(pathname || "/").replace(/[?#].*$/, "").replace(/\/+$/, "") || "/";
   const prefixed = prefixedLocaleFromPath(clean);
+  if (prefixed && noindexLocales.includes(prefixed)) return true;
   const enPath = prefixed ? stripPrefixedLocale(clean, [prefixed]) : clean;
   return Object.prototype.hasOwnProperty.call(NOINDEX_FOLLOW_PAGES, enPath);
 }

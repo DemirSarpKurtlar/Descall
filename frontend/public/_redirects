@@ -44,10 +44,15 @@
 /blog/discord-alternative-for-communities-guide /discord-alternative-for-communities 301
 /blog/migrate-from-discord-to-descall /discord-replacement 301
 /tr/blog/discord-vs-descall /tr/compare/discord 301
-/tr/blog/apps-like-discord /tr/discord-yerine-ne-kullanilir 301
+/tr/blog/apps-like-discord /tr/discord-alternatifleri 301
 /tr/blog/voice-chat-alternative-to-discord /tr/sesli-sohbet-uygulamasi 301
 /tr/blog/discord-alternative-for-communities-guide /tr/discord-alternatifi 301
 /tr/blog/migrate-from-discord-to-descall /tr/discord-alternatifi 301
+# Turkish pages consolidated on 20 Dec 2026 (src/site/seo/mergedPages.js TR_CONSOLIDATED_PAGES)
+/tr/discord-yerine-ne-kullanilir /tr/discord-alternatifleri 301
+/tr/blog/best-discord-alternatives-2026 /tr/discord-alternatifleri 301
+/tr/blog/discord-competitors /tr/discord-alternatifleri 301
+/tr/oyuncu-sohbet-uygulamasi /tr/sesli-sohbet-programi 301
 /de/blog/discord-vs-descall /de/compare/discord 301
 /de/blog/apps-like-discord /de/apps-like-discord 301
 /de/blog/voice-chat-alternative-to-discord /de/discord-alternative-for-voice-chat 301
