@@ -5,7 +5,10 @@
 import {
   isRemoteScreenVideoTrack,
   buildDisplayMediaConstraints,
+  liveMeshScreenLinks,
+  retuneMeshScreenSenders,
 } from "./webrtcScreenShare.js";
+import { MESH_COPY_FLOOR, screenMaxBitrate } from "./screenShareCodec.js";
 import { applyRemoteOffer, isPolitePeer } from "./webrtcNegotiation.js";
 
 function assert(cond, msg) {
@@ -110,5 +113,46 @@ const monitorFirst = buildDisplayMediaConstraints({
 });
 assert(!("displaySurface" in (monitorFirst.video || {})), "preferTab false → omit surface (full picker)");
 assert(monitorFirst.preferCurrentTab === false, "never lock current tab");
+
+// ---- every mesh copy is re-capped when a viewer joins or leaves (one uplink for all)
+{
+  const makeSender = (height = 1080) => {
+    let params = { encodings: [{}] };
+    const track = { kind: "video", readyState: "live", contentHint: "motion", getSettings: () => ({ height, width: Math.round(height * 16 / 9) }) };
+    return {
+      track,
+      getParameters: () => JSON.parse(JSON.stringify(params)),
+      setParameters: async (next) => {
+        params = next;
+      },
+      enc: () => params.encodings[0],
+    };
+  };
+  const peer = (sender, state = "connected") => ({ pc: { connectionState: state, signalingState: "stable", getTransceivers: () => [] }, screenSender: sender });
+  const a = makeSender();
+  const b = makeSender();
+  const c = makeSender();
+  const closed = makeSender();
+  const ended = makeSender();
+  ended.track.readyState = "ended";
+  const peers = [peer(a), peer(b), peer(c), peer(closed, "closed"), peer(ended), { pc: {} }, null];
+  assert(liveMeshScreenLinks(peers).length === 3, "only live copies count");
+  await retuneMeshScreenSenders(peers);
+  const three = screenMaxBitrate({ resolution: "1080p", fps: 30, peerCount: 3, transport: "mesh" });
+  for (const s of [a, b, c]) {
+    assert(s.enc().maxBitrate === three, `3 copies: each capped at ${three}, got ${s.enc().maxBitrate}`);
+    assert(s.enc().scaleResolutionDownBy === 1.5, "3 copies of 1080p are drawn at 720p");
+    assert(s.enc().priority === "high", "screen copy keeps its priority");
+    assert(!s.enc().scalabilityMode, "mesh copy: no SVC mode");
+  }
+  assert(closed.enc().maxBitrate === undefined, "a closed link is left alone");
+  // One viewer leaves: the two left get the uplink share back and their full size.
+  await retuneMeshScreenSenders([peer(a), peer(b)]);
+  const two = screenMaxBitrate({ resolution: "1080p", fps: 30, peerCount: 2, transport: "mesh" });
+  assert(a.enc().maxBitrate === two && b.enc().maxBitrate === two, "2 copies: re-capped upward");
+  assert(a.enc().scaleResolutionDownBy === 1, "2 copies: back to the picked size");
+  assert(two * 2 <= screenMaxBitrate({ resolution: "1080p", fps: 30, peerCount: 1 }) + 1000, "2 copies together stay within one stream");
+  assert(three >= MESH_COPY_FLOOR, "floor respected");
+}
 
 console.log("webrtcScreenShare.selftest.mjs: ok");

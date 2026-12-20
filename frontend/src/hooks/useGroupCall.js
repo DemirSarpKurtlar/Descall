@@ -12,7 +12,7 @@ import {
   optimizeScreenShareTrack,
   resolveScreenCaptureSize,
   screenBitrateForPeerCount,
-  tuneLateScreenSender,
+  retuneMeshScreenSenders,
   ensureScreenShareAudioTrack,
   isMobileScreenCapture,
   captureScreenShareStream,
@@ -216,6 +216,10 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
   const socketRef = useRef(socket);
   const localStreamRef = useRef(null);
   const screenStreamRef = useRef(null);
+  // Our share's mesh copies split one uplink: re-cap them whenever a viewer goes.
+  const retuneShareCopies = () => {
+    if (screenStreamRef.current) void retuneMeshScreenSenders([...pcMapRef.current.values()]);
+  };
   const pcMapRef = useRef(new Map());
   const remoteStreamsRef = useRef(new Map());
   const remoteAudioRefs = useRef(new Map());
@@ -959,6 +963,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       if (!current || current.pc !== pc) return; // peer already replaced/removed
       current.recovery?.dispose();
       pcMapRef.current.delete(userId);
+      retuneShareCopies();
       remoteStreamsRef.current.delete(userId);
       const audioEl = remoteAudioRefs.current.get(userId);
       if (audioEl) {
@@ -1009,6 +1014,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         const current = pcMapRef.current.get(userId);
         if (current && current.pc === pc) {
           pcMapRef.current.delete(userId);
+          retuneShareCopies();
           remoteStreamsRef.current.delete(userId);
           setParticipants((prev) => prev.filter((p) => p.id !== userId));
         }
@@ -1688,6 +1694,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
             maxBitrate,
             maxFramerate: frameRate,
             pc: peerData.pc,
+            copies: peerCount,
           });
 
           await renegotiateWithPeer(userId, peerData);
@@ -1954,15 +1961,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
           if (screenAudioTrack && !peerData.screenAudioSender) {
             peerData.screenAudioSender = addDedicatedSender(pc, screenAudioTrack, screenStreamRef.current);
           }
-          const quality = resolveScreenCaptureSize(screenQualityRef.current);
-          await optimizeScreenShareSender(sender, {
-            maxBitrate: screenBitrateForPeerCount(
-              pcMapRef.current.size,
-              screenQualityRef.current?.resolution,
-              quality.fps
-            ),
-            maxFramerate: quality.fps,
-          });
+          // One more copy on the same uplink: every copy gets its new share.
+          await retuneMeshScreenSenders([...pcMapRef.current.values()]);
         }
 
         peerData.offering = true;
@@ -2069,15 +2069,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
           if (screenAudioTrack && !peerData.screenAudioSender) {
             peerData.screenAudioSender = addDedicatedSender(pc, screenAudioTrack, screenStreamRef.current);
           }
-          const q = resolveScreenCaptureSize(screenQualityRef.current);
-          await optimizeScreenShareSender(sender, {
-            maxBitrate: screenBitrateForPeerCount(
-              pcMapRef.current.size,
-              screenQualityRef.current?.resolution,
-              q.fps
-            ),
-            maxFramerate: q.fps,
-          });
+          // One more copy on the same uplink: every copy gets its new share.
+          await retuneMeshScreenSenders([...pcMapRef.current.values()]);
         }
 
         // Wait briefly if a prior offer/answer is in flight
@@ -2189,7 +2182,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
             if (screenAudioTrack) {
               newPeerData.screenAudioSender = addDedicatedSender(pc, screenAudioTrack, screenStreamRef.current);
             }
-            void tuneLateScreenSender(pc, sender, pcMapRef.current.size);
+            void retuneMeshScreenSenders([...pcMapRef.current.values()]);
           } catch (err) {
             console.warn("[GroupCall] attach screen on new PC failed:", err);
           }
@@ -2257,7 +2250,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
                 if (screenAudioTrack && !peerData.screenAudioSender) {
                   peerData.screenAudioSender = addDedicatedSender(peerData.pc, screenAudioTrack, screenStreamRef.current);
                 }
-                void tuneLateScreenSender(peerData.pc, peerData.screenSender, pcMapRef.current.size);
+                void retuneMeshScreenSenders([...pcMapRef.current.values()]);
               } catch {
                 /* may already exist */
               }
@@ -2322,6 +2315,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       peerData?.recovery?.dispose();
       safeClosePeer(peerData?.pc);
       pcMapRef.current.delete(userId);
+      retuneShareCopies();
       pendingIceByUserRef.current.delete(userId);
       meshIceLogRef.current?.drop(userId);
       remoteIceTallyRef.current?.drop(userId);
@@ -2444,6 +2438,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       peerData?.recovery?.dispose();
       safeClosePeer(peerData?.pc);
       pcMapRef.current.delete(fromUserId);
+      retuneShareCopies();
       remoteStreamsRef.current.delete(fromUserId);
       setParticipants((prev) => prev.filter((p) => p.id !== fromUserId));
     };
