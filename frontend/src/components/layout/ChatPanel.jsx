@@ -57,6 +57,7 @@ import { useGroupActions } from "./ServerSidebar";
 import { groupAvatarUrl } from "../../lib/avatarFile";
 import PinnedMessagesPopover from "./PinnedMessagesPopover";
 import { useDmStreakChat } from "../streaks/DmStreakChat.jsx";
+import { useAnniversaryChat } from "../anniversary/AnniversaryChat.jsx";
 import { RulesLockBar, RulesPill, RulesAcceptedLine } from "../servers/rules/RulesCard.jsx";
 import { RULES_ACCEPTED_EVENT, rulesLockedFor, setRulesLockActive } from "../../lib/rulesScreening";
 import { HELLO_STICKER_TOKEN } from "../../lib/descallStickers";
@@ -582,6 +583,8 @@ export default function ChatPanel({
   // The loaded rows reach ChatPanel as the MessageList child's props (App.jsx), not as `messages`.
   const streakRows = messages.length ? messages : isValidElement(children) ? children.props?.messages : null;
   const streak = useDmStreakChat({ peer: headerDm && !dmBlockedByMe ? headerDm : null, me, friends, messages: streakRows, socket, isMobile });
+  // Arkadaşlık yıl dönümü (draft A): header chip + the card MessageList draws after "Bugün".
+  const anniv = useAnniversaryChat({ peer: headerDm && !dmBlockedByMe ? headerDm : null, me, friends, isMobile, onSendMessage });
   const headerConversationKey = headerGroup
     ? `group:${headerGroup.id}`
     : headerDm
@@ -918,6 +921,7 @@ export default function ChatPanel({
                 <span className={glassConv ? "header-title-text g-peer-name-text" : "header-title-text"}>{glassHash ? channelDisplayName(activeChannel) : getTitle()}</span>
                 {headerDm && <AdminBadge user={headerDm} variant="inline" />}
                 {headerDm && <PremiumBadge user={headerDm} variant="inline" />}
+                {!isMobile ? anniv.chip : null}
               </h1>
               {getSubtitle() && (
                 <span className={`header-subtitle${glassConv ? " g-peer-status" : ""}${glass && (headerGroup || glassServerChannel || (headerDm && getPresenceStatus(onlineUsers, headerDm.id) !== "online")) ? " is-dim" : ""}`}>
@@ -934,6 +938,7 @@ export default function ChatPanel({
             </div>
           </div>
           )}
+          {isMobile ? anniv.chip : null}
           {!isMobile ? streak.chip : null}
         </div>
 
@@ -1179,7 +1184,7 @@ export default function ChatPanel({
           />
         ) : null}
         {isValidElement(children)
-          ? cloneElement(children, { searchQuery: "" })
+          ? cloneElement(children, { searchQuery: "", anniversaryCard: anniv.card })
           : children}
         <OnbJoinedSlot channelId={activeChannel?.id} />
       </div>
@@ -1226,7 +1231,7 @@ export default function ChatPanel({
       >
         {(activeDmUser || activeGroup) ? (
           isValidElement(children)
-            ? cloneElement(children, { searchQuery: "", conversationStart })
+            ? cloneElement(children, { searchQuery: "", conversationStart, anniversaryCard: anniv.card })
             : children
         ) : (
           <EmptyState
@@ -1343,6 +1348,7 @@ export default function ChatPanel({
       )}
     </main>
     {streak.overlays}
+    {anniv.overlay}
 
     <UserProfileModal
       open={!!profileTarget}

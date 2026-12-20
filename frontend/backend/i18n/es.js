@@ -154,6 +154,7 @@ module.exports = {
     voicePlain: "Mensaje de voz",
     attachmentPlain: "Envió un archivo adjunto",
     pokePlain: "Te dio un toque",
+    annivPlain: "Celebró vuestro aniversario de amistad",
     badgeCardPlain: "Compartió una tarjeta de insignia",
     stickerPlain: "Envió un sticker",
     incomingCall: "Llamada entrante",

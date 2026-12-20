@@ -52,6 +52,7 @@ import {
   visibleLimit,
 } from "../../../lib/deskConversations.js";
 import { attachDeskLive, useDeskGroupCall, useDeskTyping } from "../../../lib/deskLive.js";
+import AnniversaryRowChip from "../../anniversary/AnniversaryRowChip.jsx";
 
 const SHOP_SEEN_KEY = "descall:dnav:shop-seen";
 
@@ -240,6 +241,7 @@ const ConvRow = memo(function ConvRow({ row, active, status, unread, callPeople,
       <span className="dnav-tx">
         <span className="dnav-nm">
           <span className="dnav-nm-t">{name}</span>
+          {!isGroup ? <AnniversaryRowChip userId={item.id} /> : null}
           {item.pinned ? <Pin size={12} className="dnav-flag" data-flag="pin" aria-hidden="true" /> : null}
           {muted ? <BellOff size={12} className="dnav-flag" data-flag="mute" aria-hidden="true" /> : null}
         </span>

@@ -87,6 +87,7 @@ const DS_TOKEN_RE = /:ds-[a-z0-9-]+:/gi;
 function tokenPreviewKey(text) {
   const t = String(text || "").trim();
   if (!t || t.replace(DS_TOKEN_RE, "").trim()) return null;
+  if (/^:ds-anniv-/i.test(t)) return "push.annivPlain";
   return /^:ds-badge-/i.test(t) ? "push.badgeCardPlain" : "push.stickerPlain";
 }
 function withTokenPreview(payload = {}) {

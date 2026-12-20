@@ -242,6 +242,7 @@ async function buildExport(userId, { requestedBy = "self", now = new Date(), lan
   }));
   put("notificationPreferences", await readAll("notification_preferences", "dm, groups, calls, mentions, friend_requests", eq("user_id"), { order: null }));
   put("conversationPreferences", await readAll("dm_conversation_prefs", "peer_id, pinned, muted, hidden, updated_at", eq("user_id"), { order: null }));
+  put("friendAnniversarySettings", await readAll("friend_anniversary_settings", "cards, which, notify, show_stats, show_first, profile_line, updated_at", eq("user_id"), { order: null }));
   put("devices", await readAll("push_devices", "platform, created_at, last_seen", eq("user_id")));
 
   // Feedback, reports, moderation.

@@ -116,6 +116,7 @@ export const AOPS_TR = {
     "autoBadges": "Otomatik rozetler",
     "descoinReconcile": "DesCoin mutabakatı",
     "dmStreakNotify": "DM serisi bildirimleri",
+    "friendAnniversaryNotify": "Arkadaşlık yıl dönümü bildirimleri",
     "firstWeekReminders": "İlk hafta hatırlatmaları",
     "healthWatch": "Sağlık bildirimleri",
     "inviteCleanup": "Sunucu daveti temizliği",

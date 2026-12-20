@@ -116,6 +116,7 @@ export const AOPS_ES = {
     "autoBadges": "Insignias automáticas",
     "descoinReconcile": "Conciliación de DesCoin",
     "dmStreakNotify": "Avisos de rachas de MD",
+    "friendAnniversaryNotify": "Avisos de aniversarios de amistad",
     "firstWeekReminders": "Recordatorios de la primera semana",
     "healthWatch": "Notificaciones de estado",
     "inviteCleanup": "Limpieza de invitaciones de servidor",

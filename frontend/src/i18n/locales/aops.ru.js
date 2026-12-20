@@ -116,6 +116,7 @@ export const AOPS_RU = {
     "autoBadges": "Автоматические значки",
     "descoinReconcile": "Сверка DesCoin",
     "dmStreakNotify": "Уведомления о сериях в ЛС",
+    "friendAnniversaryNotify": "Уведомления о годовщинах дружбы",
     "firstWeekReminders": "Напоминания первой недели",
     "healthWatch": "Уведомления о состоянии",
     "inviteCleanup": "Очистка приглашений на серверы",

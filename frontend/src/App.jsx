@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
+import { attachAnniversarySocket, refreshAnniversaryToday, resetAnniversaries } from "./lib/friendAnniversaryStore";
 import { attachStoriesSocket, openStoryViewer, resetStories } from "./lib/stories/store";
 import { storyIdFromSearch, storyNotificationTarget } from "./lib/stories/links";
 import { pokePreviewToken, storyReactPreviewToken } from "./lib/listPreview";
@@ -274,6 +275,7 @@ const CallCoinSummaryHost = lazy(() => import("./components/descoin/CallCoinSumm
 // Screen share start card (hazırlanıyor / başarısız + Tekrar dene), DM, group and server voice.
 const ScreenShareStartCard = lazy(() => import("./components/call/ScreenShareStartCard.jsx"));
 const StreakCelebrationHost = lazy(() => import("./components/streaks/StreakCelebrationHost.jsx"));
+const AnniversaryNoticeHost = lazy(() => import("./components/anniversary/AnniversaryNoticeHost.jsx"));
 const StoryShareHost = lazy(() => import("./components/story/StoryShareHost.jsx"));
 const StoryHost = lazy(() => import("./components/stories/StoryHost.jsx"));
 // Davet Merkezi (growth phase 4, 4A): dashboard host + the /r/<username> invite landing.
@@ -3414,6 +3416,9 @@ export default function App() {
     // DM serisi (lib/dmStreakStore.js): views per friend, milestones, restores.
     attachDmStreakSocket(socket);
     void refreshDmStreaks({ force: true });
+    // Arkadaşlık yıl dönümü (lib/friendAnniversaryStore.js): today's list + the 09:00 notice.
+    attachAnniversarySocket(socket);
+    void refreshAnniversaryToday({ force: true });
 
     // Message DesCoin cap reached: one notice per window (backend lib/descoinMessageReward.js).
     socket.on("descoin:cap", ({ kind, scope, limit, resetAt } = {}) => {
@@ -3823,6 +3828,7 @@ export default function App() {
   const handleLogout = () => {
     chatCacheLiveRef.current = false;
     resetDmStreaks();
+    resetAnniversaries();
     resetStories();
     _resetPokeState();
     // Bump epoch so any in-flight getMe/socket reconnect cannot restore the session.
@@ -6448,6 +6454,7 @@ export default function App() {
         {me?.id && afterBoot ? (
           <Suspense fallback={null}>
             <StreakCelebrationHost friends={friends} onNavigate={navigate} />
+            <AnniversaryNoticeHost friends={friends} me={me} onNavigate={navigate} />
             <StoryShareHost friends={friends} me={me} />
             <StoryHost friends={friends} me={me} onNavigate={navigate} />
           </Suspense>

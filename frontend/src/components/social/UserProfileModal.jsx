@@ -13,6 +13,7 @@ import { getToken } from "../../lib/storage";
 import { getPresenceStatus } from "../../lib/presence";
 import ProfileLinks from "./ProfileLinks.jsx";
 import StreakBest from "../streaks/StreakBest.jsx";
+import FriendSince from "../anniversary/FriendSince.jsx";
 import AdminBadge from "./AdminBadge";
 import PremiumBadge from "../../premium/PremiumBadge.jsx";
 import { NameEffectText } from "../ui/Cosmetics";
@@ -621,6 +622,7 @@ function UserProfileModal({
             </div>
           ) : null}
           {friendErrorText ? <p className="pfs-err" role="alert">{friendErrorText}</p> : null}
+          {userId && !isSelf && !previewPublic ? <FriendSince userId={userId} variant="profile" enabled={friendState === "friend"} /> : null}
           {userId ? <StreakBest userId={userId} self={isSelf} asPublic={previewPublic} className="pfs-streak" /> : null}
           <div className="pfs-sec">{t("profile.about")}</div>
           <div className="pfs-group is-plain" data-testid="profile-about">
@@ -917,6 +919,7 @@ function UserProfileModal({
 
               {previewNote}
               {/* DM serisi: "En uzun seri" (nothing for 0 or when the owner hides it). */}
+              {userId && !isSelf && !previewPublic ? <FriendSince userId={userId} variant="profile" enabled={friendState === "friend"} /> : null}
               {userId ? <StreakBest userId={userId} self={isSelf} asPublic={previewPublic} className="user-profile-streak" /> : null}
               {glassDesktop ? (
                 <div className="user-profile-about">

@@ -13,6 +13,7 @@
  */
 import { plainExpressionText, stickerOfText as serverStickerToken } from "./serverEmojis.js";
 import { badgeSharePreview, parseBadgeShare } from "./badgeShare.js";
+import { parseAnnivToken } from "./friendAnniversary.js";
 const BLUE = "#587AF5";
 const DEEP = "#3E5BD8";
 const LIGHT = "#8FA7FF";
@@ -220,6 +221,9 @@ export function stickerPreviewText(text, t = (k) => k) {
       },
     });
   }
+  // Arkadaşlık yıl dönümü Kutla token (lib/friendAnniversary.js): "Yıl dönümünüzü kutladı".
+  const anniv = parseAnnivToken(text);
+  if (anniv) return t(anniv.kind === "year" ? "fan.previewYear" : "fan.previewMonth");
   // Server emoji `<:name:id>` read as `:name:` (lib/serverEmojis.js).
   if (typeof text === "string" && text.includes("<")) text = plainExpressionText(text);
   if (typeof text !== "string" || !text.includes(":d")) return text;

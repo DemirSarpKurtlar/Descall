@@ -520,6 +520,14 @@ export function streakScene({ days, milestone = null, me, peer, text, username, 
   };
 }
 
+/**
+ * The friend anniversary story (draft A "Hikâyende paylaş"): the streak card with the gold
+ * handshake in the ring, the count = days of friendship, no milestone chips.
+ */
+export function anniversaryScene({ days, me, peer, text, username, locale = "en" }) {
+  return { ...streakScene({ days, milestone: null, me, peer, text, username, locale }), variant: "anniversary", chips: [] };
+}
+
 /** The badge story: tier ribbon, serial, name, description, tiles, who earned it, the invite. */
 export function badgeScene({ badgeId, tier, ribbon, serial, name, desc, tiles = [], whoText = "", me, text, username, locale = "en" }) {
   return {

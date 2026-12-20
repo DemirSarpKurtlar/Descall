@@ -70,6 +70,7 @@ const PromoSettingsTab = lazy(() => import("../promo/PromoSettingsTab"));
 const WalletSettingsTab = lazy(() => import("../settings/WalletSettingsTab"));
 // Growth 3B "Önce insanlar": notification center (people + servers) and Seri ve görevler.
 const NotifyCenter = lazy(() => import("../reengage/NotifyCenter.jsx"));
+const AnniversarySettings = lazy(() => import("../anniversary/AnniversarySettings.jsx"));
 const StreaksPane = lazy(() => import("../reengage/StreaksPane.jsx"));
 const DmStreakSettingsCard = lazy(() => import("../streaks/DmStreakSettingsCard.jsx"));
 const BadgeSettingsTab = lazy(() => import("../badges/BadgeSettingsTab.jsx"));
@@ -1364,6 +1365,9 @@ const UserPanel = forwardRef(function UserPanel({
       case "notifications":
         return (
           <div className="us-tab g-notif">
+            <Suspense fallback={null}>
+              <AnniversarySettings wide={!isMobile} />
+            </Suspense>
             <Suspense fallback={null}>
               <NotifyCenter
                 deviceSection={

@@ -116,6 +116,7 @@ export const AOPS_EN = {
     "autoBadges": "Automatic badges",
     "descoinReconcile": "DesCoin reconcile",
     "dmStreakNotify": "DM streak notices",
+    "friendAnniversaryNotify": "Friendship anniversary notices",
     "firstWeekReminders": "First-week reminders",
     "healthWatch": "Health notifications",
     "inviteCleanup": "Server invite cleanup",

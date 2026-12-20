@@ -151,6 +151,7 @@ module.exports = {
     voicePlain: "Голосовое сообщение",
     attachmentPlain: "Отправил(а) вложение",
     pokePlain: "Толкнул(а) вас",
+    annivPlain: "Отметил(а) годовщину вашей дружбы",
     badgeCardPlain: "Поделился(-ась) карточкой значка",
     stickerPlain: "Отправил(а) стикер",
     incomingCall: "Входящий звонок",
