@@ -210,7 +210,7 @@ async function downloadImage(url, size, filename) {
 }
 
 function FullscreenAvatar({ url, user, meta, onClose, onDownload }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const reduce = useReducedMotion();
   const [zoom, setZoom] = useState(1);
   const dialogRef = useRef(null);
