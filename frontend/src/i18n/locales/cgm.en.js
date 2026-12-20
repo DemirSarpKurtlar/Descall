@@ -85,6 +85,8 @@ export const CGM_EN = {
   "correct": "Correct answer",
   "points": "{n} pts",
   "leaderboard": "Standings",
+  "loadFailed": "The game couldn't load.",
+  "retry": "Try again",
   "err": {
     "GAME_OPEN": "There is already a game in this chat.",
     "NOT_FRIENDS": "You can only play with your friends.",
@@ -94,6 +96,9 @@ export const CGM_EN = {
     "ANNOUNCEMENT_READ_ONLY": "You can't write in this channel.",
     "TIMED_OUT": "You are timed out right now.",
     "RULES_REQUIRED": "Accept the server rules first.",
+    "CHAT_FROZEN": "Chat is paused by Descall right now. Try again later.",
+    "DMS_DISABLED": "Direct messages are turned off right now.",
+    "SLOWMODE": "Slow mode is on here. Try again in a bit.",
     "BAD_WORD": "That is not a word.",
     "WRONG_LETTER": "It has to start with {letter}.",
     "not_ready": "Games are not open yet.",

@@ -203,6 +203,67 @@ async function status() {
   return { ready: await store.probe() };
 }
 
+/** Platform admin (the same rule as the message handlers): exempt from the chat switches. */
+async function isPlatformAdmin(me) {
+  if (me?.username === "admin") return true;
+  try {
+    const { data } = await require("../../db/supabase").from("users").select("is_admin").eq("id", String(me?.id || "")).maybeSingle();
+    return Boolean(data?.is_admin);
+  } catch {
+    return false;
+  }
+}
+
+function policyError(verdict) {
+  const code = verdict.code === "SLOW_MODE" ? "SLOWMODE" : verdict.code;
+  const status = code === "SLOWMODE" || code === "RATE_LIMITED" ? 429 : 403;
+  const e = err(status, code);
+  if (verdict.retryAfterMs) e.retryAfterSeconds = Math.max(1, Math.ceil(verdict.retryAfterMs / 1000));
+  return e;
+}
+
+/**
+ * A game card is a message: Yönetici Paneli switches (chat frozen / read-only lock, DMs off,
+ * global slow mode, messages per minute) apply as for dm:send, group:message and
+ * server:channel:message. Before, starting a game posted a card while chat was frozen.
+ */
+async function assertCardAllowed(me, scope) {
+  const { checkMessageSend } = require("../platformPolicy");
+  const { systemConfig } = require("../../runtime/sharedState");
+  const verdict = checkMessageSend({ config: systemConfig, userId: String(me?.id || ""), isAdmin: me?.username === "admin", kind: scope });
+  if (verdict.ok || (await isPlatformAdmin(me))) return;
+  throw policyError(verdict);
+}
+
+/** Moves and joins are writes too: none while chat is frozen (same rule as the casino games). */
+async function assertNotFrozen(me) {
+  const { checkChatFrozen } = require("../platformPolicy");
+  const { systemConfig } = require("../../runtime/sharedState");
+  const verdict = checkChatFrozen({ config: systemConfig, isAdmin: me?.username === "admin" });
+  if (verdict.ok || (await isPlatformAdmin(me))) return;
+  throw policyError(verdict);
+}
+
+/**
+ * Server channel slow mode for the card message (socket/serverChannelHandlers assertSlowmode:
+ * same history, same MANAGE_MESSAGES / ADMINISTRATOR bypass). Returns the reservation
+ * ({ commit, undo }) or throws 429 SLOWMODE.
+ */
+async function reserveSlowmode(uid, chat) {
+  const noop = { commit() {}, undo() {} };
+  if (chat.scope !== "server" || !chat.channel) return noop;
+  const { assertSlowmode } = require("../../socket/serverChannelHandlers");
+  let refusal = null;
+  const socket = { emit: (_event, payload) => (refusal = payload) };
+  const r = await assertSlowmode({ userId: uid, channel: chat.channel, channelId: chat.channelId, channelBits: chat.channelBits, socket });
+  if (r.blocked) {
+    const e = err(429, "SLOWMODE");
+    if (refusal?.retryAfterSeconds) e.retryAfterSeconds = refusal.retryAfterSeconds;
+    throw e;
+  }
+  return r;
+}
+
 /** "/oyun xox @ayse": the account named ayse (exact, case-folded), or null. */
 async function idOfUsername(name) {
   const u = String(name || "").replace(/^@/, "").trim().toLowerCase();
@@ -244,6 +305,8 @@ async function start(io, me, input = {}) {
   }
   let lang = String(input.lang || "tr").slice(0, 8);
   if (kind === "words") lang = dictionary.dictLang(lang);
+  await assertCardAllowed(me, chat.scope);
+  const slow = await reserveSlowmode(uid, chat);
   const now = Date.now();
   const state = M.create({ kind, scope: chat.scope, creatorId: uid, peerId: chat.peerId || null, opponentId, lang, now, rematchOf: input.rematchOf || null });
   const id = crypto.randomUUID();
@@ -268,6 +331,7 @@ async function start(io, me, input = {}) {
   try {
     row = await store.insertGame(rowIn);
   } catch (e) {
+    slow.undo();
     if (e.code === "conflict") throw err(409, "GAME_OPEN");
     throw e;
   }
@@ -277,11 +341,13 @@ async function start(io, me, input = {}) {
     await store.setMessageId(id, messageId);
     row = { ...row, message_id: String(messageId) };
   } catch (e) {
+    slow.undo();
     if (messageId) await messages.dropCard(row, messageId);
     await store.deleteGame(id).catch(() => {});
     console.warn("[chatGames] card failed:", e?.message || e);
     throw err(502, "NOT_SENT");
   }
+  slow.commit();
   noteDeadline(state);
   await emitUpdate(io, row);
   const people = await peopleOf([uid]);
@@ -304,8 +370,10 @@ async function act(io, me, gameId, op, payload = {}) {
   if (limited(actHits, uid, ACT_LIMIT)) throw err(429, "RATE_LIMITED");
   let row = await store.getGame(gameId);
   if (!row) throw err(404, "NOT_FOUND");
-  if (PLAY_OPS.has(op)) await access.assertCanPlay(uid, row);
-  else if (!(await access.canSee(uid, row))) throw err(404, "NOT_FOUND");
+  if (PLAY_OPS.has(op)) {
+    await access.assertCanPlay(uid, row);
+    await assertNotFrozen(me);
+  } else if (!(await access.canSee(uid, row))) throw err(404, "NOT_FOUND");
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const r = M.apply(row.state, uid, op, payload, ctxFor());
     if (r.error) {

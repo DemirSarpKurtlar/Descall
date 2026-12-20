@@ -376,6 +376,80 @@ async function run() {
       assert.equal(again.status, 409);
     });
 
+    // ---- Platform switches and channel slow mode: a game card is a message.
+    await check("chat frozen: no new game card, no moves (admins exempt)", async () => {
+      const shared = require("../runtime/sharedState");
+      const g = (await call("alice", "POST", "/api/chat-games/start", { scope: "dm", kind: "xox", peerId: "u-bob" })).body.game;
+      assert.ok(g && g.id, "game before the freeze");
+      await call("bob", "POST", `/api/chat-games/${g.id}/accept`);
+      shared.systemConfig.chatFrozen = true;
+      try {
+        const cards = rows("group_messages").length;
+        const r = await call("alice", "POST", "/api/chat-games/start", { scope: "group", kind: "words", groupId: "g1" });
+        assert.equal(r.status, 403, JSON.stringify(r.body));
+        assert.equal(r.body.code, "CHAT_FROZEN");
+        assert.equal(rows("group_messages").length, cards, "no card posted while chat is frozen");
+        const mv = await call("alice", "POST", `/api/chat-games/${g.id}/move`, { cell: 4 });
+        assert.equal(mv.status, 403, JSON.stringify(mv.body));
+        assert.equal(mv.body.code, "CHAT_FROZEN");
+      } finally {
+        shared.systemConfig.chatFrozen = false;
+      }
+      assert.equal((await call("alice", "POST", `/api/chat-games/${g.id}/move`, { cell: 4 })).status, 200);
+      await call("alice", "POST", `/api/chat-games/${g.id}/forfeit`);
+    });
+    await check("DMs switched off platform-wide: no DM game card", async () => {
+      const shared = require("../runtime/sharedState");
+      shared.systemConfig.dmEnabled = false;
+      try {
+        const r = await call("alice", "POST", "/api/chat-games/start", { scope: "dm", kind: "xox", peerId: "u-bob" });
+        assert.equal(r.status, 403, JSON.stringify(r.body));
+        assert.equal(r.body.code, "DMS_DISABLED");
+      } finally {
+        shared.systemConfig.dmEnabled = true;
+      }
+    });
+    await check("server channel slow mode: a second game card waits like a message", async () => {
+      const ch = rows("server_channels").find((c) => c.id === "cA-text");
+      ch.slowmode_seconds = 300;
+      try {
+        // The open quiz lobby of #general is finished first, so only slow mode can refuse.
+        for (const g of rows("chat_games").filter((x) => x.channel_id === "cA-text" && x.status !== "ended")) {
+          g.status = "ended";
+          g.state = { ...g.state, phase: "ended" };
+        }
+        const first = await call("carol", "POST", "/api/chat-games/start", { scope: "server", kind: "xox", serverId: "srv-A", channelId: "cA-text" });
+        assert.equal(first.status, 201, JSON.stringify(first.body));
+        assert.equal((await call("carol", "POST", `/api/chat-games/${first.body.game.id}/cancel`)).status, 200);
+        const cards = rows("server_messages").filter((m) => m.channel_id === "cA-text").length;
+        const second = await call("carol", "POST", "/api/chat-games/start", { scope: "server", kind: "c4", serverId: "srv-A", channelId: "cA-text" });
+        assert.equal(second.status, 429, JSON.stringify(second.body));
+        assert.equal(second.body.code, "SLOWMODE");
+        assert.ok(second.body.retryAfterSeconds > 0);
+        assert.equal(rows("server_messages").filter((m) => m.channel_id === "cA-text").length, cards, "no card posted");
+        // The owner bypasses slow mode, as for messages.
+        const owner = await call("alice", "POST", "/api/chat-games/start", { scope: "server", kind: "c4", serverId: "srv-A", channelId: "cA-text" });
+        assert.equal(owner.status, 201, JSON.stringify(owner.body));
+        await call("alice", "POST", `/api/chat-games/${owner.body.game.id}/cancel`);
+      } finally {
+        ch.slowmode_seconds = 0;
+      }
+    });
+
+    // ---- Scores: two games of one pair ending at once both count.
+    await check("pair score: concurrent finishes never lose a win", async () => {
+      const kind = "words";
+      const found = rows("chat_game_scores").find((x) => x.kind === kind && x.user_lo === "u-alice" && x.user_hi === "u-bob");
+      const before = found ? { ...found } : null;
+      const base = before ? before.lo_wins + before.hi_wins : 0;
+      const ended = (winner) => ({ ...M.create({ kind, scope: "group", creatorId: "u-alice", now: 0 }), phase: "ended", players: ["u-alice", "u-bob"], result: { outcome: "win", winners: [winner], draw: false, reason: "last", points: { [winner]: 3 } } });
+      await Promise.all([service._recordScoreForTests(ended("u-alice")), service._recordScoreForTests(ended("u-bob")), service._recordScoreForTests(ended("u-alice"))]);
+      const row = rows("chat_game_scores").find((x) => x.kind === kind && x.user_lo === "u-alice" && x.user_hi === "u-bob");
+      assert.equal(row.lo_wins + row.hi_wins, base + 3, `all three wins counted (${JSON.stringify(row)})`);
+      assert.equal(row.lo_points, (before?.lo_points || 0) + 6);
+      assert.equal(row.hi_points, (before?.hi_points || 0) + 3);
+    });
+
     // ---- Not ready
     await check("before the migration: status ready:false, writes 503 not_ready", async () => {
       const missing = createFakeSupabase({}, { missingTables: ["chat_games", "chat_game_scores"] });

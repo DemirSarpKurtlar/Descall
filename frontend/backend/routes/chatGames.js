@@ -17,9 +17,9 @@
  *
  * Errors: { ok: false, error: <code>, code: <code> }: not_ready / db_busy (503), NOT_FOUND (404:
  * a chat or game the caller cannot see, another server's channel), NOT_FRIENDS / BANNED /
- * TIMED_OUT / MISSING_PERMISSION / ANNOUNCEMENT_READ_ONLY / RULES_REQUIRED (403), GAME_OPEN
- * (409, gameId), game rule codes (409: NOT_YOUR_TURN, CELL_TAKEN, GAME_OVER, ...), RATE_LIMITED
- * (429). A refused move also carries the current `game` so the card can resync.
+ * TIMED_OUT / MISSING_PERMISSION / ANNOUNCEMENT_READ_ONLY / RULES_REQUIRED / CHAT_FROZEN /
+ * DMS_DISABLED (403), GAME_OPEN (409, gameId), game rule codes (409: NOT_YOUR_TURN, CELL_TAKEN,
+ * GAME_OVER, ...), RATE_LIMITED / SLOWMODE (429, retryAfterSeconds). A refused move also carries the current `game` so the card can resync.
  * Points only: no credits, DesCoin, stakes or prizes.
  */
 
@@ -42,6 +42,10 @@ function fail(res, e, label) {
   const body = { ok: false, error: code, code };
   if (code === "RULES_REQUIRED" && e?.errorKey) body.errorKey = e.errorKey;
   if (e?.gameId) body.gameId = e.gameId;
+  if (e?.retryAfterSeconds) {
+    body.retryAfterSeconds = e.retryAfterSeconds;
+    res.set("Retry-After", String(e.retryAfterSeconds));
+  }
   if (e?.game) body.game = e.game;
   return res.status(status).json(body);
 }
