@@ -6,6 +6,8 @@
  *   noteReport(userId, q)      their shared summary (socket, decoded wire)
  *   noteLiveKit(userId, lvl)   LiveKit's level for a remote participant
  *   setReconnecting(userId, b) ICE restart / LiveKit reconnect in progress
+ *   setScreenStats(userId, s)  DM call: the screen share stream info (codec, size, fps) this
+ *                              device sends / receives, shown in that person's detail card
  * Components read through view(userId) / selfView() and subscribe(). Nothing here
  * polls: values change only when a hook reports one, and end() drops everything.
  */
@@ -29,6 +31,7 @@ export function createConnectionBarStore({ now = () => Date.now() } = {}) {
   let socketRtt = null;
   let refresher = null;
   let card = null;
+  let screen = null; // { userId, out, in } (DM screen share, already formatted strings)
   let version = 0;
   const listeners = new Set();
   let lastShared = null;
@@ -104,9 +107,28 @@ export function createConnectionBarStore({ now = () => Date.now() } = {}) {
       lastShared = null;
       refresher = null;
       card = null;
+      screen = null;
       bump();
     },
     session: () => session,
+    /**
+     * DM screen share stream info for the detail card (the old CallQualityHud popup):
+     * `stats` = { out, in } strings (lib/screenShareCodec formatScreenStats). Bumps only
+     * when the text changes, so the per-second stats loop does not re-render every tag.
+     */
+    setScreenStats(userId, stats) {
+      const out = stats?.out ? String(stats.out) : "";
+      const inn = stats?.in ? String(stats.in) : "";
+      const next = userId != null && (out || inn) ? { userId: String(userId), out, in: inn } : null;
+      if (!next && !screen) return;
+      if (next && screen && next.userId === screen.userId && next.out === screen.out && next.in === screen.in) return;
+      screen = next;
+      bump();
+    },
+    screenStats(userId) {
+      if (!screen || userId == null || String(userId) !== screen.userId) return null;
+      return { out: screen.out, in: screen.in };
+    },
     noteLink(userId, sample) {
       if (!session || userId == null || !sample) return;
       const k = String(userId);

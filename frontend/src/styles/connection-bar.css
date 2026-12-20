@@ -292,6 +292,25 @@ html.reduce-motion .cbar-pop, html.reduce-motion .cbar-sheet { animation: cbar-f
   color: rgba(210, 255, 225, 0.9);
 }
 
+/* DM screen share stream info (codec · size · fps), the old call quality popup rows. */
+.cbar-screen {
+  margin-top: 10px;
+  display: grid;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.cbar-screen > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.cbar-screen small { color: var(--cbar-ink2); font-size: 12px; }
+.cbar-screen b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
 .cbar-spark { margin-top: 12px; }
 .cbar-spark small {
   display: flex;

@@ -23,6 +23,8 @@ import { useDmRemoteParticipant } from "../hooks/useDmRemoteParticipant";
 import { resolveAvatarUrl } from "../lib/avatar";
 import { resolveDisplayName } from "../lib/userProfile";
 import { NetChip, NetTileExtras } from "./connectionBar/ConnectionBar.jsx";
+import { connectionBarStore } from "../hooks/useConnectionBar.js";
+import { formatScreenStats } from "../lib/screenShareCodec";
 import ScreenShareQualityPanel from "./voice/ScreenShareQualityPanel";
 import { screenShareUnavailableOnIos } from "../lib/webrtcScreenShare";
 import { setPhoneLandscapeAllowed } from "../lib/glassDisplay.js";
@@ -262,6 +264,16 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
   useEffect(() => {
     if (ringCard) hapticImpactMedium();
   }, [ringCard]);
+
+  // DM screen share stream info (codec · size · fps, what this device sends / receives): the
+  // old CallQualityHud popup rows, now inside the connection bar detail card of the peer.
+  const dmScreenPeerId = isDm && call?.mode === "active" ? call?.peer?.id ?? null : null;
+  const dmScreenOut = dmScreenPeerId != null ? formatScreenStats(call?.screenStats?.out) : "";
+  const dmScreenIn = dmScreenPeerId != null ? formatScreenStats(call?.screenStats?.in) : "";
+  useEffect(() => {
+    connectionBarStore.setScreenStats(dmScreenPeerId, { out: dmScreenOut, in: dmScreenIn });
+  }, [dmScreenPeerId, dmScreenOut, dmScreenIn]);
+  useEffect(() => () => connectionBarStore.setScreenStats(null, null), []);
 
   if (!active) {
     const shot = glass && typeof window !== "undefined" ? window.__DESCALL_SHOT_CALL : null;

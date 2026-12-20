@@ -100,6 +100,9 @@ function CardBody({ card, view, phone, onClose }) {
     if (ok !== false) toast(t("cbar.copied"), "success");
   };
   const title = card.self ? t("cbar.cardTitleSelf") : t("cbar.cardTitle", { name });
+  // DM call with a screen share: codec, size and frame rate of the stream this device sends /
+  // receives (what the old CallQualityHud popup showed).
+  const screen = card.self ? null : connectionBarStore.screenStats(card.userId);
   const avatar = phone ? 40 : 34;
   return (
     <>
@@ -125,6 +128,22 @@ function CardBody({ card, view, phone, onClose }) {
             <br />
             {t(view.relay ? "cbar.relayBody" : "cbar.directBody")}
           </div>
+        </div>
+      ) : null}
+      {screen ? (
+        <div className="cbar-screen" data-testid="cbar-screen">
+          {screen.out ? (
+            <div>
+              <small>{t("Your screen")}</small>
+              <b>{screen.out}</b>
+            </div>
+          ) : null}
+          {screen.in ? (
+            <div>
+              <small>{t("Screen share")}</small>
+              <b>{screen.in}</b>
+            </div>
+          ) : null}
         </div>
       ) : null}
       <div className="cbar-spark">

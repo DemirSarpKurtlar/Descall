@@ -119,6 +119,18 @@ off();
 assert.equal(s.canRefresh(), false);
 s.openCard({ userId: "u3", name: "Mert" });
 assert.equal(s.card().name, "Mert");
+// DM screen share stream info (the old CallQualityHud popup rows) rides on the detail card.
+const v0 = s.version();
+s.setScreenStats("u3", { out: "VP9 · 1920×1080 · 30 fps", in: "" });
+assert.deepEqual(s.screenStats("u3"), { out: "VP9 · 1920×1080 · 30 fps", in: "" });
+assert.equal(s.screenStats("u4"), null, "only the person of that DM call");
+const v1 = s.version();
+assert.ok(v1 > v0);
+s.setScreenStats("u3", { out: "VP9 · 1920×1080 · 30 fps", in: "" });
+assert.equal(s.version(), v1, "same text = no re-render");
+s.setScreenStats("u3", null);
+assert.equal(s.screenStats("u3"), null);
+s.setScreenStats("u3", { in: "H264 · 1280×720 · 24 fps" });
 const before = calls;
 s.end("group", "x");
 assert.ok(s.session(), "end of another session is ignored");
@@ -126,5 +138,17 @@ s.end("server", "ch-1");
 assert.equal(s.session(), null);
 assert.equal(s.card(), null);
 assert.equal(s.view("u3"), null);
+assert.equal(s.screenStats("u3"), null, "end() drops the screen share info");
 assert.ok(calls > before);
+// CallOverlay feeds the DM screen share stats; the card shows them.
+{
+  const { readFileSync } = await import("node:fs");
+  const here = new URL(".", import.meta.url);
+  const overlay = readFileSync(new URL("../../components/CallOverlay.jsx", here), "utf8");
+  assert.match(overlay, /connectionBarStore\.setScreenStats\(/, "CallOverlay feeds the DM screen share stats");
+  assert.match(overlay, /formatScreenStats\(call\?\.screenStats\?\.out\)/);
+  const host = readFileSync(new URL("../../components/connectionBar/ConnectionCardHost.jsx", here), "utf8");
+  assert.match(host, /t\("Your screen"\)/);
+  assert.match(host, /t\("Screen share"\)/);
+}
 console.log("connectionBar selftest: ok");
