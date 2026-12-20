@@ -13,7 +13,7 @@
  * is disabled when a neural/Speex stage is active to avoid muddy double-NS.
  */
 
-import { registerVoiceCapture } from "./voiceCaptureRegistry.js";
+import { registerVoiceCapture, replaceVoiceCapture } from "./voiceCaptureRegistry.js";
 import {
   GtcrnWorkletNode,
   RnnoiseWorkletNode,
@@ -134,6 +134,8 @@ let sharedCtx = null;
 let wrapsInFlight = 0;
 /** @type {null | { rawStream: MediaStream, processedStream: MediaStream, processedTrack: MediaStreamTrack | null, nodes: any[], engine: string, watchdog?: any, onState?: any, ctx?: AudioContext, readRaw?: () => number, readOut?: () => number, fallback?: string | null }} */
 let activeSession = null;
+/** Each session gets its own id, so a caller can release only the session it opened. */
+let sessionSeq = 0;
 /** Why the last session sends the raw mic ("context-suspended", "processed-silent", …), for diagnostics. */
 let lastFallbackReason = null;
 export const MIC_FALLBACK_EVENT = "descall:mic-fallback";
@@ -427,6 +429,7 @@ async function wrapInto(rawStream) {
   ]);
 
   activeSession = {
+    id: ++sessionSeq,
     rawStream,
     processedStream: out,
     processedTrack: outTrack || null,
@@ -702,6 +705,8 @@ export async function fallbackToRawMic(reason = "manual") {
   if (rawTrack !== oldRaw) {
     switched = Math.max(switched, await swapToRawTrack({ stream: session.processedStream, processedTrack: oldRaw, rawTrack, peers: getLivePeerConnections() }));
     session.rawStream = new MediaStream([rawTrack, ...(session.rawStream?.getVideoTracks?.() || [])]);
+    // The re-capture is the call's capture now (Settings reads the registry).
+    replaceVoiceCapture(oldRaw, rawTrack);
     try { oldRaw.stop(); } catch { /* ignore */ }
   }
   console.warn(`[NoiseSuppression] ${reason}: switched ${switched} sender(s) to the raw mic`);
@@ -921,6 +926,11 @@ export async function acquireVoiceMicStream(extraConstraints = {}) {
 /** The audio track the session currently sends (raw after a fallback). */
 export function getNoiseSuppressionOutputTrack() {
   return activeSession?.processedStream?.getAudioTracks?.()?.[0] || null;
+}
+
+/** Id of the live session (null without one): who opened it can tell whether it is still theirs. */
+export function getNoiseSuppressionSessionId() {
+  return activeSession?.id ?? null;
 }
 
 /** Raw capture track behind the processed (noise-suppressed) one, if any. */
