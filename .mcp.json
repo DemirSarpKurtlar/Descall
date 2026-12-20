@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "descall": {
+      "type": "http",
+      "url": "https://des-call.onrender.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${DESCALL_ADMIN_TOKEN:-dsk_admin_placeholder}"
+      }
+    }
+  }
+}
