@@ -25,10 +25,11 @@ const BLOCKLIST = new Set([
 ]);
 
 /**
- * Returns a deduplicated list of running process names (lowercase .exe),
- * filtered against the system blocklist.
+ * Running process names, deduplicated case-insensitively, filtered against the system
+ * blocklist, in tasklist order (roughly oldest first). `keepCase` keeps each process's own
+ * casing ("MyGame-Win64-Shipping.exe"); otherwise lowercase.
  */
-function getRawProcessList() {
+function getRawProcessList({ keepCase = false } = {}) {
   if (process.platform !== 'win32') return Promise.resolve([]);
   return new Promise((resolve) => {
     // execFile, not exec: no cmd.exe shell and no pipe to find.exe.
@@ -38,34 +39,48 @@ function getRawProcessList() {
       'tasklist.exe',
       ['/FO', 'CSV', '/NH'],
       { timeout: 8000, windowsHide: true },
-      (err, stdout) => {
-        if (err || !stdout) return resolve([]);
-        const names = new Set();
-        for (const line of String(stdout).split('\n')) {
-          const trimmed = line.trim();
-          if (!trimmed) continue;
-          // CSV format: "process.exe","pid","session","num","mem"
-          const match = trimmed.match(/^"([^"]+)"/);
-          if (!match) continue;
-          const name = match[1].toLowerCase();
-          if (!BLOCKLIST.has(name)) names.add(name);
-        }
-        resolve([...names]);
-      },
+      (err, stdout) => resolve(err || !stdout ? [] : parseTasklist(stdout, { keepCase })),
     );
   });
 }
 
+/** tasklist /FO CSV /NH output -> names (see getRawProcessList). */
+function parseTasklist(stdout, { keepCase = false } = {}) {
+  const names = new Map();
+  for (const line of String(stdout).split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    // CSV format: "process.exe","pid","session","num","mem"
+    const match = trimmed.match(/^"([^"]+)"/);
+    if (!match) continue;
+    const name = match[1].toLowerCase();
+    if (BLOCKLIST.has(name) || names.has(name)) continue;
+    names.set(name, keepCase ? match[1] : name);
+  }
+  return [...names.values()];
+}
+
+/**
+ * scanProcessDetails: `{ names, foreground }` with the names newest first. tasklist lists
+ * processes roughly in start order, so the reverse puts the most recently started game first
+ * (src/lib/activityPick.js). Main has no cheap foreground-window read, so `foreground` is null.
+ */
+function detailsFromList(list) {
+  return { names: [...list].reverse(), foreground: null };
+}
+
 /** assertSender(event, channel) throws for an untrusted sender (main.cjs passes assertTrustedSender). */
 function registerProcessScannerIPC({ assertSender } = {}) {
-  ipcMain.handle('scan-processes', async (event) => {
+  ipcMain.handle('scan-processes', async (event, opts) => {
     if (typeof assertSender === 'function') assertSender(event, 'scan-processes');
+    const detail = Boolean(opts && opts.detail);
     try {
-      return await getRawProcessList();
+      const list = await getRawProcessList({ keepCase: detail });
+      return detail ? detailsFromList(list) : list;
     } catch {
-      return [];
+      return detail ? { names: [], foreground: null } : [];
     }
   });
 }
 
-module.exports = { registerProcessScannerIPC };
+module.exports = { registerProcessScannerIPC, getRawProcessList, parseTasklist, detailsFromList };

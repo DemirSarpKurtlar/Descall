@@ -4,13 +4,19 @@ const { pathToFileURL } = require('url');
 const { measureWindowOcclusion, fitBoundsToWorkArea, minimumSizeForWorkArea, overflowBy, moveFitPlan } = require('./windowOcclusion.cjs');
 const { showNotificationWindow, closeShownNotification, updateShownNotification } = require('./notificationWindow.cjs');
 const { describeNotification } = require('./notificationCard.cjs');
-const { registerProcessScannerIPC } = require('./processScanner.cjs');
+const { registerProcessScannerIPC, getRawProcessList } = require('./processScanner.cjs');
+const gameRules = require('./gameProcessRules.cjs');
 const { registerOverlayIPC, destroyOverlayWindow, hideOverlayWindow, isOverlayWindowVisible, refreshOverlayLanguage } = require('./overlayWindow.cjs');
-const { autoUpdater } = require('electron-updater');
+const { autoUpdater, CancellationToken } = require('electron-updater');
 const {
   decideUpdateInstall,
+  decideUpdateDownload,
+  decidePrelaunchGate,
+  isUserCheck,
   applyDeferralEvent,
   createDeferralState,
+  GAMING_RECHECK_MS,
+  DOWNLOAD_GAME_WATCH_MS,
 } = require('./updateDeferral.cjs');
 const { createFullscreenProbe } = require('./fullscreenProbe.cjs');
 const log = require('electron-log');
@@ -547,7 +553,11 @@ try {
 // Render/desktop clients are not blocked by API rate limits.
 autoUpdater.logger = log;
 autoUpdater.logger.transports.file.level = 'info';
-autoUpdater.autoDownload = true;
+// Downloads go through beginUpdateDownload (updateDeferral decideUpdateDownload): never
+// during a game or right after one (Dec 2026, owner report: ping rose in matches because the
+// release downloaded under the player). With autoDownload the 5-minute check, the blur check
+// and the splash gate all pulled the full installer whatever was running.
+autoUpdater.autoDownload = false;
 // Do not let electron-updater spawn NSIS from inside this process. The
 // recovery launcher starts the installer only after Descall.exe has exited,
 // so ffmpeg.dll is not replaced while it is still mapped (0xc000007b).
@@ -656,6 +666,28 @@ const fullscreenProbe = createFullscreenProbe({
 });
 /** Automatic installs a full-screen game must be able to hold (updateDeferral.cjs). */
 const GAME_HOLDABLE_REASONS = new Set(['call-grace-elapsed', 'system-idle', 'background-quiet']);
+/**
+ * Main's own process scan (gameProcessRules.cjs): at the splash gate (no renderer yet) and
+ * before / during an automatic download. Counts for MAIN_GAME_SCAN_TTL_MS only.
+ */
+let mainGameScan = { at: 0, found: false };
+const MAIN_GAME_SCAN_TTL_MS = 60 * 1000;
+/** Game exes the renderer reported before (userData/known-games.json). */
+let knownGames = null;
+let knownGamesSaveTimer = null;
+/** Last moment a game / full-screen app was seen (decideUpdateDownload settle window). */
+let lastGamingAt = null;
+/** The automatic download running now (cancelled when a game starts). */
+let downloadToken = null;
+let downloadWatchTimer = null;
+let heldDownloadTimer = null;
+let lastDownloadHold = null;
+/** The check in flight is the user's own (Settings > Desktop app "Check"). */
+let checkUserAsked = false;
+/** The splash gate let a game hold its download: open the app instead of waiting. */
+let prelaunchDownloadHeld = null;
+/** Started with the splash gate: is a game already open (scan + full-screen state)? */
+let startupGameCheck = null;
 let deferral = createDeferralState();
 let lastHoldReason = null;
 let installStarted = false;
@@ -773,7 +805,7 @@ function syncDeferralSignals(now = Date.now()) {
   if (userBusyFromRenderer !== deferral.userBusy) {
     deferral = applyDeferralEvent(deferral, { type: 'user-busy', busy: userBusyFromRenderer, now });
   }
-  const gaming = gameFromRenderer || fullscreenProbe.peek(now).busy;
+  const gaming = gamingNow(now);
   if (gaming !== deferral.gaming) {
     deferral = applyDeferralEvent(deferral, { type: 'gaming', busy: gaming, now });
   }
@@ -785,6 +817,180 @@ function syncDeferralSignals(now = Date.now()) {
     sessionLocked,
     prelaunch: prelaunchActive,
   });
+}
+
+function knownGameList() {
+  if (knownGames) return knownGames;
+  try {
+    knownGames = gameRules.parseKnownGames(fs.readFileSync(path.join(app.getPath('userData'), gameRules.KNOWN_GAMES_FILE), 'utf8'));
+  } catch (_) {
+    knownGames = [];
+  }
+  return knownGames;
+}
+
+/** The renderer saw these games running: remember them for the next cold start. */
+function learnKnownGames(exes) {
+  const before = knownGameList();
+  const next = gameRules.mergeKnownGames(before, exes);
+  if (next.length === before.length && next.every((g, i) => g === before[i])) return;
+  // Same set, only reordered: not worth a write.
+  const sameSet = next.length === before.length && next.every((g) => before.includes(g));
+  knownGames = next;
+  if (sameSet || knownGamesSaveTimer) return;
+  knownGamesSaveTimer = setTimeout(() => {
+    knownGamesSaveTimer = null;
+    try {
+      fs.writeFileSync(path.join(app.getPath('userData'), gameRules.KNOWN_GAMES_FILE), gameRules.serializeKnownGames(knownGames), 'utf8');
+    } catch (err) {
+      log.warn('[updater] known games not saved:', err?.message || err);
+    }
+  }, 5000);
+}
+
+/**
+ * A game or full-screen app runs: the renderer's activity scan, Windows' full-screen state
+ * (fullscreenProbe, last answer), or, before the renderer reported, main's own scan.
+ */
+function gamingNow(now = Date.now()) {
+  const scanned = mainGameScan.found && now - mainGameScan.at < MAIN_GAME_SCAN_TTL_MS;
+  const gaming = gameFromRenderer || fullscreenProbe.peek(now).busy || scanned;
+  if (gaming) lastGamingAt = now;
+  return gaming;
+}
+
+/** Main's own process scan (tasklist, once): a known / Unreal / anti-cheat game exe. */
+async function scanForGameInMain() {
+  mainGameScan = { ...mainGameScan, at: Date.now() };
+  let found = null;
+  try {
+    found = gameRules.findRunningGame(await getRawProcessList(), knownGameList());
+  } catch (_) {
+    found = null;
+  }
+  if (found && !mainGameScan.found) log.info(`[updater] game running (main scan): ${found}`);
+  mainGameScan = { at: Date.now(), found: Boolean(found) };
+  return mainGameScan.found;
+}
+
+/** A main scan older than half its life (and no game from the renderer): scan again. */
+function mainGameScanDue(now = Date.now()) {
+  return !gameFromRenderer && now - mainGameScan.at >= MAIN_GAME_SCAN_TTL_MS / 2;
+}
+
+/** Cold start: a game already open? Process scan and the full-screen state, at most ~5 s. */
+function checkGamingAtStart() {
+  // Whatever finished within the time counts (a slow PowerShell does not hold the splash).
+  return raceWithTimeout(Promise.all([scanForGameInMain(), fullscreenProbe.refresh()]), 5000).then(() => gamingNow());
+}
+
+function stopDownloadGameWatch() {
+  if (downloadWatchTimer) clearInterval(downloadWatchTimer);
+  downloadWatchTimer = null;
+}
+
+/**
+ * While an automatic download runs: a game that starts cancels it (electron-updater drops the
+ * partial file); the held retry downloads again after the game. Cheap signals every 2 s, a
+ * fresh full-screen answer at most once a minute, and main's own scan every 30 s while there
+ * is no renderer (splash gate).
+ */
+function startDownloadGameWatch() {
+  stopDownloadGameWatch();
+  downloadWatchTimer = setInterval(() => {
+    if (!downloadToken) { stopDownloadGameWatch(); return; }
+    if (fullscreenProbe.due()) fullscreenProbe.refresh();
+    if (mainGameScanDue()) scanForGameInMain();
+    if (!gamingNow()) return;
+    log.info('[updater] download stopped: a game started');
+    try { downloadToken.cancel(); } catch (_) { /* already done */ }
+  }, DOWNLOAD_GAME_WATCH_MS);
+}
+
+function scheduleHeldDownloadRetry() {
+  if (heldDownloadTimer) return;
+  heldDownloadTimer = setTimeout(() => {
+    heldDownloadTimer = null;
+    beginUpdateDownload('game-recheck', { userAsked: false });
+  }, GAMING_RECHECK_MS);
+}
+
+/** The splash gate stops waiting for a download a game holds: the app opens now. */
+function releasePrelaunchForGame(reason) {
+  if (!prelaunchActive) return;
+  prelaunchDownloadHeld = reason;
+  resolvePrelaunch({ type: 'held', reason });
+}
+
+/**
+ * A release was found (update-available): download it now, or wait for the game to end
+ * (decideUpdateDownload). The user's own Check downloads whatever runs.
+ */
+let downloadDeciding = false;
+async function beginUpdateDownload(why, { userAsked = false } = {}) {
+  if (updateReady || downloadToken || downloadDeciding || !app.isPackaged) return;
+  downloadDeciding = true;
+  try {
+    await decideAndDownload(why, userAsked);
+  } finally {
+    downloadDeciding = false;
+  }
+}
+
+async function decideAndDownload(why, userAsked) {
+  if (prelaunchActive && startupGameCheck) await startupGameCheck;
+  // Fresh readings before an automatic download: the full-screen state (one hidden read, at
+  // most once a minute) and main's own scan (a game the renderer does not report, e.g. with
+  // every activity display switched off, when the renderer does not scan at all).
+  if (!userAsked) {
+    await Promise.all([
+      fullscreenProbe.due() ? fullscreenProbe.refresh() : null,
+      mainGameScanDue() ? scanForGameInMain() : null,
+    ]);
+  }
+  if (updateReady || downloadToken) return;
+  const now = Date.now();
+  const gaming = gamingNow(now);
+  const decision = decideUpdateDownload({ userAsked, gaming, lastGamingAt, now });
+  if (prelaunchActive && decidePrelaunchGate({ gaming }).action === 'skip') {
+    log.info('[updater] splash gate skipped: a game is running');
+    releasePrelaunchForGame('gaming');
+  }
+  if (decision.action !== 'download') {
+    if (lastDownloadHold !== decision.reason) {
+      log.info(`[updater] v${updateVersion || '?'} download waits (${why}): ${decision.reason}`);
+      lastDownloadHold = decision.reason;
+    }
+    releasePrelaunchForGame(decision.reason);
+    scheduleHeldDownloadRetry();
+    return;
+  }
+  lastDownloadHold = null;
+  if (heldDownloadTimer) { clearTimeout(heldDownloadTimer); heldDownloadTimer = null; }
+  const token = new CancellationToken();
+  downloadToken = token;
+  if (!prelaunchActive) {
+    updateDownloadActive = true;
+    mainWindow?.webContents?.send('update:downloading', { version: updateVersion });
+  }
+  if (!userAsked) startDownloadGameWatch();
+  log.info(`[updater] downloading v${updateVersion || '?'} (${why}${userAsked ? ', user asked' : ''})`);
+  try {
+    await autoUpdater.downloadUpdate(token);
+  } catch (err) {
+    if (token.cancelled) {
+      // 'held': the renderer drops its download card quietly (desktopUpdateState.js).
+      updateDownloadActive = false;
+      mainWindow?.webContents?.send('update:error', { message: '', phase: 'held' });
+      releasePrelaunchForGame('gaming');
+      scheduleHeldDownloadRetry();
+    } else {
+      log.warn('[updater] download failed:', err?.message || err);
+    }
+  } finally {
+    if (downloadToken === token) downloadToken = null;
+    stopDownloadGameWatch();
+  }
 }
 
 function noteUpdateReady() {
@@ -869,8 +1075,9 @@ function evaluatePendingUpdate(reason) {
     }
     return { action: 'wait', reason: 'no-update' };
   }
-  // Splash: no window and no call yet. Do not wait out a grace period.
-  if (prelaunchActive) {
+  // Splash: no window and no call yet. Do not wait out a grace period, but never restart
+  // under a game that started during the download.
+  if (prelaunchActive && !gamingNow()) {
     applyDownloadedUpdate('prelaunch', { allowDuringCall: true });
     return { action: 'install', reason: 'prelaunch' };
   }
@@ -932,8 +1139,9 @@ function scheduleSilentInstall() {
     installTimer = null;
   }
   if (!updateReady) return;
-  // Splash/prelaunch: install before the main window exists (no focus steal).
-  if (prelaunchActive) {
+  // Splash/prelaunch: install before the main window exists (no focus steal), unless a game
+  // started meanwhile (then it waits like any staged update).
+  if (prelaunchActive && !gamingNow()) {
     applyDownloadedUpdate('prelaunch', { allowDuringCall: true });
     return;
   }
@@ -986,7 +1194,12 @@ function checkForAppUpdates(reason = 'manual') {
     log.info(`[updater] skip check (${reason}) — already in flight`);
     return Promise.resolve(null);
   }
+  if (downloadToken) {
+    // A Check while the release downloads: say it is coming, not "up to date".
+    return Promise.resolve({ updateInfo: updateVersion ? { version: updateVersion } : null, isUpdateAvailable: true });
+  }
   updateCheckInFlight = true;
+  checkUserAsked = isUserCheck(reason);
   log.info(`[updater] checking for updates (${reason})… current=${app.getVersion()} feed=${UPDATE_FEED_URL}`);
   return autoUpdater.checkForUpdates()
     .then((result) => {
@@ -997,8 +1210,8 @@ function checkForAppUpdates(reason = 'manual') {
       }
       const next = result?.updateInfo?.version;
       if (next) log.info(`[updater] check result: latest=${next}`);
-      // autoDownload starts the download inside the check; electron-updater reports its
-      // failure through 'error' (handled below), the promise itself must not go unhandled.
+      // autoDownload is off (beginUpdateDownload starts it); a downloadPromise from an older
+      // updater still gets a catch (electron-updater reports the failure through 'error').
       guardDownloadPromise(result, (err) => log.warn('[updater] auto-download failed:', err?.message || err));
       return result;
     })
@@ -1434,6 +1647,10 @@ async function runPrelaunchUpdateGate() {
   }
 
   prelaunchActive = true;
+  prelaunchDownloadHeld = null;
+  // A game already open: the check may run (a few KB), but nothing downloads or installs
+  // under the player and the app opens at once (beginUpdateDownload, decidePrelaunchGate).
+  startupGameCheck = checkGamingAtStart();
   updateSplash({
     status: SPLASH_TEXT.checking,
     detail: '',
@@ -1479,11 +1696,11 @@ async function runPrelaunchUpdateGate() {
       showProgress: true,
       percent: 100,
     });
-    const installed = applyDownloadedUpdate('prelaunch-downloaded', { allowDuringCall: true });
+    const installed = !gamingNow() && applyDownloadedUpdate('prelaunch-downloaded', { allowDuringCall: true });
     if (installed) return;
   }
 
-  if (outcome?.type === 'update-available' || outcome?.type === 'downloading') {
+  if ((outcome?.type === 'update-available' || outcome?.type === 'downloading') && !prelaunchDownloadHeld) {
     // Stay on splash until download finishes — never open main mid-update.
     let downloadTimer = null;
     // A long download must not hold the screen: the splash leaves always-on-top at once and
@@ -1496,7 +1713,7 @@ async function runPrelaunchUpdateGate() {
         ).catch(() => {});
       } catch (_) { /* splash gone */ }
     }, PRELAUNCH_OPEN_NOW_AFTER_MS);
-    const downloadOutcome = await new Promise((resolve) => {
+    const downloadOutcome = prelaunchDownloadHeld ? { type: 'held' } : await new Promise((resolve) => {
       prelaunchResolvers = { resolve };
       downloadTimer = setTimeout(() => {
         log.warn('[updater] prelaunch download timed out — opening app');
@@ -1515,7 +1732,7 @@ async function runPrelaunchUpdateGate() {
         showProgress: true,
         percent: 100,
       });
-      const installed = applyDownloadedUpdate('prelaunch-downloaded', { allowDuringCall: true });
+      const installed = !gamingNow() && applyDownloadedUpdate('prelaunch-downloaded', { allowDuringCall: true });
       if (installed) return; // process relaunches after install
     }
   }
@@ -2532,9 +2749,21 @@ function startMigrationBridge() {
       // Re-read idle / background / lock first: the updater refreshes them only while an
       // Electron update is staged, so without this the bridge saw a stale "user at the
       // keyboard" forever and never got past "offered" (14 Dec 2026: 4 offered, 0 downloaded).
-      isQuietMoment: () => {
+      // A fresh full-screen answer first (at most once a minute): never move the install
+      // (two downloads, then a restart) while a game is in front.
+      isQuietMoment: async () => {
+        if (fullscreenProbe.due()) await fullscreenProbe.refresh();
         syncDeferralSignals();
         return decideUpdateInstall({ ...deferral, updateReady: true, explicitConfirm: false, prelaunch: false, now: Date.now() }).action === 'install';
+      },
+      // The migrator / setup downloads stop when a game starts (the bridge tries again later).
+      watchGaming: (onGame) => {
+        const timer = setInterval(() => {
+          if (fullscreenProbe.due()) fullscreenProbe.refresh();
+          if (mainGameScanDue()) scanForGameInMain();
+          if (gamingNow()) onGame();
+        }, DOWNLOAD_GAME_WATCH_MS);
+        return () => clearInterval(timer);
       },
       quitForMigration: () => {
         isQuitting = true;
@@ -2655,8 +2884,12 @@ autoUpdater.on('checking-for-update', () => {
 });
 
 autoUpdater.on('update-available', (info) => {
-  log.info('[updater] Update available, downloading:', info.version);
+  log.info('[updater] Update available:', info.version);
   updateVersion = info.version || updateVersion;
+  const userAsked = checkUserAsked;
+  // The download starts here (or waits for a game); the renderer hears update:downloading
+  // only once it really starts.
+  setImmediate(() => beginUpdateDownload(prelaunchActive ? 'prelaunch' : 'check', { userAsked }));
   if (prelaunchActive) {
     updateSplash({
       status: SPLASH_TEXT.downloading,
@@ -2666,9 +2899,6 @@ autoUpdater.on('update-available', (info) => {
       percent: 0,
     });
     resolvePrelaunch({ type: 'update-available', version: info.version });
-  } else {
-    updateDownloadActive = true;
-    mainWindow?.webContents?.send('update:downloading', { version: info.version });
   }
 });
 
@@ -2976,12 +3206,19 @@ ipcMain.on('voice:set-busy', (event, busy) => {
   if (updateReady) evaluatePendingUpdate('voice-busy');
 });
 
-ipcMain.on('game:set-busy', (event, busy) => {
+ipcMain.on('game:set-busy', (event, busy, exes) => {
   if (!mainWindow || mainWindow.isDestroyed?.() || event.sender !== mainWindow.webContents) return;
   const next = Boolean(busy);
+  if (next && Array.isArray(exes) && exes.length) learnKnownGames(exes.slice(0, 16));
   if (next === gameFromRenderer) return;
   gameFromRenderer = next;
+  if (next) lastGamingAt = Date.now();
   log.info(`[updater] game running=${next}`);
+  // A game that starts during an automatic download stops it now, not at the next 2 s tick.
+  if (next && downloadToken && downloadWatchTimer) {
+    log.info('[updater] download stopped: a game started');
+    try { downloadToken.cancel(); } catch (_) { /* already done */ }
+  }
   if (updateReady) evaluatePendingUpdate('game-busy');
 });
 

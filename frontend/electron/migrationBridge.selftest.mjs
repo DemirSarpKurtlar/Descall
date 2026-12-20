@@ -252,6 +252,36 @@ test("a full attempt pipes the secrets over stdin, then starts the migrator and 
   assert.ok(w.calls.reports.every((r) => !JSON.stringify(r).includes(TOKEN)), "reports carry no secrets");
 });
 
+test("a game that starts during the downloads stops them; no move, tried again later", async () => {
+  const w = world();
+  let stopped = 0;
+  let fire = null;
+  w.deps.watchGaming = (onGame) => { fire = onGame; return () => { stopped += 1; }; };
+  const base = w.deps.fetch;
+  w.deps.fetch = async (url, opts = {}) => {
+    if (!url.endsWith(".exe")) return base(url, opts);
+    w.calls.fetched.push(url);
+    // The game starts while the first file streams in: fetch rejects on abort like net.fetch.
+    return new Promise((_, reject) => {
+      opts.signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })));
+      setImmediate(() => fire?.());
+    });
+  };
+  assert.equal(await bridge.tryMigrate(w.deps), "wait");
+  assert.equal(stopped, 1, "the game watch ends with the attempt");
+  assert.equal(w.calls.quit, 0);
+  assert.ok(!w.calls.reports.some((r) => r.event === "downloaded"));
+  // An async quiet-moment answer (main refreshes the full-screen state first) is awaited.
+  const g = world();
+  g.deps.isQuietMoment = async () => false;
+  assert.equal(await bridge.tryMigrate(g.deps), "wait");
+  assert.equal(g.calls.fetched.filter((u) => u.endsWith(".exe")).length, 0, "nothing downloaded while a game is in front");
+  // main.cjs hands the bridge a game watch.
+  const main = fs.readFileSync(path.join(dir, "main.cjs"), "utf8");
+  const fn = main.slice(main.indexOf("function startMigrationBridge()"));
+  assert.match(fn.slice(0, fn.indexOf("quitForMigration:")), /watchGaming: \(onGame\) =>/);
+});
+
 test("no quiet moment, no move; a failed handoff keeps Electron running", async () => {
   const w = world();
   w.setQuiet(false);

@@ -10,6 +10,12 @@ const {
   CALL_GRACE_MS,
   SYSTEM_IDLE_THRESHOLD_MS,
   BACKGROUND_SETTLE_MS,
+  GAME_END_SETTLE_MS,
+  GAMING_RECHECK_MS,
+  DOWNLOAD_GAME_WATCH_MS,
+  isUserCheck,
+  decideUpdateDownload,
+  decidePrelaunchGate,
   createDeferralState,
   applyDeferralEvent,
   decideUpdateInstall,
@@ -270,7 +276,8 @@ console.log("updateDeferral.selftest.mjs: ok");
 }
 
 // Dec 2026 (owner: "otomatik güncelleme oyunda da yapıyo"): a game or a full-screen
-// app in front holds every automatic install except the locked session and the splash.
+// app in front holds every automatic install except the locked session (the splash gate
+// waits too since the owner's "never update while a game runs").
 {
   let g = createDeferralState();
   g = applyDeferralEvent(g, { type: "update-ready", now: 0 });
@@ -285,9 +292,10 @@ console.log("updateDeferral.selftest.mjs: ok");
   c = applyDeferralEvent(c, { type: "voice-busy", busy: false, now: 1_000 });
   c = applyDeferralEvent(c, { type: "gaming", busy: true, now: 1_000 });
   assert.deepEqual(decideUpdateInstall({ ...c, now: 1_000 + CALL_GRACE_MS + 1 }), { action: "wait", reason: "gaming" });
-  // Locked session (nobody at the screen) and the splash still install.
+  // Locked session (nobody at the screen) still installs; the splash gate waits for the game.
   assert.equal(decideUpdateInstall({ ...g, now: 1, sessionLocked: true }).reason, "session-locked");
-  assert.equal(decideUpdateInstall({ ...g, now: 1, prelaunch: true }).reason, "prelaunch");
+  assert.equal(decideUpdateInstall({ ...g, now: 1, prelaunch: true }).reason, "gaming");
+  assert.equal(decideUpdateInstall({ ...g, now: 1, prelaunch: true, gaming: false }).reason, "prelaunch");
   assert.equal(decideUpdateInstall({ ...g, now: 1, explicitConfirm: true }).reason, "user-confirmed");
   // Voice / typing keep their own reasons first.
   assert.equal(decideUpdateInstall({ ...g, now: 1, voiceBusy: true }).reason, "voice-busy");
@@ -295,4 +303,49 @@ console.log("updateDeferral.selftest.mjs: ok");
   g = applyDeferralEvent(g, { type: "gaming", busy: false, now: 0 });
   assert.equal(decideUpdateInstall({ ...g, now: BACKGROUND_SETTLE_MS + 1, systemIdleMs: 0 }).reason, "background-quiet");
   console.log("updateDeferral gaming OK");
+}
+
+// Dec 2026 (owner: "ping rises a lot, it must NEVER update while a game is running"): no
+// automatic download during a game or right after it; the user's own Check still downloads.
+{
+  const now = 10_000_000;
+  assert.equal(GAME_END_SETTLE_MS, 2 * 60 * 1000);
+  assert.ok(GAMING_RECHECK_MS < 5 * 60 * 1000, "held downloads come back sooner than the 5-min check");
+  assert.ok(DOWNLOAD_GAME_WATCH_MS <= 5_000, "a starting game stops the download within seconds");
+  assert.deepEqual(decideUpdateDownload({ gaming: true, lastGamingAt: now, now }), { action: "wait", reason: "gaming" });
+  assert.deepEqual(decideUpdateDownload({ gaming: true, now }), { action: "wait", reason: "gaming" });
+  assert.equal(decideUpdateDownload({ userAsked: true, gaming: true, now }).action, "download");
+  assert.equal(decideUpdateDownload({ lastGamingAt: now - 1_000, now }).reason, "game-settling");
+  assert.equal(decideUpdateDownload({ lastGamingAt: now - GAME_END_SETTLE_MS + 1, now }).reason, "game-settling");
+  assert.equal(decideUpdateDownload({ lastGamingAt: now - GAME_END_SETTLE_MS, now }).action, "download");
+  assert.equal(decideUpdateDownload({ now }).action, "download", "no game seen: as before");
+  // A clock that went backwards waits one settle window, never forever.
+  assert.equal(decideUpdateDownload({ lastGamingAt: now + 5_000, now }).reason, "game-settling");
+  assert.equal(decideUpdateDownload({ lastGamingAt: now + 5_000, now: now + 5_000 + GAME_END_SETTLE_MS }).action, "download");
+  assert.equal(isUserCheck("ipc"), true);
+  for (const r of ["prelaunch", "interval-5m", "post-open", "resume", "unlock", "minimize", "hide", "blur", "retry", "game-recheck"]) {
+    assert.equal(isUserCheck(r), false, r);
+  }
+  // The splash gate never runs with a game open at start.
+  assert.deepEqual(decidePrelaunchGate({ gaming: true }), { action: "skip", reason: "gaming" });
+  assert.equal(decidePrelaunchGate({}).action, "run");
+  assert.equal(decidePrelaunchGate({ packaged: false }).reason, "unpackaged");
+  assert.equal(decidePrelaunchGate({ smoke: true }).reason, "unpackaged");
+  console.log("updateDeferral download hold OK");
+}
+
+// main.cjs wiring: electron-updater never downloads on its own, the download goes through
+// the hold and is cancelled when a game starts, the splash gate asks about games first.
+{
+  const { readFileSync } = await import("node:fs");
+  const main = readFileSync(new URL("./main.cjs", import.meta.url), "utf8");
+  assert.match(main, /autoUpdater\.autoDownload = false;/);
+  assert.doesNotMatch(main, /autoUpdater\.autoDownload = true/);
+  assert.match(main, /decideUpdateDownload\(/);
+  assert.match(main, /autoUpdater\.downloadUpdate\(/);
+  assert.match(main, /new CancellationToken\(\)/);
+  assert.match(main, /decidePrelaunchGate\(/);
+  // The migration bridge (Electron -> Tauri downloads) waits for games and stops for them too.
+  assert.match(main, /watchGaming:/);
+  console.log("updateDeferral main wiring OK");
 }

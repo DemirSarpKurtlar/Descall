@@ -66,7 +66,8 @@ assert(main.includes("ipcMain.on('window:minimize'"), "title bar minimize IPC mu
 // ── auto-update: interval, quiet, no focus steal, session preserved ─────────
 assert(/UPDATE_CHECK_INTERVAL_MS\s*=\s*5 \* 60 \* 1000/.test(main), "update checks must run on a 5 minute interval");
 assert(main.includes("setInterval(() => checkForAppUpdates('interval-5m')"), "the interval poller must be armed while the app is open");
-assert(main.includes("autoUpdater.autoDownload = true"), "updates must download automatically");
+assert(main.includes("autoUpdater.autoDownload = false"), "downloads must go through the game-aware download decision");
+assert(main.includes("beginUpdateDownload("), "an available update must still be downloaded automatically (when no game runs)");
 assert(main.includes("autoUpdater.autoInstallOnAppQuit = false"), "NSIS must not start while this process still has DLLs mapped");
 assert(main.includes("startUpdateInstall('quit'"), "a normal quit must still install after the process exits");
 const installer = main.slice(main.indexOf("function installQuietly"), main.indexOf("function checkForAppUpdates"));

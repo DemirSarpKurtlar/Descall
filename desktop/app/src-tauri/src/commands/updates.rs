@@ -94,10 +94,87 @@ fn read_signals<R: Runtime>(app: &AppHandle<R>) -> deferral::Readings {
     }
 }
 
-/// A game runs (the page's activity scan) or Windows reports a full-screen app / game in front.
+/// A game runs (the page's activity scan), Windows reports a full-screen app / game in front,
+/// or the shell's own process scan sees one (shell_sees_game: before the page has scanned at a
+/// cold start, and with every activity display switched off, when the page does not scan).
 /// No event-loop call, so it is safe from any thread (the download watcher polls it).
 fn gaming_now<R: Runtime>(app: &AppHandle<R>) -> bool {
-    shell(app).game_busy.load(Ordering::Acquire) || crate::platform::fullscreen_app_in_front()
+    shell(app).game_busy.load(Ordering::Acquire) || crate::platform::fullscreen_app_in_front() || shell_sees_game(app)
+}
+
+/// Game exes the page reported before (known-games.json), read once.
+fn known_games<R: Runtime>(app: &AppHandle<R>) -> Vec<String> {
+    let sh = shell(app);
+    let mut slot = sh.known_games.lock().unwrap();
+    if slot.is_none() {
+        let list = state::data_dir(app)
+            .and_then(|d| std::fs::read_to_string(d.join(descall_shell::game_procs::KNOWN_GAMES_FILE)).ok())
+            .map(|t| descall_shell::game_procs::parse_known(&t))
+            .unwrap_or_default();
+        *slot = Some(list);
+    }
+    slot.clone().unwrap_or_default()
+}
+
+/// The page saw these games running: remember them for the next cold start (written only when
+/// a new name comes in, off the UI thread).
+pub fn learn_games<R: Runtime>(app: &AppHandle<R>, exes: &[String]) {
+    let before = known_games(app);
+    if !descall_shell::game_procs::adds_new(&before, exes) {
+        return;
+    }
+    let next = descall_shell::game_procs::merge_known(&before, exes);
+    *shell(app).known_games.lock().unwrap() = Some(next.clone());
+    // The fresh list counts at once for the shell's own scan.
+    *shell(app).shell_game.lock().unwrap() = (0, false);
+    let Some(dir) = state::data_dir(app) else { return };
+    std::thread::spawn(move || {
+        if let Err(e) = std::fs::write(dir.join(descall_shell::game_procs::KNOWN_GAMES_FILE), descall_shell::game_procs::serialize_known(&next)) {
+            log::warn!("[updater] known games not saved: {e}");
+        }
+    });
+}
+
+/// A process list the page asked for (scanProcesses / scanProcessDetails): reuse it as the
+/// shell's own game reading.
+pub fn note_shell_scan<R: Runtime>(app: &AppHandle<R>, names: &[String]) {
+    let known: std::collections::HashSet<String> = known_games(app).into_iter().collect();
+    let found = descall_shell::game_procs::find_running_game(names, &known).is_some();
+    *shell(app).shell_game.lock().unwrap() = (now_ms(), found);
+}
+
+/// The shell's own reading: one Toolhelp snapshot at most every game_procs::SHELL_SCAN_TTL_MS,
+/// checked against the Unreal binary rule, anti-cheat services and known-games.json.
+fn shell_sees_game<R: Runtime>(app: &AppHandle<R>) -> bool {
+    let now = now_ms();
+    {
+        let (at, found) = *shell(app).shell_game.lock().unwrap();
+        if at != 0 && now.saturating_sub(at) < descall_shell::game_procs::SHELL_SCAN_TTL_MS {
+            return found;
+        }
+    }
+    let known: std::collections::HashSet<String> = known_games(app).into_iter().collect();
+    let found = descall_shell::game_procs::find_running_game(crate::platform::process_names(), &known);
+    let seen = found.is_some();
+    let sh = shell(app);
+    let mut slot = sh.shell_game.lock().unwrap();
+    if seen && !slot.1 {
+        log::info!("[updater] game running (shell scan): {}", found.unwrap_or_default());
+    }
+    *slot = (now, seen);
+    seen
+}
+
+/// The page just reported a game: an automatic download stops at the watcher's next tick and
+/// the cold-start gate closes (deferral::gate_after_gaming).
+pub fn note_game_started<R: Runtime>(app: &AppHandle<R>) {
+    let u = app.state::<Updates>();
+    let mut i = u.inner.lock().unwrap();
+    i.last_gaming_at = Some(now_ms());
+    if deferral::in_prelaunch(i.prelaunch_until, now_ms()) {
+        log::info!("[updater] cold-start gate closed: a game is running");
+    }
+    i.prelaunch_until = deferral::gate_after_gaming(i.prelaunch_until, true);
 }
 
 /// Whether an automatic check / download has to wait for a game (deferral::download_hold), and
@@ -109,6 +186,8 @@ fn download_hold<R: Runtime>(app: &AppHandle<R>, user_asked: bool) -> Option<&'s
     let mut i = u.inner.lock().unwrap();
     if gaming {
         i.last_gaming_at = Some(now);
+        // A game at the cold start: no "install at once" gate (owner, 19 Dec 2026).
+        i.prelaunch_until = deferral::gate_after_gaming(i.prelaunch_until, true);
     }
     deferral::download_hold(user_asked, gaming, i.last_gaming_at, now)
 }
@@ -128,6 +207,10 @@ async fn game_started<R: Runtime>(app: AppHandle<R>) {
 /// syncDeferralSignals, part 2: fold readings taken before the lock into the state.
 fn fold_signals(inner: &mut Inner, r: deferral::Readings) {
     let now = now_ms();
+    if r.gaming {
+        inner.last_gaming_at = Some(now);
+    }
+    inner.prelaunch_until = deferral::gate_after_gaming(inner.prelaunch_until, r.gaming);
     let r = deferral::Readings { prelaunch: deferral::in_prelaunch(inner.prelaunch_until, now), ..r };
     inner.deferral = deferral::sync_readings(&inner.deferral, r, now);
 }
