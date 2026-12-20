@@ -64,6 +64,7 @@ import { useStoryRing } from "../../lib/stories/store";
 import StoryRing, { StoryNewTag } from "../stories/StoryRing.jsx";
 import { BirthdayAvatarBadge, BirthdayRowPreview } from "../birthdays/BirthdayBits.jsx";
 import StoryStrip from "../stories/StoryStrip.jsx";
+import { YearBanner } from "../yearRecap/YearEntry.jsx";
 import { framerSpring, SPRINGS } from "../../lib/fluid/springs";
 import { hapticImpactMedium } from "../../lib/fluid/haptics";
 import { readVisibleArea } from "../../hooks/useMobileKeyboard";
@@ -574,7 +575,9 @@ export default function ServerSidebar({
             if (section === "chat") {
               content = (
                 <>
+                {sectionView === "chat" && !isMobile ? <YearBanner variant="desk" /> : null}
                 {sectionView === "chat" ? <StoryStrip variant={isMobile ? "phone" : "desk"} me={me} /> : null}
+                {sectionView === "chat" && isMobile ? <YearBanner variant="phone" /> : null}
                 {(sectionView === "chat" || sectionView === "dms") && <OnbListSlot isMobile={isMobile} homeActive={!activeDmUser && !activeGroup} onHome={() => onDmSelect?.(null)} />}
                 {/* Growth 3B "Arkadaştan çağrı": nothing unless a friend has been away a week. */}
                 {sectionView === "chat" && <WinbackCallCard compact={!isMobile} />}

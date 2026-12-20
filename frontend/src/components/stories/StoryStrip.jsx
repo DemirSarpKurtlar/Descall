@@ -23,6 +23,9 @@ import { STRIP_SIZE, personRingState, ringGeometry, ringOpensViewer, unseenCount
 import { openStoryComposer, openStoryViewer, useStoryFeed, useStoryRing } from "../../lib/stories/store";
 import { RingSvg, PlusBadge } from "./StoryRing.jsx";
 import { CloseLegend } from "../closeFriends/CloseFriendBits.jsx";
+import { YearRingCell } from "../yearRecap/YearEntry.jsx";
+import { entryState } from "../../lib/yearRecap/model.js";
+import { useYearRecap } from "../../lib/yearRecap/store.js";
 
 function firstName(user) {
   const full = String(resolveDisplayName(user) || user?.username || "").trim();
@@ -84,8 +87,19 @@ function StoryStrip({ variant = "desk", me }) {
   const t = useT();
   const feed = useStoryFeed();
   const ownState = useStoryRing(me?.id);
-  if (!feed.ready || !me?.id) return null;
+  const year = useYearRecap();
   const phone = variant === "phone";
+  // Descall Yılın: the "Yılın" ring leads the phone strip (draft A phoneHome), even before stories exist.
+  const yearRing = phone && entryState(year.view).ring;
+  if (!me?.id) return null;
+  if (!feed.ready) {
+    if (!yearRing) return null;
+    return (
+      <section className="sto-strip is-phone is-empty" aria-label={t("dyr.brand")} data-testid="sto-strip-phone">
+        <div className="sto-strip-row" role="list"><YearRingCell size={STRIP_SIZE.phone} /></div>
+      </section>
+    );
+  }
   const size = phone ? STRIP_SIZE.phone : STRIP_SIZE.desk;
   const people = feed.people;
   const empty = people.length === 0;
@@ -98,6 +112,7 @@ function StoryStrip({ variant = "desk", me }) {
         </div>
       )}
       <div className="sto-strip-row" role="list">
+        {yearRing ? <YearRingCell size={size} /> : null}
         <OwnBalloon me={me} size={size} state={ownState} />
         {empty ? (
           <div className="sto-strip-empty" role="listitem">

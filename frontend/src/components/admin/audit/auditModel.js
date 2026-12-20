@@ -131,6 +131,7 @@ const ACT = {
   special_badge_revoke: ["award", "amber"],
   special_badge_auto_toggle: ["award", "cyan"],
   special_badge_auto_run: ["award", "green"],
+  year_recap_run: ["sparkle", "violet"],
   system_config: ["gear", "cyan"],
   chat_freeze: ["snow", "red"],
   slowmode: ["clock", "cyan"],

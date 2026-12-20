@@ -165,8 +165,8 @@ async function byMediaPath(path) {
 /** Rows due for the sweeper: expired, or deleted with media still set. */
 async function dueForSweep(nowIso, limit = 200) {
   const [expired, deleted] = await Promise.all([
-    db().from("stories").select("id, user_id, media_path, thumb_path, expires_at, deleted_at").lte("expires_at", nowIso).order("expires_at", { ascending: true }).limit(limit),
-    db().from("stories").select("id, user_id, media_path, thumb_path, expires_at, deleted_at").not("deleted_at", "is", null).not("media_path", "is", null).limit(limit),
+    db().from("stories").select("id, user_id, media_path, thumb_path, created_at, expires_at, deleted_at").lte("expires_at", nowIso).order("expires_at", { ascending: true }).limit(limit),
+    db().from("stories").select("id, user_id, media_path, thumb_path, created_at, expires_at, deleted_at").not("deleted_at", "is", null).not("media_path", "is", null).limit(limit),
   ]);
   check(expired);
   check(deleted);

@@ -669,6 +669,7 @@ export const AUDIT_LOG_EN = {
     "special_badge_revoke": "Took badge back",
     "special_badge_auto_toggle": "Turned automatic badge on or off",
     "special_badge_auto_run": "Ran automatic badge",
+    "year_recap_run": "Ran the Descall Year summaries",
     "system_config": "Changed settings",
     "chat_freeze": "Froze chat",
     "slowmode": "Set slow mode",

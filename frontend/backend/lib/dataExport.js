@@ -214,6 +214,11 @@ async function buildExport(userId, { requestedBy = "self", now = new Date(), lan
   put("analyticsEvents", await readAll("analytics_events", "event, occurred_at, props", eq("user_id"), { order: "occurred_at" }));
   put("activitySettings", await readAll("user_activity_settings", "privacy, show_game_activity, show_app_activity, show_browser, show_descall_time, updated_at", eq("user_id"), { order: null }));
   put("appearanceSettings", await readAll("user_appearance_settings", "settings, updated_at", eq("user_id"), { order: null }));
+  // Descall Yılın (lib/yearRecap): your yearly summary (numbers, times, ids and emoji only, never
+  // message text), its story counter and your "do not show me in friends' Yılın" choice.
+  put("yearRecap", await readAll("user_year_recap", "year, status, data, computed_at, notify_at, notified_at, seen_at, dismissed_at, shared_at", eq("user_id"), { order: "year" }));
+  put("yearRecapStories", await readAll("story_year_counts", "year, stories, best_views, best_at, updated_at", eq("user_id"), { order: "year" }));
+  put("yearRecapPrefs", await readAll("year_recap_prefs", "hide_me, updated_at", eq("user_id"), { order: null }));
   // "Deneyimini kişiselleştir" answers (lib/interestServers): only used to suggest servers.
   put("interestAnswers", await readAll("user_interest_answers", "answers, status, joined_at, created_at, updated_at", eq("user_id"), { order: null }));
   // Stories (lib/stories): what you posted (24 h, text and card details; photos / videos are

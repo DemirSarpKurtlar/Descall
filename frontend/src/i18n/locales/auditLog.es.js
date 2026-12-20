@@ -669,6 +669,7 @@ export const AUDIT_LOG_ES = {
     "special_badge_revoke": "Retiró una insignia",
     "special_badge_auto_toggle": "Activó o desactivó una insignia automática",
     "special_badge_auto_run": "Ejecutó una insignia automática",
+    "year_recap_run": "Calculó los resúmenes del Año en Descall",
     "system_config": "Cambió ajustes",
     "chat_freeze": "Congeló el chat",
     "slowmode": "Ajustó el modo lento",

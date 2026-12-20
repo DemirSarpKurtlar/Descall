@@ -11,6 +11,7 @@ import { attachUnreadMarksSocket, clearUnreadMark, getUnreadMark, loadUnreadMark
 import { markKey as unreadMarkKey, overlayCounts as overlayUnreadMarks } from "./lib/unreadMarks";
 import { attachBirthdaysSocket, resetBirthdays } from "./lib/birthdays/store.js";
 import { attachCloseFriendsSocket, resetCloseFriends } from "./lib/closeFriends/store";
+import { attachYearSocket } from "./lib/yearRecap/store";
 import { storyIdFromSearch, storyNotificationTarget } from "./lib/stories/links";
 import { pokePreviewToken, storyReactPreviewToken } from "./lib/listPreview";
 import { maskSpoilers } from "./lib/spoiler.js";
@@ -298,6 +299,7 @@ const StoryShareHost = lazy(() => import("./components/story/StoryShareHost.jsx"
 const StoryHost = lazy(() => import("./components/stories/StoryHost.jsx"));
 const BirthdayHost = lazy(() => import("./components/birthdays/BirthdayHost.jsx"));
 const DailyWheelHost = lazy(() => import("./components/store/wheel/DailyWheelHost.jsx"));
+const YearHost = lazy(() => import("./components/yearRecap/YearHost.jsx"));
 // Davet Merkezi (growth phase 4, 4A): dashboard host + the /r/<username> invite landing.
 const InviteCenterHost = lazy(() => import("./components/invites/InviteCenterHost.jsx"));
 const FriendInviteLanding = lazy(() => import("./components/invites/FriendInviteLanding.jsx"));
@@ -1093,6 +1095,11 @@ export default function App() {
   useEffect(() => {
     if (!socketApi || !me?.id) return undefined;
     return attachCloseFriendsSocket(socketApi);
+  }, [socketApi, me?.id]);
+  // Descall Yılın (lib/yearRecap/store.js): one GET /api/year per account, again on `year:ready`.
+  useEffect(() => {
+    if (!socketApi || !me?.id) return undefined;
+    return attachYearSocket(socketApi, me.id);
   }, [socketApi, me?.id]);
   // Push / web push / universal link `/?story=<id>` opens the viewer on that story (once signed in).
   useEffect(() => {
@@ -6830,6 +6837,7 @@ export default function App() {
             <StoryHost friends={friends} me={me} onNavigate={navigate} />
             <BirthdayHost me={me} onNavigate={navigate} />
             <DailyWheelHost me={me} onNavigate={navigate} />
+            <YearHost me={me} />
           </Suspense>
         ) : null}
 

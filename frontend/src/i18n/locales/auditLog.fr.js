@@ -669,6 +669,7 @@ export const AUDIT_LOG_FR = {
     "special_badge_revoke": "A retiré un badge",
     "special_badge_auto_toggle": "A activé ou désactivé un badge automatique",
     "special_badge_auto_run": "A lancé un badge automatique",
+    "year_recap_run": "A lancé le calcul des bilans Descall de l'année",
     "system_config": "A modifié les réglages",
     "chat_freeze": "A gelé le chat",
     "slowmode": "A réglé le mode lent",

@@ -32,6 +32,7 @@ import { STS_FR } from "./sts.fr.js";
 import { DWH_FR } from "./dwh.fr.js";
 import { CGM_FR } from "./cgm.fr.js";
 import { WB_FR } from "./wb.fr.js";
+import { YEAR_RECAP_FR } from "./dyr.fr.js";
 import { SNF_FR } from "./snf.fr.js";
 import { STO_FR } from "./sto.fr.js";
 import { BDAY_FR } from "./bday.fr.js";
@@ -159,6 +160,7 @@ export const nested = {
   "dwh": DWH_FR,
   "cgm": CGM_FR,
   "wb": WB_FR,
+  "dyr": YEAR_RECAP_FR,
   "snf": SNF_FR,
   "sto": STO_FR,
   "bday": BDAY_FR,

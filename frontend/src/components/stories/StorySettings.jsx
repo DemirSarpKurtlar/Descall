@@ -28,6 +28,7 @@ import { showToast } from "../../lib/toastBus";
 import { t as tRuntime } from "../../i18n/runtime";
 import { RingSvg } from "./StoryRing.jsx";
 import { S4gSeg, S4gSwitch } from "../settings/v4/PrivacyTabParts";
+import YearPrivacyRow from "../yearRecap/YearPrivacyRow.jsx";
 
 const MAX_HIDE = 200;
 
@@ -371,6 +372,7 @@ export function StorySettingsCard({ story, phone = false }) {
             <span className="sto-pr-t"><b>{t("sto.set.notifyNew")}</b><span>{settings.notifyNew ? t("sto.set.notifyNewOn") : t("sto.set.notifyNewOff")}</span></span>
             <S4gSwitch on={settings.notifyNew} onChange={(v) => save({ notifyNew: v })} label={t("sto.set.notifyNew")} testId="sto-sw-new" />
           </div>
+          <YearPrivacyRow phone />
         </div>
         {sheets}
       </section>
@@ -456,6 +458,7 @@ export function StorySettingsCard({ story, phone = false }) {
           <div className="sto-ct"><b>{t("sto.set.notifyNew")}</b><span>{settings.notifyNew ? t("sto.set.notifyNewOn") : t("sto.set.notifyNewOff")}</span></div>
           <S4gSwitch on={settings.notifyNew} onChange={(v) => save({ notifyNew: v })} label={t("sto.set.notifyNew")} testId="sto-sw-new" />
         </div>
+        <YearPrivacyRow />
       </div>
       {sheets}
     </section>

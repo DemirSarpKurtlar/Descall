@@ -22,6 +22,7 @@ import StoryRing from "../../stories/StoryRing.jsx";
 import StoryStrip from "../../stories/StoryStrip.jsx";
 import DeskBirthdaySection from "../../birthdays/DeskBirthdaySection.jsx";
 import { BirthdayAvatarBadge, BirthdayRowPreview } from "../../birthdays/BirthdayBits.jsx";
+import { YearBanner } from "../../yearRecap/YearEntry.jsx";
 import { DeskInviteMini, DeskInviteRow } from "../../invites/ladder/DeskInviteNav.jsx";
 import { DailyWheelNavRow } from "../../store/wheel/DailyWheelEntries.jsx";
 import ReportUserModal from "../../social/ReportUserModal";
@@ -708,6 +709,7 @@ export default function DeskHomeColumn({
             ) : null}
           </nav>
 
+          <YearBanner variant="desk" />
           <StoryStrip variant="desk" me={me} />
 
           <DeskBirthdaySection />
