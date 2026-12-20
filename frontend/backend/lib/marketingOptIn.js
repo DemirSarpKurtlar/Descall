@@ -11,7 +11,7 @@ const supabase = require("../db/supabase");
 const { sendEmail, escapeHtml } = require("./mailer");
 const { bt, pickLang } = require("./i18n");
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const { isEmailAddress } = require("./waitlistGuard");
 /** An unconfirmed address gets a new confirmation mail at most once a day. */
 const RESEND_AFTER_MS = 24 * 60 * 60 * 1000;
 
@@ -90,8 +90,8 @@ async function sendConfirmEmail({ email, locale, confirmToken, unsubscribeToken 
  * Returns { ok: true, stored, sent, reason? }. Never throws for a missing table.
  */
 async function subscribe({ email, source, path, locale, consentText }) {
-  const normalized = String(email || "").trim().toLowerCase();
-  if (!EMAIL_RE.test(normalized)) {
+  const normalized = String(email || "").slice(0, 320).trim().toLowerCase();
+  if (!isEmailAddress(normalized)) {
     const err = new Error("Invalid email");
     err.status = 400;
     throw err;

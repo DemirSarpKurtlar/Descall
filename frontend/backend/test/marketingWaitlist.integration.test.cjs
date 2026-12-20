@@ -199,6 +199,11 @@ function configure() {
     assert(guard.claimConfirmSend("X@y.z", t0 + 1000, {}).reason === "address", "same address held");
     assert(guard.claimConfirmSend("x@y.z", t0 + guard.DAY_MS, {}).ok, "free again after a day");
     assert(guard.maskEmail("ada.lovelace@example.com") === "a***@example.com", "mask");
+    assert(guard.isEmailAddress("a@b.co") && !guard.isEmailAddress("a@@b.co") && !guard.isEmailAddress("a b@c.de") && !guard.isEmailAddress("a@bco") && !guard.isEmailAddress("a@b.") && !guard.isEmailAddress("@b.co"), "email rule");
+    const slow = "!@!." + "!.".repeat(50000);
+    const t1 = Date.now();
+    guard.isEmailAddress(slow);
+    assert(Date.now() - t1 < 50, "email check is linear");
     assert(guard.honeypotFilled({ website: " " }) === false && guard.honeypotFilled({ website: "x" }) === true, "honeypot rule");
 
     /* ---- 9. Turnstile not configured: form works as before (helper convention) ---- */

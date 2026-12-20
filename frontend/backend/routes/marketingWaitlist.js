@@ -22,7 +22,6 @@ const { recordFailure, rejectIfLimited } = require("../lib/rateLimit");
 const { clientIp } = require("../lib/sessions");
 const { apiError } = require("../lib/apiError");
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CONSENT_TEXT = "Get occasional release notes — no spam, unsubscribe anytime.";
 const HUMAN_CHECK_MESSAGE = "Complete the security check to continue.";
 
@@ -61,10 +60,9 @@ router.post("/waitlist", async (req, res) => {
       console.info("[marketing] waitlist honeypot filled; ignored");
       return res.json({ ok: true });
     }
-    const email = String(body.email || "")
-      .trim()
-      .toLowerCase();
-    if (!EMAIL_RE.test(email) || email.length > 254) {
+    const rawEmail = typeof body.email === "string" ? body.email.slice(0, 320) : "";
+    const email = rawEmail.trim().toLowerCase();
+    if (!guard.isEmailAddress(email)) {
       return res.status(400).json(apiError("Invalid email"));
     }
     const check = await turnstile.gateStrict(req, { action: "waitlist", ip });
@@ -73,7 +71,7 @@ router.post("/waitlist", async (req, res) => {
     const claimedAt = Date.now();
     const claim = guard.claimConfirmSend(email, claimedAt);
     if (!claim.ok) {
-      console.info(`[marketing] waitlist confirmation capped (${claim.reason}) for ${guard.maskEmail(email)}`);
+      console.info(claim.reason === "global" ? "[marketing] waitlist confirmation capped (global)" : "[marketing] waitlist confirmation capped (address)");
       return res.json({ ok: true });
     }
     const result = await marketingOptIn.subscribe({

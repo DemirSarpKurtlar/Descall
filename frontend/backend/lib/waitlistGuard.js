@@ -37,6 +37,24 @@ function addressKey(email) {
   return crypto.createHash("sha256").update(`waitlist:${v}`).digest("hex").slice(0, 32);
 }
 
+/**
+ * Linear address check (no backtracking regex on user input): length cap first, then one
+ * "@" with a non-empty local part and a dotted domain, no whitespace.
+ */
+function isEmailAddress(raw) {
+  const v = typeof raw === "string" ? raw : "";
+  if (v.length < 3 || v.length > 254) return false;
+  for (let i = 0; i < v.length; i += 1) {
+    const c = v.charCodeAt(i);
+    if (c <= 32 || c === 127) return false;
+  }
+  const at = v.indexOf("@");
+  if (at < 1 || at !== v.lastIndexOf("@")) return false;
+  const domain = v.slice(at + 1);
+  const dot = domain.lastIndexOf(".");
+  return dot > 0 && dot < domain.length - 1 && !domain.startsWith(".");
+}
+
 /** True when the hidden honeypot field carries anything. */
 function honeypotFilled(body) {
   const v = body && typeof body === "object" ? body[HONEYPOT_FIELD] : undefined;
@@ -95,6 +113,7 @@ module.exports = {
   HONEYPOT_FIELD,
   globalPerHour,
   honeypotFilled,
+  isEmailAddress,
   claimConfirmSend,
   releaseGlobalSlot,
   maskEmail,

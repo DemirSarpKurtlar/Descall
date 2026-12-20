@@ -437,17 +437,6 @@ async function gateStrict(req, { action, ip, config } = {}) {
   const body = req?.body || {};
   const token = typeof body.turnstileToken === "string" ? body.turnstileToken : "";
   const addr = ip || (req ? require("./sessions").clientIp(req) : "unknown");
-  if (!token) {
-    const reason = cleanReason(body.turnstileUnavailable);
-    if (mode === "monitor") {
-      stats.record(action, "monitor");
-      logLine(action, "monitor", reason);
-      return { ok: true, outcome: "monitor", reason };
-    }
-    stats.record(action, "blocked");
-    logLine(action, "blocked", reason);
-    return { ok: false, outcome: "missing", reason };
-  }
   const r = await verifyToken(token, { action, ip: addr, keys });
   if (r.outcome === "pass") {
     health.lastPassAt = new Date().toISOString();
@@ -462,14 +451,17 @@ async function gateStrict(req, { action, ip, config } = {}) {
     logLine(action, "failOpen", r.reason);
     return { ok: true, outcome: "failOpen", reason: r.reason };
   }
+  // Verification always runs (an empty token is refused by verifyToken without a network
+  // call); whether to require it depends only on the server's keys and mode.
   if (mode === "monitor") {
     stats.record(action, "monitor");
     logLine(action, "monitor", r.reason);
     return { ok: true, outcome: "monitor", reason: r.reason };
   }
-  stats.record(action, "fail");
-  logLine(action, "fail", r.reason);
-  return { ok: false, outcome: "fail", reason: r.reason };
+  const missing = r.reason === "invalid_token" && !token;
+  stats.record(action, missing ? "blocked" : "fail");
+  logLine(action, missing ? "blocked" : "fail", r.reason);
+  return { ok: false, outcome: missing ? "missing" : "fail", reason: r.reason };
 }
 
 function requiredBody(action, { retry = true } = {}) {
