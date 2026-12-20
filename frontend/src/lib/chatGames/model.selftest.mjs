@@ -61,6 +61,16 @@ test("tokens", () => {
   assert.deepEqual(M.parseToken(B.previewToken("c4", id)), { kind: "c4", gameId: id });
   assert.ok(M.isGameMessage({ mediaType: "chat_game", text: "" }));
   assert.ok(!M.isGameMessage({ text: "__game__:chess:" + id }));
+  assert.ok(M.isGameMessage({ media_type: "chat_game", content: B.previewToken("xox", id) }));
+});
+
+test("a typed card token is plain text, never a live card (only the server makes cards)", () => {
+  const id = "0a1b2c3d-1111-2222-3333-444455556666";
+  // Anyone can type the token into a DM / group / channel; drawing it as a card would show
+  // (and let people play) a game of another chat, or a card that never loads.
+  assert.ok(!M.isGameMessage({ text: B.previewToken("xox", id) }));
+  assert.ok(!M.isGameMessage({ text: B.previewToken("quiz", id), mediaType: null }));
+  assert.ok(!M.isGameMessage({ content: B.previewToken("c4", id), media_type: "image" }));
 });
 
 test("winning lines", () => {

@@ -77,9 +77,14 @@ export function parseToken(text) {
   return m ? { kind: m[1].toLowerCase(), gameId: m[2] } : null;
 }
 
+/**
+ * A card row is one the server made (media type "chat_game"). The token alone is not enough:
+ * anyone can type "__game__:xox:<id>" into a chat, and drawing that as a card would show a game
+ * of another chat (playable by whoever can see it there) or a card that never loads.
+ */
 export function isGameMessage(message) {
   const mt = String(message?.mediaType || message?.media_type || "").toLowerCase();
-  return mt === MEDIA_TYPE || Boolean(parseToken(message?.text ?? message?.content));
+  return mt === MEDIA_TYPE;
 }
 
 const XOX_LINES = [

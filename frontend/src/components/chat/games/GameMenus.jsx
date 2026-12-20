@@ -18,6 +18,7 @@ import { putGame } from "../../../lib/chatGames/store";
 import { META, commandsFor } from "../../../lib/chatGames/model";
 import { GameTile } from "./GameTile";
 import { optionId } from "../SlashCommandMenu";
+import { ChunkGuard } from "./ChunkGuard";
 
 /** The chat a composer writes to, as the start route wants it (null = no game here). */
 export function gameChatOf({ activeDmUser, activeGroup, activeChannel, activeServer }) {
@@ -122,11 +123,23 @@ export function preloadGamePicker() {
   return GamePickerChunk.preload().catch(() => {});
 }
 
-/** + menu › Oyun başlat (lazy). Nothing is drawn until its chunk is in. */
+/**
+ * + menu › Oyun başlat (lazy). Nothing is drawn until its chunk is in; a chunk that cannot
+ * load closes the picker with a toast instead of taking the chat pane down (ChunkGuard).
+ */
 export function LazyGamePicker(props) {
+  const { t } = useLocale();
+  const { toast } = useToast();
+  const { onClose } = props;
+  const onError = useCallback(() => {
+    toast(t("cgm.loadFailed"), "error");
+    onClose?.();
+  }, [onClose, t, toast]);
   return (
-    <Suspense fallback={null}>
-      <GamePickerChunk {...props} />
-    </Suspense>
+    <ChunkGuard onError={onError}>
+      <Suspense fallback={null}>
+        <GamePickerChunk {...props} />
+      </Suspense>
+    </ChunkGuard>
   );
 }
