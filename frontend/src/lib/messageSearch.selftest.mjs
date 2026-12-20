@@ -35,8 +35,15 @@ assert.deepEqual(m.snippetParts({ text: md, start: at2, end: at2 + 5 }, plainTex
 assert.deepEqual(m.snippetParts({ text: "**ab**", start: -1, end: -1 }, plainText), ["ab", "", ""]);
 assert.deepEqual(m.snippetParts({ text: "x", start: 0, end: 1 }, () => { throw new Error("boom"); }), ["", "x", ""], "falls back to raw");
 // Both result views render through plainText.
-assert.match(rd("../components/chat/search/SearchResults.jsx"), /snippetParts\(r\.snippet, plainText\)/);
+assert.match(rd("../components/chat/search/SearchResults.jsx"), /snippetParts\(r\.snippet, plainMarked\)/);
+assert.match(rd("../components/chat/search/SearchResults.jsx"), /plainText\(s, \{ spoiler: "marks" \}\)/);
 assert.match(rd("../components/chat/search/MessageContextSheet.jsx"), /highlight\(plainText\(/);
+// Spoiler: a hit inside ||...|| is found, its words never shown (marks -> frosted span).
+const spo = "Son: ||katil uşak|| ve bitti";
+const atS = spo.indexOf("katil");
+const marked = m.snippetParts({ text: spo, start: atS, end: atS + 5 }, (s) => plainText(s, { spoiler: "marks" }));
+assert.ok(!marked.join("").includes("||"), "no raw pipes");
+assert.equal(m.snippetParts({ text: "||a||", start: 0, end: 1 }, () => { throw new Error("x"); }).join(""), "", "never the raw spoiler on a failure");
 
 // ChatPanel shows server results and no longer filters the loaded page.
 const panel = rd("../components/layout/ChatPanel.jsx");

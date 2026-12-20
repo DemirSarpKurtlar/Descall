@@ -1,0 +1,452 @@
+/* Connection bar, owner pick draft A "Kutucuk rozeti" (docs/design/connection-bar/draft-a.html).
+   Sizes, colours and copy are the draft's. Components: components/connectionBar/.
+   The card and the tip are always the dark frost (like the hover card), opaque under
+   Reduce Transparency / a11y-solid / gd-lite; motion is opacity / transform, finite. */
+
+:root {
+  --cbar-ok: #3BD67A;
+  --cbar-fair: #FFB020;
+  --cbar-bad: #FF5A50;
+  --cbar-muted: rgba(235, 238, 255, 0.7);
+  --cbar-off: rgba(255, 255, 255, 0.2);
+  --cbar-ink: rgba(255, 255, 255, 0.96);
+  --cbar-ink2: rgba(235, 238, 255, 0.72);
+  --cbar-ink3: rgba(235, 238, 255, 0.5);
+}
+
+/* Four bars (draft .sig): 3 px wide, 2 px apart, 1.5 px round. */
+.cbar-sig {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+}
+.cbar-sig > i {
+  display: block;
+  width: 3px;
+  border-radius: 1.5px;
+  background: var(--cbar-off);
+}
+.cbar-sig.t-ok > i.on { background: var(--cbar-ok); }
+.cbar-sig.t-fair > i.on { background: var(--cbar-fair); }
+.cbar-sig.t-bad > i.on { background: var(--cbar-bad); }
+.cbar-sig.t-muted > i.on { background: var(--cbar-muted); }
+
+.cbar-ms {
+  font-size: 0.71875rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+.cbar-ms.c-ok { color: var(--cbar-ok); }
+.cbar-ms.c-fair { color: var(--cbar-fair); }
+.cbar-ms.c-bad { color: var(--cbar-bad); }
+.cbar-ms.is-plain { color: var(--cbar-ink2); }
+
+/* On a name tag (draft .chipsig): a hairline separator, the bars, ms on Orta / Zayıf. */
+.cbar-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  margin: 0 0 0 4px;
+  padding: 0 0 0 7px;
+  min-height: 16px;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cbar-chip:focus-visible {
+  outline: 2px solid var(--g-brand, #587AF6);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+/* ms only in Orta / Zayıf; the others show it while the pointer is on the tag. */
+.cbar-chip:not(.is-ms) > .cbar-ms { display: none; }
+@media (hover: hover) {
+  .server-voice-tile-meta:hover .cbar-chip > .cbar-ms,
+  .participant-tile-identity:hover .cbar-chip > .cbar-ms,
+  .participant-tile-label:hover .cbar-chip > .cbar-ms,
+  .cbar-chip:hover > .cbar-ms,
+  .cbar-chip:focus-visible > .cbar-ms { display: inline; }
+}
+.cbar-spin { flex: none; color: var(--cbar-ink2); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .cbar-spin { animation: cbar-spin 0.9s linear infinite; }
+}
+@keyframes cbar-spin { to { transform: rotate(360deg); } }
+
+/* DM call: the chip beside the other person's name, always with the ms (draft "DM araması"). */
+.cbar-chip.is-dm {
+  height: 26px;
+  margin: 0;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* Server voice tile tag (draft .tag): 26 px, 10 px in, dark chip, 12.5 px 650. */
+.server-voice-tile-meta:has(.cbar-chip) { cursor: pointer; }
+.server-voice-tile .cbar-chip,
+.participant-tile .cbar-chip { color: #fff; }
+
+/* Weak link: thin red edge over the tile + the chip top right (draft .badl / .badchip). */
+.cbar-edge {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px rgba(255, 90, 80, 0.85);
+  pointer-events: none;
+}
+.cbar-badchip {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 4;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(255, 90, 80, 0.18);
+  color: #FFB4AE;
+  font-size: var(--fs-12);
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(255, 90, 80, 0.4);
+  pointer-events: none;
+}
+.cbar-badchip.is-phone {
+  top: 8px;
+  right: 8px;
+  height: 24px;
+  padding: 0 8px;
+}
+/* The tile's own "more" / corner buttons sit top right too: keep the chip under the tag's row. */
+.server-voice-tile:has(.cbar-badchip) .server-voice-tile-corner { visibility: hidden; }
+
+/* Channel list (draft .vm .end): small bars at the row end, glass tip on hover. */
+.cbar-rowbars {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: 6px;
+  color: var(--cbar-ink3);
+  outline: none;
+}
+
+/* Glass tip (draft .tip / .tipl): to the right of the row, arrow on the left. */
+.cbar-tip {
+  position: fixed;
+  z-index: 100000;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--cbar-ink);
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04)),
+    rgba(24, 26, 40, 0.94);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 60px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+}
+.cbar-tip::after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  transform: rotate(45deg);
+  background: rgba(30, 32, 46, 0.98);
+  box-shadow: -1px 1px 0 rgba(255, 255, 255, 0.08);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .cbar-tip { animation: cbar-fade 0.14s ease-out both; }
+}
+
+/* Detail card (draft .pop.glass): 330 px, 14 px in, radius 16. */
+.cbar-pop,
+.cbar-sheet {
+  color: var(--cbar-ink);
+  font-family: inherit;
+  -webkit-font-smoothing: antialiased;
+  outline: none;
+}
+.cbar-pop {
+  position: fixed;
+  z-index: 100000;
+  width: 330px;
+  padding: 14px;
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04)),
+    rgba(24, 26, 40, 0.94);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 60px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .cbar-pop { animation: cbar-pop 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  html:not(.reduce-motion) .cbar-sheet { animation: cbar-sheet 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cbar-pop, .cbar-sheet { animation: cbar-fade 0.2s ease-out both; }
+}
+html.reduce-motion .cbar-pop, html.reduce-motion .cbar-sheet { animation: cbar-fade 0.2s ease-out both; }
+@keyframes cbar-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes cbar-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes cbar-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.cbar-pop-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.cbar-pop-h > div { min-width: 0; }
+.cbar-pop-h b {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cbar-pop-h small { display: block; font-size: var(--fs-12); color: var(--cbar-ink3); }
+.cbar-lvl {
+  margin-left: auto;
+  flex: none;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.71875rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.cbar-lvl.t-bad { background: rgba(255, 90, 80, 0.16); color: #FF8A82; }
+.cbar-lvl.t-ok { background: rgba(59, 214, 122, 0.14); color: #6FE39B; }
+.cbar-lvl.t-fair { background: rgba(255, 176, 32, 0.15); color: #FFC860; }
+.cbar-lvl.t-muted { background: rgba(255, 255, 255, 0.08); color: var(--cbar-ink2); }
+
+.cbar-kv {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cbar-kv > div {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.05);
+  min-width: 0;
+}
+.cbar-kv small { display: block; font-size: var(--fs-11); color: var(--cbar-ink3); }
+.cbar-kv b {
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cbar-kv b.c-ok { color: var(--cbar-ok); }
+.cbar-kv b.c-fair { color: var(--cbar-fair); }
+.cbar-kv b.c-bad { color: var(--cbar-bad); }
+.cbar-kv b.c-muted { color: var(--cbar-ink2); }
+
+.cbar-path {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 11px;
+  border-radius: 11px;
+  background: rgba(255, 176, 32, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 176, 32, 0.18);
+  font-size: 0.78125rem;
+  line-height: 1.45;
+  color: rgba(255, 232, 200, 0.9);
+}
+.cbar-path > svg { flex: none; margin-top: 1px; }
+.cbar-path b { font-weight: 700; }
+.cbar-path.is-ok {
+  background: rgba(59, 214, 122, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(59, 214, 122, 0.18);
+  color: rgba(210, 255, 225, 0.9);
+}
+
+/* DM screen share stream info (codec · size · fps), the old call quality popup rows. */
+.cbar-screen {
+  margin-top: 10px;
+  display: grid;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.cbar-screen > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--fs-12);
+}
+.cbar-screen small { color: var(--cbar-ink2); font-size: var(--fs-12); }
+.cbar-screen b { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
+.cbar-spark { margin-top: 12px; }
+.cbar-spark small {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--fs-11);
+  color: var(--cbar-ink3);
+}
+.cbar-spark-svg { display: block; max-width: 100%; height: auto; }
+.cbar-spark-base { stroke: rgba(255, 255, 255, 0.12); stroke-dasharray: 3 4; }
+.cbar-spark-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.cbar-spark-area { opacity: 0.12; }
+.cbar-spark-svg.t-ok .cbar-spark-line { stroke: var(--cbar-ok); }
+.cbar-spark-svg.t-ok .cbar-spark-area { fill: var(--cbar-ok); }
+.cbar-spark-svg.t-fair .cbar-spark-line { stroke: var(--cbar-fair); }
+.cbar-spark-svg.t-fair .cbar-spark-area { fill: var(--cbar-fair); }
+.cbar-spark-svg.t-bad .cbar-spark-line { stroke: var(--cbar-bad); }
+.cbar-spark-svg.t-bad .cbar-spark-area { fill: var(--cbar-bad); }
+
+.cbar-foot {
+  margin-top: 12px;
+  font-size: 0.71875rem;
+  line-height: 1.45;
+  color: var(--cbar-ink3);
+}
+.cbar-pop-a { display: flex; gap: 8px; margin-top: 12px; }
+.cbar-btn {
+  flex: 1;
+  height: 38px;
+  border: 0;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  font: inherit;
+  font-weight: 650;
+  font-size: 0.84375rem;
+  color: var(--cbar-ink);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+}
+.cbar-btn:hover { background: rgba(255, 255, 255, 0.12); }
+.cbar-btn:active { transform: scale(0.98); }
+.cbar-btn:focus-visible { outline: 2px solid var(--g-brand, #587AF6); outline-offset: 2px; }
+.cbar-btn.is-icon { flex: none; padding: 0 16px; }
+.cbar-btn.is-lg { height: 48px; border-radius: 14px; font-size: var(--fs-15); padding: 0 22px; }
+
+/* Phone bottom sheet (draft .sheet): radius 34, 10 / 18 / 34 in, grab 38 x 5. */
+.cbar-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100001;
+  border-radius: 34px 34px 0 0;
+  padding: 10px 18px calc(34px + env(safe-area-inset-bottom, 0px));
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04)),
+    rgba(24, 26, 40, 0.96);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  backdrop-filter: blur(30px) saturate(170%);
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5), inset 0 0.5px 0 rgba(255, 255, 255, 0.25);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.cbar-grab {
+  width: 38px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.28);
+  margin: 0 auto 12px;
+}
+.cbar-sheet .cbar-pop-h { border-bottom: 0; padding-bottom: 4px; }
+.cbar-sheet .cbar-pop-h b { font-size: 1rem; }
+.cbar-scrim { z-index: 100000; }
+
+/* Light themes: the channel list is light, so the off bars and muted bars need ink;
+   the tiles, tip and card stay dark (as in every theme). */
+html:is([data-theme="light"], .theme-light) :is(.server-voice-user, .dnav-vu) .cbar-sig > i { background: rgba(20, 24, 40, 0.18); }
+html:is([data-theme="light"], .theme-light) :is(.server-voice-user, .dnav-vu) .cbar-sig.t-ok > i.on { background: #1F9D55; }
+html:is([data-theme="light"], .theme-light) :is(.server-voice-user, .dnav-vu) .cbar-sig.t-fair > i.on { background: #C77800; }
+html:is([data-theme="light"], .theme-light) :is(.server-voice-user, .dnav-vu) .cbar-sig.t-bad > i.on { background: #D93A31; }
+html:is([data-theme="light"], .theme-light) :is(.server-voice-user, .dnav-vu) .cbar-sig.t-muted > i.on { background: rgba(20, 24, 40, 0.5); }
+html:is([data-theme="light"], .theme-light) .uvp .cbar-sig > i { background: rgba(20, 24, 40, 0.18); }
+html:is([data-theme="light"], .theme-light) .uvp .cbar-sig.t-ok > i.on { background: #1F9D55; }
+html:is([data-theme="light"], .theme-light) .uvp .cbar-sig.t-fair > i.on { background: #C77800; }
+html:is([data-theme="light"], .theme-light) .uvp .cbar-sig.t-bad > i.on { background: #D93A31; }
+
+/* Reduce Transparency / solid / lite: opaque, no blur. */
+html.a11y-solid :is(.cbar-pop, .cbar-tip),
+html.gd-lite:not(.electron-app) :is(.cbar-pop, .cbar-tip),
+html.glass-lite :is(.cbar-pop, .cbar-tip) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #181A28;
+}
+html.a11y-solid .cbar-sheet,
+html.gd-lite:not(.electron-app) .cbar-sheet,
+html.glass-lite .cbar-sheet {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #1A1C2A;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .cbar-pop, .cbar-tip { -webkit-backdrop-filter: none; backdrop-filter: none; background: #181A28; }
+  .cbar-sheet { -webkit-backdrop-filter: none; backdrop-filter: none; background: #1A1C2A; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .cbar-pop, .cbar-tip { background: #181A28; }
+  .cbar-sheet { background: #1A1C2A; }
+}
+html.app-idle .cbar-spin, html.app-backgrounded .cbar-spin { animation-play-state: paused; }
+
+/* My own bars in the bottom-left voice panel (draft .uvp-top: 13 px bars). */
+.cbar-selfbtn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.cbar-selfbtn:focus-visible { outline: 2px solid var(--g-brand, #587AF6); outline-offset: 2px; }
+.uvp-dv-ic .cbar-selfbtn { width: 100%; height: 100%; border-radius: inherit; }
+/* The row's "more" button takes the right edge on hover / focus (servers.css, like the
+   state dots); the tip carries the reading then. */
+.server-voice-user:has(.server-voice-user-more):is(:hover, :focus-within) .cbar-rowbars { visibility: hidden; }
+/* Light themes: the tiles are light, so the weak chip takes dark red ink. */
+html:is([data-theme="light"], .theme-light) .cbar-badchip {
+  background: rgba(217, 58, 49, 0.12);
+  color: #B3261E;
+  box-shadow: inset 0 0 0 1px rgba(217, 58, 49, 0.4);
+}

@@ -96,6 +96,7 @@ const {
   bufferedCallerIceCount,
 } = require("../lib/dmCallLog");
 const callDiag = require("../lib/callDiag");
+const netq = require("../lib/connectionBar/model");
 const { createRingFanout } = require("../lib/callRingFanout");
 const { buildDmCallSummary, callSummaryMessageFields } = require("../lib/callSummary");
 const { isBlockedEitherWay } = require("../lib/blocking");
@@ -236,6 +237,13 @@ function activeDmPeersOf(userId) {
 
 async function finishDmCall(io, userA, userB, status, { originSocketId = null } = {}) {
   const record = await finalizeCall(userA, userB, status);
+  // Ortak beyaz tahta: the call's board ends with the call (in memory only).
+  try {
+    const wb = require("./whiteboardHandlers");
+    wb.endForKey(io, wb.dmKey(userA, userB), "call_ended");
+  } catch {
+    /* never block the call end */
+  }
   // End-of-call DesCoin summary for both sides (only sessions that earned; never throws).
   // The side that hung up gets it on the device that hung up, the other on its devices.
   void callCoinSessions.finish(io, userA, { context: "dm", peerId: userB }, { originSocketId });
@@ -671,6 +679,8 @@ async function removeFriendshipFromDB(userId, friendId) {
 
 function registerSocketHandlers(io) {
   startAfkIdleScanner(io);
+  // Geçici sesli odalar: leader sweeper for rooms left without a close timer.
+  require("../lib/tempVoiceRooms").start(io);
   if (process.env.NODE_ENV !== "test") startPollSweeper(io);
   io.on("connection", (socket) => {
     const me = socket.user;
@@ -1311,6 +1321,8 @@ function registerSocketHandlers(io) {
       
       // Remove friendship from database
       await removeFriendshipFromDB(myId, friendId);
+      // Yakın arkadaşlar: the pair leaves both close friends lists (fire and forget).
+      void require("../lib/closeFriends").onFriendshipEnded(myId, friendId);
       
       emitToUser(io, myId, "friend:list", getFriendList(myId));
       emitSyncState(io, myId);
@@ -1401,7 +1413,7 @@ function registerSocketHandlers(io) {
       }
     });
 
-    socket.on("dm:send", async ({ toUserId, tempId, text, mediaUrl, mediaType, mimeType, size, originalName, duration, replyTo, forwarded, poll: pollInput, poke } = {}) => {
+    socket.on("dm:send", async ({ toUserId, tempId, text, mediaUrl, mediaType, mimeType, size, originalName, duration, replyTo, forwarded, poll: pollInput, poke, spoiler: spoilerFlag, mediaSpoiler: mediaSpoilerFlag } = {}) => {
       let pollDraft = null;
       // "Dürt" (DM serisi): an empty message with media_type "poke", friends only, one per pair per
       // 5 minutes, counts for the streak, earns no DesCoin (lib/dmStreaks).
@@ -1440,7 +1452,7 @@ function registerSocketHandlers(io) {
       if (typeof text === "string" && text.includes("<")) {
         text = await require("../lib/serverExpressions/extrasStore").sanitizeForSender(text, { senderId: myId });
       }
-      if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card" || mediaType === "poke") mediaType = null;
+      if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card" || mediaType === "poke" || mediaType === "birthday_card" || mediaType === "chat_game") mediaType = null;
       if (bannedUserIds.has(myId)) {
         appendErrorLog("dm:send", "User is banned", { toUserId }, myId, me.username);
         return emitDmError({ message: "You are banned.", tempId: tempId || null, toUserId });
@@ -1550,7 +1562,13 @@ function registerSocketHandlers(io) {
       const { voiceNoteSeconds, voiceNoteContent } = require("../lib/voiceNote");
       const voiceDuration = isVoice ? voiceNoteSeconds({ duration, text }) : null;
       const storedText = isVoice ? voiceNoteContent({ duration, text }) : (text || "");
-      const dmRow = {
+      // Spoiler picture / video (draft A): `spoiler: true` or a SPOILER_ file name. The name
+      // gets the prefix too, so the flag survives before the media_spoiler column exists.
+      const spoilerLib = require("../lib/spoiler");
+      const mediaSpoiler = !isPoke && !isVoice && Boolean(mediaUrl) && spoilerLib.canSpoilerMedia(mediaType)
+        && (spoilerLib.mediaSpoilerFlag({ spoiler: spoilerFlag, mediaSpoiler: mediaSpoilerFlag }) || spoilerLib.isSpoilerName(originalName));
+      if (mediaSpoiler) originalName = spoilerLib.spoilerName(originalName);
+      const dmRow = spoilerLib.withSpoilerColumn("dm_messages", {
         from_user_id: myId,
         to_user_id: toUserId,
         content: storedText,
@@ -1561,7 +1579,7 @@ function registerSocketHandlers(io) {
         original_name: originalName || null,
         duration: voiceDuration,
         reply_to: replyMeta,
-      };
+      }, mediaSpoiler);
       if (planDmSend({ friends: friendsOk }) === "request") {
         const preview = messageRequestPreview({ text, mediaType, mediaUrl });
         const request = await upsertMessageRequest(supabase, {
@@ -1691,6 +1709,7 @@ function registerSocketHandlers(io) {
         duration: voiceDuration,
         replyTo: replyMeta,
         timestamp,
+        ...(mediaSpoiler ? { mediaSpoiler: true } : {}),
         ...(pollSnapshot ? { poll: pollSnapshot } : {}),
       };
       cacheDmMessages(convKey(myId, toUserId), [{ ...messagePayload, to: { id: toUserId } }]);
@@ -1726,13 +1745,15 @@ function registerSocketHandlers(io) {
           emitToUser(io, toUserId, "mention:received", {
             dmConversationId: myId,
             from: me.username,
-            text,
+            text: spoilerLib.maskSpoilers(text),
           });
         }
       }
 
       // Growth 3B: shared streak, today's tasks, return tracking (lib/reengage/hooks.js).
       require("../lib/reengage/hooks").onDm(myId, toUserId);
+      // Doğum günü: a typed wish on the friend's birthday joins their "Gelen kutlamalar" list.
+      if (!isPoke && !isVoice && storedText) require("../lib/birthdays").noteDm(myId, toUserId, storedText, messageId);
 
       // Wake backgrounded clients (web push + FCM) when the recipient isn't
       // looking at this DM. Mentions get a distinct payload for notification UX.
@@ -1744,11 +1765,13 @@ function registerSocketHandlers(io) {
           if (!muted && notifyOk) {
             const { sendDmMessagePush, sendMentionPush } = require("../lib/webPush");
             // Voice / attachment / empty previews are catalog text, localized per recipient (lib/webPush.js).
-            const literalPreview = isVoice || mediaUrl ? "" : String(storedText || text || "").slice(0, 140);
-            const previewKey = isPoke ? "push.pokePlain" : isVoice ? "push.voicePlain" : mediaUrl ? "push.attachmentPlain" : literalPreview ? null : "push.newMessage";
+            // Spoiler: hidden parts masked before the cut, a spoiler picture is a label (no thumbnail).
+            const shownText = spoilerLib.maskSpoilers(String(storedText || text || ""));
+            const literalPreview = isVoice || mediaUrl ? "" : shownText.slice(0, 140);
+            const previewKey = isPoke ? "push.pokePlain" : isVoice ? "push.voicePlain" : mediaSpoiler ? spoilerLib.spoilerMediaKey(mediaType) : mediaUrl ? "push.attachmentPlain" : literalPreview ? null : "push.newMessage";
             const preview = literalPreview || bt("en", previewKey);
-            const previewKind = isVoice ? "voice" : mediaUrl ? "media" : "text";
-            const rawText = isVoice ? "" : String(storedText || text || "").slice(0, 140);
+            const previewKind = isVoice ? "voice" : mediaSpoiler ? (mediaType === "video" ? "spoiler-video" : "spoiler") : mediaUrl ? "media" : "text";
+            const rawText = isVoice ? "" : shownText.slice(0, 140);
             const fromRef = me.username || { key: "push.someone" };
             if (dmMentioned) {
               void sendMentionPush([toUserId], {
@@ -2086,6 +2109,16 @@ function registerSocketHandlers(io) {
       return Boolean(friends.get(myId)?.has(toUserId));
     };
 
+    // Aramayı devret: move this account's live DM call to another of its devices (lib/callHandoff).
+    require("../lib/callHandoff").registerCallHandoff(socket, {
+      io,
+      myId,
+      emitToUser,
+      mayCallSignal,
+      getPendingCall,
+      publicUser: (id) => enrichFriendEntry(id) || getCachedPublicUser(id) || null,
+    });
+
     socket.on("call:answer", ({ toUserId, answer } = {}, ack) => {
       // 3.0.0 (C3): delivery ack; the client re-sends after 3 s without it.
       if (typeof ack === "function") ack({ ok: true });
@@ -2166,6 +2199,9 @@ function registerSocketHandlers(io) {
       if (typeof ack === "function") ack({ ok: true });
       if (typeof toUserId !== "string") return;
       emitToUser(io, toUserId, "call:ended", { fromUserId: myId });
+      // Aramayı devret: a device of mine that handed this call off shows "Buraya geri al";
+      // the call is over now, so that strip goes away.
+      socket.to(`user:${myId}`).emit("call:handoff:away-ended", { peerId: toUserId });
       // Hung up before the callee answered (older caller clients send end,
       // not cancel): the callee's other devices must stop ringing too.
       getRingFanout(io).endRingByPair(myId, toUserId, "cancelled");
@@ -2356,6 +2392,17 @@ function registerSocketHandlers(io) {
         // 3.0.0 (C2): sender's outbound audio verified flowing; omitted by old clients.
         ...(typeof sending === "boolean" ? { sending } : {}),
       });
+    });
+
+    // Connection bar (draft A): this side's own link summary for the other person of an
+    // answered DM call (lib/connectionBar/model.js, numbers only, never an address).
+    socket.on("call:quality", ({ toUserId, q } = {}) => {
+      if (typeof toUserId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(toUserId) || toUserId === myId) return;
+      if (!require("./serverChannelHandlers").allowSocketEvent(socket, "netq", netq.RATE_MAX, netq.RATE_WINDOW_MS)) return;
+      if (!isActiveDmCall(myId, toUserId)) return;
+      const next = netq.sanitizeQuality(q);
+      if (!next) return;
+      emitToUser(io, toUserId, "call:quality", { fromUserId: myId, q: next });
     });
 
     // 2.11.1 security: the old generic "room:join" / "room:message" events let any
@@ -2695,7 +2742,7 @@ function registerSocketHandlers(io) {
         .eq("to_user_id", toUserId)
         .maybeSingle();
       if (!current) return fail("Failed to edit message.");
-      if (["poll_v2", "poll_end", "app_card"].includes(current.media_type)) return fail("This message can't be edited as text.");
+      if (["poll_v2", "poll_end", "app_card", "birthday_card", "poke", "chat_game"].includes(current.media_type)) return fail("This message can't be edited as text.");
 
       const key = convKey(myId, toUserId);
       cluster.invalidate("dmConv", key); // other nodes drop their cached copy of this thread
@@ -2883,7 +2930,7 @@ function registerSocketHandlers(io) {
       if (!socket.rooms.has(`group:${groupId}`)) return fail("Failed to edit message.");
       {
         const { data: kind } = await supabase.from("group_messages").select("media_type").eq("id", messageId).eq("group_id", groupId).maybeSingle();
-        if (["poll_v2", "poll_end", "app_card"].includes(kind?.media_type)) return fail("This message can't be edited as text.");
+        if (["poll_v2", "poll_end", "app_card", "chat_game"].includes(kind?.media_type)) return fail("This message can't be edited as text.");
       }
       
       const editedAt = new Date().toISOString();
@@ -3123,6 +3170,7 @@ function registerSocketHandlers(io) {
     registerServerChannelHandlers(io, socket);
     registerServerVoiceHandlers(io, socket);
     registerPollHandlers(io, socket);
+    require("./whiteboardHandlers").registerWhiteboardHandlers(io, socket);
   });
 }
 

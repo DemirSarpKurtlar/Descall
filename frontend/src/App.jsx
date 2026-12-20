@@ -1,8 +1,20 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
+import { attachDailyWheelSocket, resetDailyWheel } from "./lib/dailyWheelStore";
+import { attachAnniversarySocket, refreshAnniversaryToday, resetAnniversaries } from "./lib/friendAnniversaryStore";
+import { bindChatGameSocket, setChatGamesMe } from "./lib/chatGames/store";
+import { attachWhiteboardSocket } from "./lib/whiteboard/session.js";
+import { noteTextChannel } from "./lib/whiteboard/share.js";
+import { WhiteboardInviteHost } from "./components/whiteboard/WhiteboardStage.jsx";
 import { attachStoriesSocket, openStoryViewer, resetStories } from "./lib/stories/store";
+import { attachUnreadMarksSocket, clearUnreadMark, getUnreadMark, loadUnreadMarks, markUnread as markUnreadStore, noteUnreadMarkMessage, resetUnreadMarks, restoreUnreadMark, syncUnreadMarkLoaded, unreadMarksReady, useUnreadMarks } from "./lib/unreadMarksStore";
+import { markKey as unreadMarkKey, overlayCounts as overlayUnreadMarks } from "./lib/unreadMarks";
+import { attachBirthdaysSocket, resetBirthdays } from "./lib/birthdays/store.js";
+import { attachCloseFriendsSocket, resetCloseFriends } from "./lib/closeFriends/store";
+import { attachYearSocket } from "./lib/yearRecap/store";
 import { storyIdFromSearch, storyNotificationTarget } from "./lib/stories/links";
 import { pokePreviewToken, storyReactPreviewToken } from "./lib/listPreview";
+import { maskSpoilers } from "./lib/spoiler.js";
 import { notePokeRefused, clearPoke, confirmPoke, pendingPokePeer, _resetPokeState } from "./components/streaks/pokeState.js";
 import { syncThemePalette } from "./lib/themeDocument";
 import { mmss } from "./components/streaks/streakUi.js";
@@ -12,6 +24,7 @@ import { isDesktopShell, isTauriShell, premiumBridge } from "./lib/desktopShell.
 import { invalidateProfile, clearProfileCache } from "./lib/profileCache.js";
 import { textI18n, localizeDeep, serverMessage } from "./i18n/serverText.js";
 import { notificationNames, rememberServerList } from "./lib/serverL10n.js";
+import { isTempCreator, requestTempRoomOpen } from "./lib/tempVoiceRooms.js";
 import { registerServerChannels, setUnknownChannelLabel } from "./lib/channelMentions";
 import { dismissBootSplashFromApp, reportBootPhase } from "./lib/bootSplashDirect.js";
 import { pageHiddenFromUser } from "./lib/appVisibility.js";
@@ -29,6 +42,10 @@ const GroupInviteLanding = lazy(() => import("./components/groups/GroupInviteLan
 const ServerVanityLanding = lazy(() => import("./components/servers/ServerVanityLanding"));
 const ServerInviteLanding = lazy(() => import("./components/servers/ServerInviteLanding"));
 const ServerEventsHost = lazy(() => import("./components/servers/events/ServerEventsHost.jsx"));
+// Doğrudan ses linki (descall.com/v/<code>, voice-link draft A): landing + in-app prompt / room toast.
+const VoiceLinkLanding = lazy(() => import("./components/servers/voiceLink/VoiceLinkLanding.jsx"));
+const VoiceLinkHost = lazy(() => import("./components/servers/voiceLink/VoiceLinkHost.jsx"));
+const TempRoomHost = lazy(() => import("./components/servers/tempRooms/TempRoomHost.jsx"));
 import {
   parseServerInviteFromLocation,
   serverInvitePath,
@@ -116,7 +133,8 @@ import { apiBase, fallbackToPrimaryNode, isNodeDownStatus, isOnSecondaryNode } f
 import { preloadIceServers, refreshIceServers } from "./lib/iceConfig";
 import { optimisticSessionReady } from "./lib/bootSession";
 import { mergeIncomingDmMessage, mergeIncomingChatMessage, shouldAcceptLiveMessage } from "./lib/liveMessageMerge";
-import { isPushToTalkRelease, isTextEntryTarget, matchPushToTalkEvent, pttBindingTypesText, readVoiceProfile } from "./lib/voiceProfile";
+import { isPushToTalkRelease, isTextEntryTarget, matchPushToTalkEvent, pttBindingTypesText, readVoiceProfile, writeLocalMute } from "./lib/voiceProfile";
+import { parseVoiceLinkFromLocation, voiceLinkPath, voicePlan, errorRow } from "./lib/voiceLink.js";
 import { createPttFocusGuard } from "./lib/pttFocusGuard.js";
 import { useCall } from "./hooks/useCall";
 import { useStableHandler } from "./hooks/useStableHandler";
@@ -171,6 +189,7 @@ import { isCasinoSlash } from "./lib/casinoCommands";
 import { isDmSlashCommand } from "./lib/slashCommands";
 import { isNativeIOS } from "./lib/platform";
 import { hapticError, hapticImpactMedium, hapticReceive, hapticSuccess } from "./lib/fluid/haptics";
+import { EnvelopeSimple as MarkUnreadToastIcon } from "./components/ui/Icon.jsx";
 import { resolveMessageDeleted, resolveMessageDeleteFailed } from "./lib/messageDeleteFeedback";
 import { trackMessageEdit, resolveMessageEdited, resolveMessageEditFailed, cancelMessageEdit } from "./lib/messageEditFeedback";
 import { GlassConfirmHost } from "./components/ui/GlassConfirm";
@@ -271,11 +290,16 @@ const AppLayout = memoStableProps(AppLayoutView, "AppLayout");
 const CallTapCard = memoStableProps(CallTapCardView, "CallTapCard");
 const SpecialBadgeHost = memoStableProps(SpecialBadgeHostView, "SpecialBadgeHost");
 const CallCoinSummaryHost = lazy(() => import("./components/descoin/CallCoinSummaryHost.jsx"));
+const ConnectionCardHost = lazy(() => import("./components/connectionBar/ConnectionCardHost.jsx"));
 // Screen share start card (hazırlanıyor / başarısız + Tekrar dene), DM, group and server voice.
 const ScreenShareStartCard = lazy(() => import("./components/call/ScreenShareStartCard.jsx"));
 const StreakCelebrationHost = lazy(() => import("./components/streaks/StreakCelebrationHost.jsx"));
+const AnniversaryNoticeHost = lazy(() => import("./components/anniversary/AnniversaryNoticeHost.jsx"));
 const StoryShareHost = lazy(() => import("./components/story/StoryShareHost.jsx"));
 const StoryHost = lazy(() => import("./components/stories/StoryHost.jsx"));
+const BirthdayHost = lazy(() => import("./components/birthdays/BirthdayHost.jsx"));
+const DailyWheelHost = lazy(() => import("./components/store/wheel/DailyWheelHost.jsx"));
+const YearHost = lazy(() => import("./components/yearRecap/YearHost.jsx"));
 // Davet Merkezi (growth phase 4, 4A): dashboard host + the /r/<username> invite landing.
 const InviteCenterHost = lazy(() => import("./components/invites/InviteCenterHost.jsx"));
 const FriendInviteLanding = lazy(() => import("./components/invites/FriendInviteLanding.jsx"));
@@ -287,6 +311,7 @@ const PlusHost = lazy(() => import("./plus2/PlusHost.jsx"));
 const AnnouncementLive = lazy(() => import("./components/announcements/AnnouncementLive.jsx"));
 const AdminBroadcastPopup = lazy(() => import("./components/admin/AdminBroadcastPopup"));
 const CallOverlay = lazy(() => import("./components/CallOverlay"));
+const CallHandoffHost = lazy(() => import("./components/calls/handoff/CallHandoffHost.jsx"));
 // Phone in-call pill "Ada": the minimized form of every call on a phone.
 const AdaCallHost = lazy(() => import("./components/calls/AdaCallHost"));
 import CallTapCardView from "./components/voice/CallTapCard";
@@ -485,6 +510,7 @@ function normalizeGroupMessage(m) {
     mediaUrl: m.media_url,
     mediaType: voice.isVoice ? "voice" : m.media_type,
     originalName: m.original_name,
+    mediaSpoiler: m.media_spoiler === true || m.mediaSpoiler === true || undefined,
     size: m.file_size,
     duration: voice.duration ?? m.duration ?? null,
     reactions: Array.isArray(m.reactions) ? m.reactions : [],
@@ -515,7 +541,8 @@ function previewMediaBody(msg, t = (k) => k) {
   if (msg?.type === "call_summary" || (text.startsWith("{") && text.includes('"call_summary"'))) {
     return t("📞 Call");
   }
-  if (text) return text;
+  // Spoiler parts read "[spoiler]" in the list (draft A); masked before any cut.
+  if (text) return maskSpoilers(text, t("spo.mask"));
   if (msg?.mediaType === "image") return t("📷 Photo");
   if (msg?.mediaType === "voice" || msg?.mediaType === "audio") return t("🎤 Voice message");
   if (msg?.mediaUrl) return t("📎 Attachment");
@@ -544,7 +571,7 @@ function formatGroupPreviewFromMsg(msg, t = (k) => k, meId = null) {
   const who = previewSenderName(msg);
   let body = null;
   const text = String(msg.text || "").trim();
-  if (text) body = text;
+  if (text) body = maskSpoilers(text, t("spo.mask"));
   else if (msg.mediaType === "image") body = t("📷 Photo");
   else if (msg.mediaType === "voice" || msg.mediaType === "audio") body = t("🎤 Voice message");
   else if (msg.mediaUrl) body = t("📎 Attachment");
@@ -679,6 +706,9 @@ export default function App() {
     };
   }, []);
   const [me, setMe] = useState(() => normalizeUser(getUser()));
+  useEffect(() => {
+    setChatGamesMe(me?.id || null);
+  }, [me?.id]);
   // Gizli Geçit (hidden badge #71): Konami code / 7 taps on a Descall logo while signed in.
   useBadgeSecrets(Boolean(me?.id));
   // Sign-out or another account: profiles cached for the last session (profile window and hover
@@ -704,6 +734,17 @@ export default function App() {
     }
   });
   const [serverInviteAuthOpen, setServerInviteAuthOpen] = useState(false);
+  // Doğrudan ses linki (/v/:code): same pattern as server invites, kept in state.
+  const [voiceLinkCode, setVoiceLinkCode] = useState(() => {
+    try {
+      return parseVoiceLinkFromLocation(window.location);
+    } catch {
+      return null;
+    }
+  });
+  const [voiceLinkAuthOpen, setVoiceLinkAuthOpen] = useState(false);
+  // "Kanala geç?" while already in another voice channel ({ server, channel, other, micMuted }).
+  const [voiceLinkSwitch, setVoiceLinkSwitch] = useState(null);
   // Nov 2026: the landing ({ kind: "server" | "vanity" | "group", value: code / slug }) resumed
   // right after the visitor signed up / logged in from it. That landing joins by itself, once.
   // Keyed by the code: another invite opened later in the app stays a click.
@@ -749,6 +790,12 @@ export default function App() {
   const [dmPrefs, setDmPrefs] = useState(() => readCachedDmPrefs(normalizeUser(getUser())?.id));
   const [groupUnread, setGroupUnread] = useState({});
   const [channelUnread, setChannelUnread] = useState({});
+  // "Okunmadı olarak işaretle" (draft A): the user's marks laid over the unread counts for
+  // every badge (lists, rail, tab bar, tray, widgets). The raw counts stay as they are.
+  const unreadMarks = useUnreadMarks();
+  const dmUnreadShown = useMemo(() => overlayUnreadMarks(dmUnread, unreadMarks, "dm"), [dmUnread, unreadMarks]);
+  const groupUnreadShown = useMemo(() => overlayUnreadMarks(groupUnread, unreadMarks, "group"), [groupUnread, unreadMarks]);
+  const channelUnreadShown = useMemo(() => overlayUnreadMarks(channelUnread, unreadMarks, "channel"), [channelUnread, unreadMarks]);
   const [dmLastActivity, setDmLastActivity] = useState({});
   const [groupLastActivity, setGroupLastActivity] = useState({});
   const [dmPreviews, setDmPreviews] = useState({});
@@ -766,7 +813,7 @@ export default function App() {
   const earlyListsFetchRef = useRef(null);
   const [groupsLoaded, setGroupsLoaded] = useState(false);
   const [messagesLoading, setMessagesLoading] = useState(false);
-  const [unreadMarker, setUnreadMarker] = useState(null); // { key, count }
+  const [unreadMarker, setUnreadMarker] = useState(null); // { key, count, fromId? }
   const [friendNotice, setFriendNotice] = useState("");
   const [notifPermission, setNotifPermission] = useState(() => notificationService.getPermissionState());
   const [socketApi, setSocketApi] = useState(null);
@@ -958,6 +1005,12 @@ export default function App() {
     []
   );
   const serverVoice = useServerVoice(socketApi);
+  // Ortak beyaz tahta: the live board of the call follows the current socket.
+  useEffect(() => attachWhiteboardSocket(socketApi, me?.id ?? null), [socketApi, me?.id]);
+  // "Sohbete gönder" from a voice channel board defaults to the last text channel opened there.
+  useEffect(() => {
+    if (activeView === "servers" && activeServer?.id && activeChannel?.id && isTextLikeChannel(activeChannel)) noteTextChannel(activeServer.id, activeChannel.id);
+  }, [activeView, activeServer?.id, activeChannel]);
   // Electron always-on-top voice overlay, mirrors whichever surface (DM
   // call / group hangout / server voice) is currently active.
   useElectronOverlay({ call, groupCall, serverVoice });
@@ -1024,6 +1077,29 @@ export default function App() {
   useEffect(() => {
     if (!socketApi || !me?.id) return undefined;
     return attachStoriesSocket(socketApi, me.id);
+  }, [socketApi, me?.id]);
+  // "Okunmadı olarak işaretle" (draft A, lib/unreadMarksStore.js): marks load once signed in,
+  // stay live through unread:mark (other tabs / devices) and reload on every reconnect.
+  useEffect(() => {
+    if (!me?.id) return undefined;
+    void loadUnreadMarks();
+    if (!socketApi) return undefined;
+    return attachUnreadMarksSocket(socketApi);
+  }, [socketApi, me?.id]);
+  // Birthdays (lib/birthdays/store.js): one feed load per session, then birthday:* socket events.
+  useEffect(() => {
+    if (!socketApi || !me?.id) return undefined;
+    return attachBirthdaysSocket(socketApi, me.id);
+  }, [socketApi, me?.id]);
+  // Yakın arkadaşlar (lib/closeFriends/store.js): my own list, one load per session.
+  useEffect(() => {
+    if (!socketApi || !me?.id) return undefined;
+    return attachCloseFriendsSocket(socketApi);
+  }, [socketApi, me?.id]);
+  // Descall Yılın (lib/yearRecap/store.js): one GET /api/year per account, again on `year:ready`.
+  useEffect(() => {
+    if (!socketApi || !me?.id) return undefined;
+    return attachYearSocket(socketApi, me.id);
   }, [socketApi, me?.id]);
   // Push / web push / universal link `/?story=<id>` opens the viewer on that story (once signed in).
   useEffect(() => {
@@ -1291,6 +1367,7 @@ export default function App() {
       ...prev,
       [channelId]: (prev[channelId] || 0) + 1,
     }));
+    noteUnreadMarkMessage(unreadMarkKey("channel", channelId));
   }, []);
   const bumpChannelUnreadRef = useRef(bumpChannelUnread);
   bumpChannelUnreadRef.current = bumpChannelUnread;
@@ -2707,6 +2784,8 @@ export default function App() {
           }));
         }
         if (activeDmRef.current?.id !== convWith) {
+          // A marked chat (draft A) counts the new message too.
+          noteUnreadMarkMessage(unreadMarkKey("dm", convWith));
           // "Sessiz gönder" (share sheet): unread, but no sound and no notification.
           if (normalizedMsg.type !== "call_summary" && !storyReactDm && !pref?.muted && allowNotify("dm", convWith) && !message?.silent) {
             playUiSound("message");
@@ -2900,6 +2979,7 @@ export default function App() {
         mediaUrl: message.media_url,
         mediaType: voice.isVoice ? "voice" : message.media_type,
         originalName: message.original_name,
+        mediaSpoiler: message.media_spoiler === true || message.mediaSpoiler === true || undefined,
         size: message.file_size,
         duration: voice.duration ?? message.duration ?? null,
         replyTo: message.replyTo || message.reply_to || null,
@@ -2931,6 +3011,7 @@ export default function App() {
       if (!isFromMe && isBlockedByMe(normalized.from?.id)) return;
       if (!isFromMe && !isActiveGroup) {
         setGroupUnread((prev) => ({ ...prev, [groupId]: (prev[groupId] || 0) + 1 }));
+        noteUnreadMarkMessage(unreadMarkKey("group", groupId));
         // "Sessiz gönder" (share sheet): counted as unread, no sound, no notification.
         if (message?.silent) return;
         if (allowNotify("group", groupId)) playUiSound("message");
@@ -3418,6 +3499,13 @@ export default function App() {
     // DM serisi (lib/dmStreakStore.js): views per friend, milestones, restores.
     attachDmStreakSocket(socket);
     void refreshDmStreaks({ force: true });
+    // Günlük çark (lib/dailyWheelStore.js): status refresh on wheel:updated / reconnect.
+    attachDailyWheelSocket(socket);
+    // Arkadaşlık yıl dönümü (lib/friendAnniversaryStore.js): today's list + the 09:00 notice.
+    attachAnniversarySocket(socket);
+    void refreshAnniversaryToday({ force: true });
+    // Chat mini games (lib/chatGames/store.js): live cards and chat list lines.
+    bindChatGameSocket(socket);
 
     // Message DesCoin cap reached: one notice per window (backend lib/descoinMessageReward.js).
     socket.on("descoin:cap", ({ kind, scope, limit, resetAt } = {}) => {
@@ -3827,7 +3915,12 @@ export default function App() {
   const handleLogout = () => {
     chatCacheLiveRef.current = false;
     resetDmStreaks();
+    resetDailyWheel();
+    resetAnniversaries();
     resetStories();
+    resetUnreadMarks();
+    resetBirthdays();
+    resetCloseFriends();
     _resetPokeState();
     // Bump epoch so any in-flight getMe/socket reconnect cannot restore the session.
     sessionEpochRef.current += 1;
@@ -4244,6 +4337,102 @@ export default function App() {
     };
   }, [activeView, activeServer?.id, activeChannel?.id, activeChannel?.type]);
 
+  // "Okunmadı olarak işaretle" (draft A "Çizgi taşınır", lib/unreadMarksStore.js).
+  // The open chat as a mark target, and its mark while it has one.
+  const activeMarkTarget = useMemo(() => {
+    if (activeDmUser?.id) return { kind: "dm", id: String(activeDmUser.id) };
+    if (activeGroup?.id) return { kind: "group", id: String(activeGroup.id) };
+    if (activeView === "servers" && activeChannel?.id && activeServer?.id && isTextLikeChannel(activeChannel)) {
+      return { kind: "channel", id: String(activeChannel.id), serverId: String(activeServer.id) };
+    }
+    return null;
+  }, [activeDmUser?.id, activeGroup?.id, activeView, activeChannel?.id, activeChannel?.type, activeServer?.id]);
+  const activeMarkKey = activeMarkTarget ? unreadMarkKey(activeMarkTarget.kind, activeMarkTarget.id) : null;
+  const activeMark = activeMarkKey ? unreadMarks[activeMarkKey] || null : null;
+  const activeMarkTargetRef = useRef(null);
+  activeMarkTargetRef.current = activeMarkTarget;
+  // Entering a marked chat reads it the normal way: the line stays above the marked
+  // message for this visit and the mark goes (on every device). A mark made while the
+  // chat is open stays until the chat is left and entered again, or "Okundu işaretle".
+  const enteredMarkKeyRef = useRef(null);
+  useEffect(() => {
+    if (enteredMarkKeyRef.current === activeMarkKey) return;
+    enteredMarkKeyRef.current = activeMarkKey;
+    if (!activeMarkKey) return;
+    const m = getUnreadMark(activeMarkKey);
+    if (!m) return;
+    setUnreadMarker((prev) => ({
+      key: activeMarkKey,
+      count: Math.max(m.count || 1, prev?.key === activeMarkKey ? prev.count || 0 : 0),
+      fromId: m.fromId,
+      fromAt: m.fromAt,
+    }));
+    void clearUnreadMark({ kind: m.kind, id: m.id, serverId: m.serverId });
+  }, [activeMarkKey]);
+  // The open marked chat's badge follows its loaded messages.
+  const activeMarkMessages = !activeMarkTarget
+    ? null
+    : activeMarkTarget.kind === "dm"
+      ? dmByUserId[activeMarkTarget.id]
+      : activeMarkTarget.kind === "group"
+        ? groupMessagesById[activeMarkTarget.id]
+        : channelMessagesById[activeMarkTarget.id];
+  useEffect(() => {
+    if (!activeMarkKey || !activeMark || !Array.isArray(activeMarkMessages)) return;
+    syncUnreadMarkLoaded(activeMarkKey, activeMarkMessages, myIdRef.current);
+  }, [activeMarkKey, activeMark?.fromId, activeMarkMessages]);
+  const markMsgsRef = useRef({});
+  markMsgsRef.current = { dm: dmByUserId, group: groupMessagesById, channel: channelMessagesById };
+  /** Mark a chat unread from `message` (null = the whole chat). Phones get the draft's banner. */
+  const markChatUnread = useCallback(async (target, message = null) => {
+    if (!target) return { ok: false };
+    const messages = markMsgsRef.current[target.kind]?.[target.id];
+    const res = await markUnreadStore(target, { message, messages, myId: myIdRef.current });
+    if (!res.ok) {
+      if (res.code !== "not_ready") { hapticError(); toast(t("mku.failed"), "error"); }
+      return res;
+    }
+    hapticSuccess();
+    if (appIsMobile) {
+      toast(t("mku.doneTitle"), "info", {
+        subtitle: t("mku.doneSub"),
+        icon: MarkUnreadToastIcon,
+        className: "mku-toast",
+        actionLabel: t("mku.undo"),
+        action: "undo",
+        testId: "mku-toast",
+        onOpen: () => { void restoreUnreadMark(target, res.prev); },
+      });
+    }
+    return res;
+  }, [appIsMobile, t, toast]);
+  const markActiveMessageUnread = useCallback((message) => {
+    void markChatUnread(activeMarkTargetRef.current, message);
+  }, [markChatUnread]);
+  const markActiveChatRead = useCallback(() => {
+    const target = activeMarkTargetRef.current;
+    if (target) void clearUnreadMark(target);
+    setUnreadMarker(null);
+  }, []);
+  // List rows (DM / group / channel): mark the whole chat, or read a marked one.
+  useEffect(() => {
+    const onMark = (e) => {
+      const d = e?.detail || {};
+      if (!d.kind || !d.id) return;
+      const target = { kind: d.kind, id: String(d.id), serverId: d.serverId ? String(d.serverId) : null };
+      if (d.read) {
+        void clearUnreadMark(target);
+        if (activeMarkTargetRef.current && unreadMarkKey(target.kind, target.id) === unreadMarkKey(activeMarkTargetRef.current.kind, activeMarkTargetRef.current.id)) setUnreadMarker(null);
+        if (target.kind === "group") setGroupUnread((u) => { if (!u[target.id]) return u; const n = { ...u }; delete n[target.id]; return n; });
+        if (target.kind === "channel") window.dispatchEvent(new CustomEvent("descall:server-mark-read", { detail: { channelIds: [target.id] } }));
+        return;
+      }
+      void markChatUnread(target, null);
+    };
+    window.addEventListener("descall:mark-unread", onMark);
+    return () => window.removeEventListener("descall:mark-unread", onMark);
+  }, [markChatUnread]);
+
   // A5: "Okundu olarak işaretle" from the server/folder long-press menus.
   useEffect(() => {
     const onMarkRead = (e) => {
@@ -4450,6 +4639,8 @@ export default function App() {
         Boolean(inviteCode) ||
         Boolean(peekPendingLanding("group")) ||
         Boolean(serverInviteCode) ||
+        Boolean(voiceLinkCode) ||
+        Boolean(peekPendingLanding("voice")) ||
         Boolean(serverVanitySlug) ||
         Boolean(peekPendingLanding("vanity")) ||
         Boolean(peekPendingServerInvite());
@@ -4692,6 +4883,18 @@ export default function App() {
     }
     if (action === "unread") {
       const unread = dm.unreadCount || 0;
+      const markTarget = { kind: "dm", id: String(dm.id) };
+      // Draft A: a marked chat reads again; an unread one is marked through the marks API
+      // (badge 1, line above the newest message, the open chat stays open).
+      if (getUnreadMark(unreadMarkKey("dm", dm.id))) {
+        void clearUnreadMark(markTarget);
+        if (activeDmRef.current?.id === dm.id) setUnreadMarker(null);
+        if (!(dmUnread[dm.id] > 0) && !dmPrefsRef.current[dm.id]?.markedUnread) return;
+      }
+      if (unread <= 0 && unreadMarksReady()) {
+        const res = await markChatUnread(markTarget, null);
+        if (res.ok || res.code !== "not_ready") return;
+      }
       if (unread > 0) {
         setDmUnread((u) => {
           const n = { ...u };
@@ -4722,7 +4925,7 @@ export default function App() {
         if (location.pathname.startsWith("/direct/")) navigate("/direct");
       }
     }
-  }, [persistDmPref, location.pathname, navigate]);
+  }, [persistDmPref, location.pathname, navigate, markChatUnread, dmUnread]);
 
   const handleOpenDm = (friend) => {
     if (!friend || !friend.id) {
@@ -5391,11 +5594,12 @@ export default function App() {
         // "" = the newest message was deleted and none is left (polish messaging-11).
         lastMessage: dmPreviews[f.id] === "" ? null : (dmPreviews[f.id] || f.lastMessage || cachedPreview || null),
         lastActivity: dmLastActivity[f.id] || f.lastActivity || cachedActivity || null,
-        unreadCount: dmUnread[f.id] || 0,
+        unreadCount: dmUnreadShown[f.id] || 0,
+        unreadMarked: Boolean(unreadMarks[unreadMarkKey("dm", f.id)]),
       };
     });
     return applyDmListPrefs(list, dmPrefs);
-  }, [friends, dmLastActivity, dmPreviews, dmUnread, dmByUserId, dmPrefs, t]);
+  }, [friends, dmLastActivity, dmPreviews, dmUnreadShown, unreadMarks, dmByUserId, dmPrefs, t]);
 
   const sortedGroups = useMemo(() => {
     const list = (myGroups || []).map((g) => {
@@ -5409,12 +5613,13 @@ export default function App() {
         lastMessage: groupPreviews[g.id] === "" ? null : (groupPreviews[g.id] || g.lastMessage || cachedPreview || null),
         lastActivity:
           groupLastActivity[g.id] || g.lastActivity || cachedActivity || g.updated_at || g.created_at || null,
-        unreadCount: groupUnread[g.id] || 0,
+        unreadCount: groupUnreadShown[g.id] || 0,
+        unreadMarked: Boolean(unreadMarks[unreadMarkKey("group", g.id)]),
       };
     });
     // Pinned first, then latest of last message / created / I joined.
     return sortListItems(list);
-  }, [myGroups, groupLastActivity, groupPreviews, groupUnread, groupMessagesById, t]);
+  }, [myGroups, groupLastActivity, groupPreviews, groupUnreadShown, unreadMarks, groupMessagesById, t]);
 
   // Friends tab and requests: same Discord order as the chats.
   const orderedFriends = useMemo(
@@ -5482,6 +5687,15 @@ export default function App() {
     };
   }, []);
 
+  // In-app navigation to a voice link (deep link → navigate, a link in chat).
+  useEffect(() => {
+    const code = parseVoiceLinkFromLocation(location);
+    if (code) {
+      setVoiceLinkCode((prev) => (prev === code ? prev : code));
+      setVoiceLinkAuthOpen(false);
+    }
+  }, [location.pathname]);
+
   // In-app navigation to an invite URL (iOS deep link → navigate, chat links).
   useEffect(() => {
     const code = parseServerInviteFromLocation(location);
@@ -5537,6 +5751,15 @@ export default function App() {
         setServerInviteAuthOpen(false);
         setLandingAutoJoin({ kind: "server", value: pendingServerInvite });
         const nextPath = serverInvitePath(pendingServerInvite);
+        if (nextPath && location.pathname !== nextPath) navigate(nextPath, { replace: true });
+        return;
+      }
+      const pendingVoice = takePendingLanding("voice");
+      if (pendingVoice) {
+        setVoiceLinkCode(pendingVoice);
+        setVoiceLinkAuthOpen(false);
+        setLandingAutoJoin({ kind: "voice", value: pendingVoice });
+        const nextPath = voiceLinkPath(pendingVoice);
         if (nextPath && location.pathname !== nextPath) navigate(nextPath, { replace: true });
         return;
       }
@@ -5703,6 +5926,105 @@ export default function App() {
     [finishServerInvite, navigate]
   );
 
+  // Voice link joined (or a member's direct join): open the server on that channel and enter
+  // voice, or ask first when the user already sits in another voice channel.
+  const voiceLinkLive = useRef({});
+  voiceLinkLive.current = { serverVoice, toast, t, socket: socketApi };
+  const enterVoiceFromLink = useCallback((serverId, channel, micMuted) => {
+    if (!serverId || !channel?.id) return;
+    if (typeof micMuted === "boolean") writeLocalMute(micMuted);
+    const startedAt = Date.now();
+    // Right after a sign-in the socket may still be connecting: wait for it (8 s at most).
+    const tryJoin = () => {
+      const L = voiceLinkLive.current;
+      const sv = L.serverVoice;
+      if (sv?.activeChannelId && String(sv.activeChannelId) === String(channel.id)) return;
+      if (L.socket?.connected && sv?.join) {
+        Promise.resolve(sv.join(serverId, channel)).catch(() => L.toast?.(L.t("vlk.errOther"), "error"));
+        return;
+      }
+      if (Date.now() - startedAt < 8000) setTimeout(tryJoin, 500);
+      else L.toast?.(L.t("vlk.errNetwork"), "error");
+    };
+    tryJoin();
+  }, []);
+
+  const finishVoiceLink = useCallback(() => {
+    clearPendingLanding("voice");
+    setVoiceLinkCode(null);
+    setVoiceLinkAuthOpen(false);
+    setLandingAutoJoin(null);
+  }, []);
+
+  const handleVoiceLinkJoined = useCallback(
+    (res, opts = {}) => {
+      finishVoiceLink();
+      const server = res?.server;
+      if (!server?.id) {
+        navigate("/servers", { replace: true });
+        return;
+      }
+      rememberLocalJoin(localJoinsRef.current, server.id);
+      setMyServers((prev) => {
+        const list = Array.isArray(prev) ? prev : [];
+        if (list.some((s) => s.id === server.id)) return list.map((s) => (s.id === server.id ? { ...s, ...server } : s));
+        return [...list, server];
+      });
+      const voice = res?.voice || null;
+      const vc = voice?.channel || null;
+      const channel = vc ? (server.channels || []).find((c) => String(c.id) === String(vc.id)) || vc : null;
+      setActiveDmUser(null);
+      setActiveGroup(null);
+      setActiveServer(server);
+      setActiveChannel(channel);
+      setActiveView("servers");
+      try {
+        navigate(serverPath(server, channel), { replace: true });
+      } catch {
+        /* ignore */
+      }
+      const sv = voiceLinkLive.current.serverVoice;
+      const otherId = sv?.activeChannelId || null;
+      let otherName = "";
+      if (otherId) {
+        for (const s of myServersRef.current || []) {
+          const hit = (s?.channels || []).find((c) => String(c.id) === String(otherId));
+          if (hit) {
+            otherName = hit.name || "";
+            break;
+          }
+        }
+      }
+      const plan = voicePlan(voice, { activeChannelId: otherId, activeChannelName: otherName });
+      // The card's switch; a member who skipped the card gets the link's own setting.
+      const micMuted = typeof opts.micMuted === "boolean" ? opts.micMuted : voice?.silent ? true : undefined;
+      if (plan.kind === "enter") enterVoiceFromLink(server.id, channel, micMuted);
+      else if (plan.kind === "switch") setVoiceLinkSwitch({ serverId: server.id, channel, other: plan.other, micMuted });
+      else if (plan.kind === "refused" && !opts.quiet) {
+        const row = errorRow(plan.reason);
+        if (row) toast(t(row.title, { n: 0, max: Number(vc?.userLimit) || 0 }), "warning", { subtitle: row.sub === "vlk.errNoAccessSub" ? t("vlk.errNoAccessSubHidden") : t(row.sub) });
+      }
+    },
+    [finishVoiceLink, navigate, enterVoiceFromLink, toast, t]
+  );
+
+  const dismissVoiceLink = useCallback(() => {
+    finishVoiceLink();
+    navigate(me ? "/servers" : "/", { replace: true });
+  }, [finishVoiceLink, navigate, me]);
+
+  const voiceLinkToInvite = useCallback(
+    (inviteCode) => {
+      finishVoiceLink();
+      const path = serverInvitePath(inviteCode);
+      if (path) {
+        setServerInviteCode(inviteCode);
+        navigate(path, { replace: true });
+      }
+    },
+    [finishVoiceLink, navigate]
+  );
+
   const dismissServerInvite = useCallback(() => {
     finishServerInvite();
     navigate(me ? "/servers" : "/", { replace: true });
@@ -5733,6 +6055,7 @@ export default function App() {
     (kind, mode) => {
       if (kind === "vanity") setServerVanityAuthOpen(true);
       else if (kind === "group") setInviteAuthOpen(true);
+      else if (kind === "voice") setVoiceLinkAuthOpen(true);
       else setServerInviteAuthOpen(true);
       const isElectronDesktop = isDesktopShell();
       // Native / desktop render AuthView directly; the web site opens its
@@ -5762,9 +6085,9 @@ export default function App() {
   }, []);
 
   // Descall+ desktop windows (Electron): unread, friends, DMs, status. Before the early returns.
-  usePremiumAppSnapshot({ me, friends, onlineUsers, dmUnread, groupUnread, dmLastActivity, myStatus, navigate, setStatus: handleStatusChange });
+  usePremiumAppSnapshot({ me, friends, onlineUsers, dmUnread: dmUnreadShown, groupUnread: groupUnreadShown, dmLastActivity, myStatus, navigate, setStatus: handleStatusChange });
   // Desktop tray panel (draft B): profile, status, badges, voice; runs the panel's app actions.
-  useDesktopTray({ me, myStatus, dmUnread, groupUnread, friendRequests, navigate, setStatus: handleStatusChange });
+  useDesktopTray({ me, myStatus, dmUnread: dmUnreadShown, groupUnread: groupUnreadShown, friendRequests, navigate, setStatus: handleStatusChange });
   // iOS call answered on CallKit / the lock screen: it runs in Swift while useCall stays
   // idle. As a useCall-shaped value it gets the full-screen call, the phone pill, the Live
   // Activity and Siri like any DM call (lib/nativeCallAdapter.js). `call` stays the web
@@ -5819,8 +6142,8 @@ export default function App() {
     socket: socketApi,
     servers: myServers,
     groups: myGroups,
-    dmUnread,
-    groupUnread,
+    dmUnread: dmUnreadShown,
+    groupUnread: groupUnreadShown,
     toast,
     onOpenDm: (user) => navigate(directPath(user)),
     t,
@@ -5860,6 +6183,27 @@ export default function App() {
       <>
         <TitleBar />
         <AppBootSkeleton />
+      </>
+    );
+  }
+
+  // Voice link landing (/v/:code): the invite card, or straight into voice for a member.
+  if (voiceLinkCode && !(voiceLinkAuthOpen && !me)) {
+    return (
+      <>
+        <SeoHead forceNoindex title={t("vlk.seoTitle")} description={t("vlk.seoDesc")} />
+        <TitleBar />
+        <Suspense fallback={<AppBootSkeleton />}>
+          <VoiceLinkLanding
+            code={voiceLinkCode}
+            me={me}
+            autoJoin={landingAutoJoin?.kind === "voice" && landingAutoJoin.value === voiceLinkCode}
+            onJoined={handleVoiceLinkJoined}
+            onNeedAuth={(mode) => openLandingAuth("voice", mode)}
+            onPlainInvite={voiceLinkToInvite}
+            onDismiss={dismissVoiceLink}
+          />
+        </Suspense>
       </>
     );
   }
@@ -6229,11 +6573,37 @@ export default function App() {
 
   const handleChannelSelect = (channel) => {
     if (!activeServer?.id || !channel?.id || channel.type === "category") return;
+    // "Oda oluştur": nobody sits there; the caller's own room opens and they join it
+    // (components/servers/tempRooms/TempRoomHost.jsx).
+    if (isTempCreator(channel)) {
+      requestTempRoomOpen(activeServer.id, channel);
+      return;
+    }
     serverDetailEpochRef.current += 1;
     channelHistoryEpochRef.current += 1;
     setActiveChannel(channel);
     const nextPath = serverPath(activeServer, channel);
     if (location.pathname !== nextPath) navigate(nextPath);
+  };
+
+  // A temporary room was opened (or reused): list it, open it, the host joins the voice.
+  const handleTempRoomReady = (serverId, room) => {
+    if (!serverId || !room?.id) return;
+    patchServerChannels(serverId, (channels) =>
+      channels.some((c) => String(c.id) === String(room.id))
+        ? channels.map((c) => (String(c.id) === String(room.id) ? { ...c, ...room } : c))
+        : [...channels, room]
+    );
+    const server = (myServers || []).find((x) => String(x.id) === String(serverId)) || activeServer;
+    if (server && activeServer && String(activeServer.id) === String(serverId)) {
+      serverDetailEpochRef.current += 1;
+      channelHistoryEpochRef.current += 1;
+      setActiveChannel(room);
+      const nextPath = serverPath(server, room);
+      if (location.pathname !== nextPath) navigate(nextPath);
+    } else if (server) {
+      navigate(serverPath(server, room));
+    }
   };
 
   const handleChannelBack = () => {
@@ -6443,17 +6813,31 @@ export default function App() {
           </Suspense>
         ) : null}
 
+        {/* Connection bar (draft A): one detail card / sheet, opened from a name tag. */}
+        {me?.id ? (
+          <Suspense fallback={null}>
+            <ConnectionCardHost />
+          </Suspense>
+        ) : null}
+
         {me?.id && afterBoot ? (
           <Suspense fallback={null}>
             <ScreenShareStartCard />
           </Suspense>
         ) : null}
 
+        {me?.id ? (
+          <WhiteboardInviteHost nameOf={(id) => { const f = friends.find((u) => String(u?.id) === String(id)); return f ? resolveDisplayName(f) || f.username : ""; }} />
+        ) : null}
         {me?.id && afterBoot ? (
           <Suspense fallback={null}>
             <StreakCelebrationHost friends={friends} onNavigate={navigate} />
+            <AnniversaryNoticeHost friends={friends} me={me} onNavigate={navigate} />
             <StoryShareHost friends={friends} me={me} />
             <StoryHost friends={friends} me={me} onNavigate={navigate} />
+            <BirthdayHost me={me} onNavigate={navigate} />
+            <DailyWheelHost me={me} onNavigate={navigate} />
+            <YearHost me={me} />
           </Suspense>
         ) : null}
 
@@ -6634,7 +7018,7 @@ export default function App() {
           onMoveServerToFolder={handleMoveServerToFolder}
           activeServer={activeServer}
           activeChannel={activeChannel}
-          channelUnread={channelUnread}
+          channelUnread={channelUnreadShown}
           ownedServerCount={ownedServerCount}
           maxOwnedServers={maxOwnedServers}
           onServerSelect={handleServerSelect}
@@ -6708,8 +7092,8 @@ export default function App() {
             setGroupUnread((u) => { const n = { ...u }; delete n[group.id]; return n; });
             socketRef.current?.emit("group:join", group.id);
           }}
-          dmUnread={dmUnread}
-          groupUnread={groupUnread}
+          dmUnread={dmUnreadShown}
+          groupUnread={groupUnreadShown}
           friendNotice={friendNotice}
           onRefreshGroups={fetchGroups}
           onRefresh={handleRefresh}
@@ -6953,6 +7337,7 @@ export default function App() {
                 mediaUrl: isMediaObject ? msg.mediaUrl : undefined,
                 mediaType: isMediaObject ? msg.mediaType : undefined,
                 originalName: isMediaObject ? msg.originalName : undefined,
+                mediaSpoiler: isMediaObject && msg.mediaSpoiler === true ? true : undefined,
                 size: isMediaObject ? msg.size : undefined,
                 duration: isMediaObject ? msg.duration : undefined,
                 replyTo: replyMeta || undefined,
@@ -6968,7 +7353,7 @@ export default function App() {
                 ...prev,
                 [activeDmUser.id]: isMediaObject
                   ? previewMediaBody(msg, t)
-                  : String(textPayload).slice(0, 80),
+                  : maskSpoilers(String(textPayload), t("spo.mask")).slice(0, 80),
               }));
               if (isMediaObject) {
                 const isVoice = msg.mediaType === "voice" || msg.mediaType === "audio";
@@ -6978,6 +7363,7 @@ export default function App() {
                   text: isVoice ? encodeVoiceContent(msg.duration || 0) : mediaCaption,
                   mediaUrl: msg.mediaUrl,
                   mediaType: isVoice ? "voice" : msg.mediaType,
+                  spoiler: !isVoice && msg.mediaSpoiler === true ? true : undefined,
                   mimeType: msg.mimeType,
                   size: msg.size,
                   originalName: msg.originalName,
@@ -7017,6 +7403,7 @@ export default function App() {
                 mediaUrl: isMediaObject ? msg.mediaUrl : undefined,
                 mediaType: isMediaObject ? msg.mediaType : undefined,
                 originalName: isMediaObject ? msg.originalName : undefined,
+                mediaSpoiler: isMediaObject && msg.mediaSpoiler === true ? true : undefined,
                 size: isMediaObject ? msg.size : undefined,
                 duration: isMediaObject ? msg.duration : undefined,
                 replyTo: replyMeta || undefined,
@@ -7043,7 +7430,7 @@ export default function App() {
                     mediaUrl: isMediaObject ? msg.mediaUrl : undefined,
                   },
                   t
-                ) || `${me?.username || t("You")}: ${String(textStr).slice(0, 60)}`,
+                ) || `${me?.username || t("You")}: ${maskSpoilers(String(textStr), t("spo.mask")).slice(0, 60)}`,
               }));
               if (isMediaObject) {
                 const isVoice = msg.mediaType === "voice" || msg.mediaType === "audio";
@@ -7053,6 +7440,7 @@ export default function App() {
                   content: isVoice ? encodeVoiceContent(msg.duration || 0) : mediaCaption,
                   mediaUrl: msg.mediaUrl,
                   mediaType: isVoice ? "voice" : msg.mediaType,
+                  spoiler: !isVoice && msg.mediaSpoiler === true ? true : undefined,
                   duration: msg.duration,
                   replyTo: replyMeta || undefined,
                 });
@@ -7090,6 +7478,7 @@ export default function App() {
                   mediaUrl: isMediaObject ? msg.mediaUrl : undefined,
                   mediaType: isMediaObject ? msg.mediaType : undefined,
                   originalName: isMediaObject ? msg.originalName : undefined,
+                mediaSpoiler: isMediaObject && msg.mediaSpoiler === true ? true : undefined,
                   size: isMediaObject ? msg.size : undefined,
                   duration: isMediaObject ? msg.duration : undefined,
                   replyTo: replyMeta || undefined,
@@ -7110,6 +7499,7 @@ export default function App() {
                   content: isVoice ? encodeVoiceContent(msg.duration || 0) : mediaCaption,
                   mediaUrl: msg.mediaUrl,
                   mediaType: isVoice ? "voice" : msg.mediaType,
+                  spoiler: !isVoice && msg.mediaSpoiler === true ? true : undefined,
                   duration: msg.duration,
                   replyTo: replyMeta || undefined,
                 });
@@ -7247,12 +7637,23 @@ export default function App() {
             loadError={dmHistoryFailed}
             onRetryLoad={listRetryLoad}
             unreadCount={
-              unreadMarker &&
-              ((activeDmUser && unreadMarker.key === `dm:${activeDmUser.id}`) ||
-                (activeGroup && unreadMarker.key === `group:${activeGroup.id}`))
-                ? unreadMarker.count
-                : 0
+              activeMark
+                ? activeMark.count
+                : unreadMarker && activeMarkKey && unreadMarker.key === activeMarkKey
+                  ? unreadMarker.count
+                  : 0
             }
+            unreadFromId={
+              activeMark
+                ? activeMark.fromId
+                : unreadMarker && activeMarkKey && unreadMarker.key === activeMarkKey
+                  ? unreadMarker.fromId || null
+                  : null
+            }
+            unreadMarked={Boolean(activeMark)}
+            unreadSince={activeMark?.fromAt || null}
+            onMarkRead={markActiveChatRead}
+            onMarkUnread={activeMarkTarget ? markActiveMessageUnread : null}
           />
         </AppLayout>
         </OnboardingProvider>
@@ -7264,6 +7665,11 @@ export default function App() {
               onAccept={(groupId, callType, fromUser) => groupCall?.acceptGroupCall(groupId, callType, fromUser)}
               onDecline={(groupId, fromUserId, fromUser, callType) => groupCall?.declineCall(groupId, fromUserId, fromUser, callType)}
             />
+          </Suspense>
+        ) : null}
+        {call?.handoff?.incoming || call?.handoff?.received ? (
+          <Suspense fallback={null}>
+            <CallHandoffHost call={call} />
           </Suspense>
         ) : null}
         <CallTapCard
@@ -7344,10 +7750,33 @@ export default function App() {
           </Suspense>
         ) : null}
         {me?.id ? <ReengageBridge socket={socketApi} serverVoice={serverVoice} /> : null}
+        {/* Doğrudan ses linki: "Kanala geç?" + "Selin bağlantıyla katıldı" (components/servers/voiceLink). */}
+        {me?.id ? (
+          <Suspense fallback={null}>
+            <VoiceLinkHost
+              socket={socketApi}
+              serverVoice={serverVoice}
+              meId={me.id}
+              prompt={voiceLinkSwitch}
+              onSwitch={() => {
+                const p = voiceLinkSwitch;
+                setVoiceLinkSwitch(null);
+                if (p?.channel) enterVoiceFromLink(p.serverId, p.channel, p.micMuted);
+              }}
+              onStay={() => setVoiceLinkSwitch(null)}
+            />
+          </Suspense>
+        ) : null}
         {/* Server events: window, reminder cards, notification buttons (components/servers/events). */}
         {me?.id ? (
           <Suspense fallback={null}>
             <ServerEventsHost socket={socketApi} serverVoice={serverVoice} navigate={navigate} servers={myServers} me={me} />
+          </Suspense>
+        ) : null}
+        {/* Geçici sesli odalar: opening, the owner's room settings, room cards (components/servers/tempRooms). */}
+        {me?.id ? (
+          <Suspense fallback={null}>
+            <TempRoomHost socket={socketApi} serverVoice={serverVoice} servers={myServers} me={me} onRoomReady={handleTempRoomReady} />
           </Suspense>
         ) : null}
         {/* Browser voice layer: "Sesi aç", mic lost, other tab, peer health (lib/voicePlayback.js). */}

@@ -25,6 +25,10 @@ const CORE = "M32 27.5C35.2 33.6 41.2 37.6 41.2 45C41.2 51 37.2 54.6 32 54.6C26.
 const TL = "M19.5 41.5C13 38 11.2 31.6 13.4 25.2C15.4 30.6 18.4 32.8 21 33.8Z";
 const TR = "M44.5 41.5C51 38 52.8 31.6 50.6 25.2C48.6 30.6 45.6 32.8 43 33.8Z";
 
+// Phosphor Handshake (fill, 256 box): the friend anniversary story (lib/friendAnniversary.js).
+const HANDSHAKE = "M254.3,107.91,228.78,56.85a16,16,0,0,0-21.47-7.15L182.44,62.13,130.05,48.27a8.14,8.14,0,0,0-4.1,0L73.56,62.13,48.69,49.7a16,16,0,0,0-21.47,7.15L1.7,107.9a16,16,0,0,0,7.15,21.47l27,13.51,55.49,39.63a8.06,8.06,0,0,0,2.71,1.25l64,16a8,8,0,0,0,7.6-2.1l40-40,15.08-15.08,26.42-13.21a16,16,0,0,0,7.15-21.46Zm-54.89,33.37L165,113.72a8,8,0,0,0-10.68.61C136.51,132.27,116.66,130,104,122L147.24,80h31.81l27.21,54.41Zm-41.87,41.86L99.42,168.61l-49.2-35.14,28-56L128,64.28l9.8,2.59-45,43.68-.08.09a16,16,0,0,0,2.72,24.81c20.56,13.13,45.37,11,64.91-5L188,152.66Zm-25.72,34.8a8,8,0,0,1-7.75,6.06,8.13,8.13,0,0,1-1.95-.24L80.41,213.33a7.89,7.89,0,0,1-2.71-1.25L51.35,193.26a8,8,0,0,1,9.3-13l25.11,17.94L126,208.24A8,8,0,0,1,131.82,217.94Z";
+const ANNIV_GOLD = ["#FFD57A", "#F29A2E"];
+
 const pathCache = new Map();
 const P2 = (d) => {
   let p = pathCache.get(d);
@@ -230,6 +234,22 @@ export function drawFlame(ctx, cx, cy, size, tierIdx, alpha = 1) {
   ctx.restore();
 }
 
+/** The gold handshake of the anniversary story in a 64 box, centred at cx, cy. */
+export function drawHandshake(ctx, cx, cy, size, alpha = 1) {
+  const sc = size / 256;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.translate(cx, cy);
+  ctx.scale(sc, sc);
+  ctx.translate(-128, -128);
+  const g = ctx.createLinearGradient(40, 40, 216, 216);
+  g.addColorStop(0, "#FFE7A8");
+  g.addColorStop(1, "#F2A93B");
+  ctx.fillStyle = g;
+  ctx.fill(P2(HANDSHAKE));
+  ctx.restore();
+}
+
 /** Four-point sparkle. */
 function sparkle(ctx, x, y, size, color, alpha, rot = 0) {
   if (alpha <= 0 || size <= 0) return;
@@ -321,7 +341,8 @@ function footer(ctx, scene, qr, y, alpha, urlColor, k) {
 function drawStreak(ctx, scene, t, assets, k) {
   const f = streakFrame(t, scene.days);
   const T = tierOf(f.tier);
-  const [c0, c1] = [T.c[0], T.c[T.c.length - 1]];
+  const anniv = scene.variant === "anniversary";
+  const [c0, c1] = anniv ? ANNIV_GOLD : [T.c[0], T.c[T.c.length - 1]];
   const L = LAYOUT.streak;
   radial(ctx, 540, 700, 520, c1, f.glow);
   ctx.drawImage(assets.card, 0, 0, W, H);
@@ -351,8 +372,9 @@ function drawStreak(ctx, scene, t, assets, k) {
     ctx.fill();
   }
   ctx.restore();
-  drawFlame(ctx, L.flame.cx, L.flame.cy, L.flame.size * f.flameScale, f.tier);
-  for (const step of f.steps) {
+  if (anniv) drawHandshake(ctx, L.flame.cx, L.flame.cy, L.flame.size * 1.15 * f.flameScale);
+  else drawFlame(ctx, L.flame.cx, L.flame.cy, L.flame.size * f.flameScale, f.tier);
+  for (const step of anniv ? [] : f.steps) {
     const ST = tierOf(step.tier);
     for (const p of sparksAt(t, step)) sparkle(ctx, L.flame.cx + p.x, L.flame.cy - 40 + p.y, p.size, ST.core, p.alpha);
   }

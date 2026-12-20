@@ -1,5 +1,7 @@
 "use strict";
 
+const { maskSpoilers } = require("./spoiler");
+
 /**
  * Standard (alert) APNs pushes for the native iOS app: DMs, group DMs, server
  * channel messages, mentions, friend requests, group calls, and DM calls when
@@ -48,7 +50,9 @@ const PEOPLE_CATEGORY = Object.freeze({ "friend-voice": "PEOPLE", "friend-call":
 const PEOPLE_TYPES = new Set(Object.keys(PEOPLE_CATEGORY));
 // Plain (not rich) pushes with buttons: server event reminders get Kanala git / Bu kez sustur
 // (AppDelegate registers SERVER_EVENT, the app handles sev_* through descall:notification-click).
-const ACTION_CATEGORY = Object.freeze({ "server-event": "SERVER_EVENT" });
+// Aramayı devret (lib/callHandoff): "Burada sürdür" / "Vazgeç" on the lock screen, handled
+// natively (DescallNotifyPlugin.swift) so the call moves without unlocking.
+const ACTION_CATEGORY = Object.freeze({ "server-event": "SERVER_EVENT", "call-handoff": "CALL_HANDOFF" });
 const MAX_TITLE = 80;
 const MAX_BODY = 180;
 const MAX_PREVIEW = 140;
@@ -121,7 +125,8 @@ function buildApnsBody(payload = {}) {
   const title = rawTitle || "Descall";
   const body = rawBody || "";
   // "friend-call" (growth 3B win-back) is a person calling you back, not a ringing call.
-  const isCall = String(rest.type || "").includes("call") && !PEOPLE_TYPES.has(String(rest.type || ""));
+  const isCall =
+    String(rest.type || "").includes("call") && !PEOPLE_TYPES.has(String(rest.type || "")) && !ACTION_CATEGORY[String(rest.type || "")];
   const alert = { title, body };
   if (rawSubtitle) alert.subtitle = String(rawSubtitle);
   const aps = { alert };
@@ -145,8 +150,13 @@ function buildApnsBody(payload = {}) {
 function previewFor(event, s) {
   const kind = String(event.previewKind || "text");
   if (kind === "voice") return s.voice;
-  // Bad words are masked with *** in iOS notification text (App Review).
-  const text = clip(maskProfanity(event.text), MAX_PREVIEW);
+  // Bad words are masked with *** in iOS notification text (App Review). Spoiler parts are
+  // masked before the cut (lib/spoiler.js), so a clipped preview never shows them.
+  const text = clip(maskProfanity(maskSpoilers(event.text)), MAX_PREVIEW);
+  if (kind === "spoiler" || kind === "spoiler-video") {
+    const label = s.t(kind === "spoiler-video" ? "spoilerVideo" : "spoilerImage");
+    return text ? `${label} · ${text}` : label;
+  }
   if (kind === "media") {
     const mediaKind = String(event.mediaKind || "");
     const label = mediaKind === "image" ? s.photo : mediaKind === "video" ? s.video : "";
@@ -404,6 +414,31 @@ function describeEvent(event = {}, lang = "tr") {
         sevKind: event.sevKind || null,
         occurrenceStart: event.occurrenceStart || null,
         deepLink: clip(event.deepLink, 200) || null,
+      },
+    };
+  }
+  // Aramayı devret: text ready per language (event.texts), one card per handoff, time-sensitive,
+  // gone after the 30 s ask (expiration). The ticket rides in the data for the native accept.
+  if (type === "call-handoff") {
+    const pre = (event.texts && (event.texts[s.lang] || event.texts.en || event.texts.tr)) || {};
+    return {
+      ...base,
+      threadId: "call-handoff",
+      priority: 10,
+      expiresInSec: 40,
+      urgent: true,
+      collapseId: clip(event.hid, 64) || "",
+      title: clip(pre.title, MAX_TITLE) || "Descall",
+      body: clip(pre.body, MAX_BODY),
+      data: {
+        type: "call-handoff",
+        hid: event.hid || null,
+        ticket: event.ticket || null,
+        peerId: event.peerId || null,
+        peerName: clip(event.peerName, 48) || null,
+        connectedAt: event.connectedAt || null,
+        callType: event.callType === "video" ? "video" : "voice",
+        fromKind: ["desktop", "browser", "phone", "tablet"].includes(event.fromKind) ? event.fromKind : "desktop",
       },
     };
   }
@@ -841,6 +876,17 @@ function createIosAlertPusher(deps = {}) {
         if (m?.blocksSender) return false;
         // Rahatsız etme silences everything but calls and a critical admin alert.
         const criticalAdmin = event.type === "admin-notify" && event.severity === "critical";
+        // A handoff is the person moving their own call: never silenced, and only to the device
+        // they picked (event.onlyTokens), unless that device has the app open (in-app sheet).
+        const handoff = event.type === "call-handoff";
+        if (handoff && event.onlyTokens && !event.onlyTokens.has(t.token)) return false;
+        if (handoff) {
+          if (context.isForeground(t.token, t.userId, at)) {
+            result.suppressed += 1;
+            return false;
+          }
+          return true;
+        }
         if (!isCall && !criticalAdmin && m?.dnd) return false;
         // DM calls ring through PushKit/CallKit; a banner would duplicate it.
         if (voipUsers.has(t.userId)) return false;

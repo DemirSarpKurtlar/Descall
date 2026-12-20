@@ -16,6 +16,7 @@
           { "/": "/i/*", "comment": "Group invite short form (/i/<code>)" },
           { "/": "/s/*", "comment": "Server vanity URL (/s/<slug>)" },
           { "/": "/r/*", "comment": "Personal friend invite (/r/<username>, Davet Merkezi)" },
+          { "/": "/v/*", "comment": "Voice link (/v/<code>, straight into a voice channel)" },
           { "/": "/friends" },
           { "/": "/calls" },
           { "/": "/activity" },

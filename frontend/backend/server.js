@@ -590,6 +590,8 @@ app.use("/api/read-receipts", require("./routes/readReceipts"));
 app.use("/api/privacy", require("./routes/privacy"));
 // Messaging phase 4: per-conversation notification options.
 app.use("/api/notify-prefs", require("./routes/notifyPrefs"));
+// "Okunmadı olarak işaretle" (draft A): the reader's own unread marks, never anyone's read state.
+app.use("/api/unread-marks", require("./routes/unreadMarks"));
 // Messaging phase 4: scheduled sending; the sender runs here so schedules fire while the author is offline.
 app.use("/api/scheduled-messages", require("./routes/scheduledMessages"));
 if (process.env.NODE_ENV !== "test") require("./lib/scheduledMessages").scheduledMessages().start({ getIo: () => app.get("io") });
@@ -610,15 +612,35 @@ app.use("/api/notify-center", require("./routes/notifyCenter"));
 app.use("/api/streaks", require("./routes/streaks"));
 // DM serisi + dürt (Dec 2026): automatic friend-DM streaks, milestones, restores.
 app.use("/api/dm-streaks", require("./routes/dmStreaks"));
+// Doğum günü (lib/birthdays, draft B "Kutlama kartı"): feed, settings, in-DM card.
+app.use("/api/birthdays", require("./routes/birthdays"));
+app.use("/api/daily-wheel", require("./routes/dailyWheel"));
+app.use("/api/friend-anniversary", require("./routes/friendAnniversary"));
 // 3D Ses (desktop spatial voice, Dec 2026): the account's saved voice layout (lib/voiceSpatial).
 app.use("/api/voice-spatial", require("./routes/voiceSpatial"));
 if (process.env.NODE_ENV !== "test") require("./lib/dmStreaks/notify").startSweeper();
+if (process.env.NODE_ENV !== "test") require("./lib/birthdays/notify").start();
+if (process.env.NODE_ENV !== "test") require("./lib/dailyWheel/sweep").start();
+if (process.env.NODE_ENV !== "test") require("./lib/friendAnniversary/notify").startSweeper();
 // In-app stories (draft B, Dec 2026): friends-only 24 hour stories, views, replies as DMs; the
 // sweeper (opsJobs storiesSweep, leader only) removes expired media + rows (lib/stories).
 app.use("/api/stories", require("./routes/stories"));
+// Yakın arkadaşlar listesi (draft A "Instagram gibi", Dec 2026): the owner's private list; a
+// story with audience "close" is visible only to friends on it (lib/closeFriends, lib/stories).
+app.use("/api/close-friends", require("./routes/closeFriends"));
+// Sohbet içi mini oyunlar (draft A "Sohbet kartı", Dec 2026): XOX, Dört Bağla, Kelime zinciri,
+// Bilgi yarışması as live cards in DMs, groups and server channels; points only (lib/chatGames).
+// The timer sweeper (opsJobs chatGamesSweep, leader only) sleeps until the next deadline.
+app.use("/api/chat-games", require("./routes/chatGames"));
+require("./lib/chatGames/sweeper").start({ getIo: () => require("./lib/reengage/io").getIo() });
 require("./lib/stories/sweep").start();
 // Story reminders (voice invite start, countdown Hatırlat; opsJobs storyReminders, leader only).
 require("./lib/stories/reminders").start();
+// Descall Yılın (Dec 2026, draft A "Gece Işıkları"): yearly recap; batch + notices are leader-only
+// opsJobs (yearRecapBatch, yearRecapNotify), asleep outside 15 Dec - 31 Jan (lib/yearRecap).
+app.use("/api/year", require("./routes/yearRecap"));
+require("./lib/yearRecap/batch").start();
+require("./lib/yearRecap/notify").start();
 // Automatic special badges (lib/autoBadges): every rule is off until an admin turns it on;
 // the sweeper does nothing under NODE_ENV=test and skips while the DB breaker is open.
 require("./lib/autoBadges").start(io);

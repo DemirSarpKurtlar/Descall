@@ -2,15 +2,20 @@ import { useRef, useEffect, useLayoutEffect, useState, useMemo, useCallback, cre
 import { mediaTypeLabel } from "../../lib/listPreview.js";
 import { isPokeMessage } from "../../lib/dmStreakModel";
 import PokeBubble from "../streaks/PokeBubble.jsx";
+import BirthdayCardBubble from "../birthdays/BirthdayCardBubble.jsx";
+import { useBirthdayToday } from "../../lib/birthdays/store.js";
+import { cardAnchor, dayKey as birthdayDay, insertAfterIndex } from "../../lib/birthdays/model.js";
 import { copyText as writeClipboardText } from "../../lib/copyText.js";
 import { localizedField, textI18n } from "../../i18n/serverText.js";
 import { usePrivateMediaUrl, openFreshMediaUrl, needsRefresh as needsPrivateMediaRefresh } from "../../lib/privateMediaUrls.js";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useMotionValue, useTransform } from "framer-motion";
-import { FileText, Download, Smile, Plus, Reply, X, Pin, PinOff, Pencil, Trash2, Flag, Copy, MoreHorizontal, ChevronDown, ChevronUp, Translate } from "../ui/Icon.jsx";
+import { FileText, Download, Smile, Plus, Reply, X, Pin, PinOff, Pencil, Trash2, Flag, Copy, MoreHorizontal, ChevronDown, ChevronUp, Translate, EyeOff } from "../ui/Icon.jsx";
 import { isRetryable, requestFailedAction } from "../../lib/failedMessage";
 import { headerSpaceOf, separatorAbove, jumpTarget, pillTopIn, unreadStartIndex, JUMP_UNREAD_EVENT } from "../../lib/unreadJump";
 import { canForward, isForwardedMeta, openForwardSheet } from "../../lib/forwardMessage";
+import { separatorIndex } from "../../lib/unreadMarks";
+import { MarkUnreadContext, useMarkUnread, MarkUnreadPill, MarkUnreadHint, MarkUnreadIcon } from "./markUnread/MarkUnread.jsx";
 import ForwardGlyph from "./ForwardGlyph.jsx";
 import { previewUrlOf } from "../../lib/linkPreview";
 import { isLookText } from "../../lib/shop2Look.js";
@@ -28,6 +33,32 @@ const LinkPreviewCard = lazy(() => import("./LinkPreviewCard.jsx"));
 // Market 2.0 "Arkadaşlarına göster": a look link renders the look card instead of a link preview.
 const Shop2LookCard = lazy(() => import("../shop2/LookCard.jsx"));
 const BadgeShareMessage = lazy(() => import("../badges/BadgeShareMessage.jsx"));
+const BirthdayDmCard = lazy(() => import("../birthdays/BirthdayDmCard.jsx"));
+
+const bdayStorage = {
+  get: (k) => {
+    try {
+      return window.localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set: (k, v) => {
+    try {
+      window.localStorage.setItem(k, v);
+    } catch {
+      /* private mode */
+    }
+  },
+};
+
+/** Puts the in-DM birthday card into the rendered rows right after index `after`. */
+function withBirthdayCard(rows, after, node) {
+  if (after == null || !node) return rows;
+  const out = rows.slice();
+  out.splice(Math.max(0, after + 1), 0, node);
+  return out;
+}
 import { Avatar } from "../ui/Avatar";
 import CallSummaryBubble from "./CallSummaryBubble";
 import { resolveCallSummary } from "../../lib/callSummary";
@@ -44,6 +75,8 @@ import MessageReactions from "./MessageReactions";
 import EmojiPickerSheet from "./EmojiPickerSheet";
 import { ServerEmojiSections } from "./expressions/ExpressionPicker.jsx";
 import MessageContent from "./MessageContent";
+import { SpoilerScope, SpoilerPlain, SpoilerMediaCover } from "./spoiler/Spoiler.jsx";
+import { clipMarked, hasRevealed, hideSpoilers, isMediaSpoiler, isRevealed, revealSpoiler, spoilerKey, spoilersVersion, subscribeSpoilers, withoutSpoilers } from "../../lib/spoiler";
 import { plainText } from "../../lib/messageMarkdown";
 import { decodeRoleMentions, encodeRoleMentions } from "../../lib/roleMentions";
 import { displayText } from "../../lib/profanity";
@@ -58,6 +91,9 @@ import VotersSheet from "../polls/VotersSheet";
 import PollCreateSheet from "../polls/PollCreateSheet";
 import { useCompact } from "../polls/dsxShared";
 import { bindPollSocket, editPollNow } from "../../lib/pollStore";
+import ChatGameCard from "./games/ChatGameCard";
+import { bindChatGameSocket } from "../../lib/chatGames/store";
+import { isGameMessage } from "../../lib/chatGames/model";
 import { BarChart3, AlertCircle, RefreshCw, HandWaving, Phone, User, UserPlus } from "../ui/Icon.jsx";
 import EmptyState from "../ui/EmptyState";
 import ConversationStart, { ChannelTile } from "./ConversationStart";
@@ -128,6 +164,8 @@ import { SPRINGS, framerSpring, REDUCED_MOTION_FADE, cssSpring } from "../../lib
 import { motionBlur } from "../../lib/motionBlur.js";
 import StoryReplyCard from "../stories/StoryReplyCard.jsx";
 import { storyReplyOf } from "../../lib/stories/model";
+import { parseAnnivToken } from "../../lib/friendAnniversary";
+import { AnniversarySent } from "../anniversary/AnniversaryParts.jsx";
 import { hidesText as storyHidesText } from "../../lib/stories/dmCard";
 
 /** Parts of a message's own toolbar; a press inside them does not close it. */
@@ -311,11 +349,19 @@ function MessageList({
   loadError = false,
   onRetryLoad,
   unreadCount = 0,
+  // "Okunmadı olarak işaretle" (draft A): the line sits above this message; while
+  // `unreadMarked` the brand pill offers "Okundu işaretle" (onMarkRead).
+  unreadFromId = null,
+  unreadMarked = false,
+  unreadSince = null,
+  onMarkRead = null,
+  onMarkUnread = null,
   onReply,
   searchQuery = "",
   editingMessageId = null,
   onStartEdit,
   conversationStart = null,
+  anniversaryCard = null,
 }) {
   const t = useT();
   const glassUi = useGlassUi();
@@ -441,6 +487,9 @@ function MessageList({
   useEffect(() => {
     if (socket) bindPollSocket(socket);
   }, [socket]);
+  useEffect(() => {
+    bindChatGameSocket(socket, me || currentUser);
+  }, [socket, me, currentUser]);
   const appActions = useMemo(
     () => ({
       startDm: (u) => u?.id && onStartDm?.(u),
@@ -627,7 +676,8 @@ function MessageList({
   const unreadDoneRef = useRef(null); // conversationId whose separator was seen / jumped to
   const [unreadPill, setUnreadPill] = useState(false);
   const [unreadDock, setUnreadDock] = useState({ host: null, top: 8 });
-  const unreadActive = unreadCount > 0 && !isSearching && !loading;
+  const unreadActive = (unreadCount > 0 || unreadMarked) && !isSearching && !loading;
+  const markCtx = useMemo(() => (onMarkUnread ? { mark: onMarkUnread } : null), [onMarkUnread]);
   useEffect(() => {
     if (!unreadActive) { setUnreadPill(false); return undefined; }
     const scroller = resolveScroller();
@@ -636,6 +686,16 @@ function MessageList({
     const check = () => {
       raf = 0;
       const sep = unreadSepRef.current;
+      // A marked chat keeps its pill (draft A) until "Okundu işaretle" or the chat is left.
+      if (unreadMarked) {
+        const host = scroller.closest(".main-panel");
+        if (host) {
+          const top = pillTopIn(host);
+          setUnreadDock((prev) => (prev.host === host && prev.top === top ? prev : { host, top }));
+        }
+        setUnreadPill(true);
+        return;
+      }
       if (!sep || unreadDoneRef.current === conversationId) { setUnreadPill(false); return; }
       const above = separatorAbove({
         sepBottom: sep.getBoundingClientRect().bottom,
@@ -660,7 +720,7 @@ function MessageList({
       timers.forEach((id) => window.clearTimeout(id));
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [unreadActive, conversationId, resolveScroller]);
+  }, [unreadActive, unreadMarked, conversationId, resolveScroller]);
   const jumpToFirstUnread = useCallback(() => {
     const sep = unreadSepRef.current;
     const scroller = resolveScroller();
@@ -675,9 +735,9 @@ function MessageList({
     if (typeof scroller.scrollTo === "function") scroller.scrollTo({ top, behavior: prefersReducedMotionNow() ? "auto" : "smooth" });
     else scroller.scrollTop = top;
     unreadDoneRef.current = conversationId;
-    setUnreadPill(false);
+    if (!unreadMarked) setUnreadPill(false);
     return true;
-  }, [conversationId, resolveScroller]);
+  }, [conversationId, resolveScroller, unreadMarked]);
   useEffect(() => {
     const onJump = () => { if (jumpToFirstUnread()) hapticLight(); };
     window.addEventListener(JUMP_UNREAD_EVENT, onJump);
@@ -766,7 +826,9 @@ function MessageList({
     const grouped = [];
     let currentGroup = null;
     // My own replies after their first unread message are not unread: walk over them.
-    const unreadStart = !isSearching ? unreadStartIndex(msgs, unreadCount, myId) : -1;
+    // A mark (draft A) puts the line above its message when that one is loaded.
+    const unreadStart = isSearching ? -1 : unreadFromId ? separatorIndex(msgs, unreadFromId, unreadStartIndex(msgs, unreadCount, myId)) : unreadStartIndex(msgs, unreadCount, myId);
+    const todayKey = dayKeyOf(new Date().toISOString());
 
     const flush = () => {
       if (currentGroup) {
@@ -782,6 +844,7 @@ function MessageList({
         flush();
         grouped.push({
           isDaySep: true,
+          isToday: dayKey === todayKey,
           label: formatDayLabel(msg.timestamp, t),
           id: `day-${dayKey}-${index}`,
         });
@@ -789,7 +852,7 @@ function MessageList({
 
       if (index === unreadStart) {
         flush();
-        grouped.push({ isUnreadSep: true, id: `unread-${index}` });
+        grouped.push({ isUnreadSep: true, marked: Boolean(unreadFromId), id: `unread-${index}` });
       }
 
       // Call summary and active call bubbles break grouping, render standalone
@@ -807,6 +870,13 @@ function MessageList({
       if (msg.type === "member_removed" || msg.type === "member_left") {
         flush();
         grouped.push({ isMemberEvent: true, eventMsg: msg, id: msg.id });
+        return;
+      }
+      // Arkadaşlık yıl dönümü: a Kutla token is its own "kutladı" row (1:1 DMs only).
+      const anniv = activeDmUser && !msg.mediaUrl && !msg.media_url ? parseAnnivToken(msg.text) : null;
+      if (anniv) {
+        flush();
+        grouped.push({ isAnniv: true, annivMsg: msg, token: anniv, id: msg.id });
         return;
       }
       if (msg.type === "active_call") {
@@ -846,7 +916,7 @@ function MessageList({
 
     flush();
     return grouped;
-  }, [searchedMessages, unreadCount, isSearching, t, myId]);
+  }, [searchedMessages, unreadCount, unreadFromId, isSearching, t, myId, activeDmUser]);
 
   // Roving focus over the bubbles (DOM only, so no bubble re-renders): one bubble is in
   // the Tab order, the newest unless focus is already in the list. Runs only when the
@@ -900,7 +970,7 @@ function MessageList({
     if (!last.from?.id || last.isGameMessage || /^(call_summary|member_removed|member_left|active_call|game_)/.test(kind)) return;
     const who = resolveDisplayName(senderFor(last.from)) || last.from?.username || "";
     let body = isPokeMessage(last) ? t("dms.poke.preview") : typeof last.text === "string" && last.text.trim()
-      ? displayText(plainText(last.text)).replace(/\s+/g, " ").trim()
+      ? displayText(plainText(last.text, { mask: t("spo.label") })).replace(/\s+/g, " ").trim()
       : mediaTypeLabel(last.mediaType || last.media_type, t) || "";
     if (body.length > NEWS_MAX) body = `${body.slice(0, NEWS_MAX - 1)}\u2026`;
     const line = t("a11y.chat.newMessage", { name: who, text: body });
@@ -908,6 +978,30 @@ function MessageList({
     el.textContent = "";
     requestAnimationFrame(() => { if (liveRef.current === el) el.textContent = line; });
   }, [messages, conversationId, loading, isSearching, myId, senderFor, t]);
+
+  // Doğum günü (draft B): the friend's birthday card, once a day in this chat, after the messages
+  // that were there when the chat was first opened that day.
+  const bdayPeerId = conversationType === "dm" && activeDmUser?.id ? String(activeDmUser.id) : null;
+  const bdayToday = useBirthdayToday(bdayPeerId);
+  const bdayAnchor = useMemo(
+    () => (bdayToday && bdayPeerId && typeof window !== "undefined" ? cardAnchor(bdayPeerId, birthdayDay(), Date.now(), bdayStorage) : null),
+    [bdayToday, bdayPeerId]
+  );
+  const bdayAfter = useMemo(() => {
+    if (bdayAnchor == null) return null;
+    const times = groupedMessages.map((g) => {
+      const m = g.messages?.[0] || g.eventMsg || g.gameMsg || null;
+      const ts = m?.timestamp || m?.created_at || null;
+      return ts ? Date.parse(ts) : NaN;
+    });
+    return insertAfterIndex(times, bdayAnchor);
+  }, [bdayAnchor, groupedMessages]);
+  const bdayPhone = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 768px)").matches;
+  const bdayCard = bdayAfter != null && !isSearching ? (
+    <Suspense key="bday-card" fallback={null}>
+      <BirthdayDmCard ownerId={bdayPeerId} phone={bdayPhone} />
+    </Suspense>
+  ) : null;
 
   if (loading && loadError) {
     return (
@@ -982,6 +1076,7 @@ function MessageList({
               start.onProfile ? { id: "profile", label: t("View profile"), icon: User, onClick: start.onProfile } : null,
             ]}
           />
+          {bdayCard}
           {voiceOutbox}
         </div>
       );
@@ -1028,17 +1123,38 @@ function MessageList({
           {t("chatx.matchingMessages", { count: groupedMessages.reduce((n, g) => n + (g.messages?.length || (g.isSummary || g.isGame || g.isActiveBanner ? 1 : 0)), 0) })}
         </div>
       )}
-      {groupedMessages.map((group, groupIndex) => {
+      <MarkUnreadContext.Provider value={markCtx}>
+      {withBirthdayCard(groupedMessages.map((group, groupIndex) => {
         if (group.isDaySep) {
-          return (
+          const sep = (
             <div key={group.id || `day-${groupIndex}`} className="message-day-sep">
               <span>{group.label}</span>
             </div>
           );
+          if (!(group.isToday && anniversaryCard && !isSearching)) return sep;
+          return (
+            <Fragment key={group.id || `day-${groupIndex}`}>
+              {sep}
+              {anniversaryCard}
+            </Fragment>
+          );
+        }
+        if (group.isAnniv) {
+          const m = group.annivMsg;
+          return (
+            <AnniversarySent
+              key={group.id || `anniv-${groupIndex}`}
+              token={group.token}
+              sender={senderFor(m.from)}
+              me={senderFor(currentUser || me)}
+              peer={senderFor(activeDmUser)}
+              timestamp={m.timestamp}
+            />
+          );
         }
         if (group.isUnreadSep) {
           return (
-            <div key={group.id || `unread-${groupIndex}`} ref={unreadSepRef} className="message-unread-sep">
+            <div key={group.id || `unread-${groupIndex}`} ref={unreadSepRef} className={`message-unread-sep${group.marked ? " is-marked" : ""}`} data-testid={group.marked ? "mku-line" : undefined}>
               <span>{t("New messages")}</span>
             </div>
           );
@@ -1179,7 +1295,9 @@ function MessageList({
             </div>
           </div>
         );
-      })}
+      }), bdayAfter, bdayCard)}
+      {anniversaryCard && !isSearching && !groupedMessages.some((g) => g.isDaySep && g.isToday) ? anniversaryCard : null}
+      </MarkUnreadContext.Provider>
       {voiceOutbox}
       <div ref={messagesEndRef} className="message-list-end" />
 
@@ -1187,7 +1305,24 @@ function MessageList({
       {unreadDock.host && unreadActive ? createPortal(
       <div className="msg-unread-dock" style={{ top: unreadDock.top }}>
         <AnimatePresence>
-          {unreadPill ? (
+          {unreadPill && unreadMarked ? (
+            <motion.div
+              key="mku-pill"
+              initial={prefersReducedMotionNow() ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={prefersReducedMotionNow() ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
+              transition={prefersReducedMotionNow() ? REDUCED_MOTION_FADE : framerSpring(SPRINGS.default)}
+              style={{ position: "absolute", top: 0, display: "flex", justifyContent: "center" }}
+            >
+              <MarkUnreadPill
+                count={Math.max(1, unreadCount)}
+                since={unreadSince}
+                t={t}
+                onJump={() => { hapticLight(); jumpToFirstUnread(); }}
+                onRead={() => { hapticLight(); onMarkRead?.(); }}
+              />
+            </motion.div>
+          ) : unreadPill ? (
             <motion.div
               key="unread-pill"
               className="msg-unread-pill g-glass g-heavy"
@@ -1429,6 +1564,15 @@ function MessageBubbleView({
   const mediaPreview = visualMediaPreview(message);
   const isVisualMedia = Boolean(mediaPreview);
   const isGif = Boolean(mediaPreview?.isGif);
+  // Spoiler picture / video (draft A): blurred with the SPOILER chip until opened on this device.
+  useSyncExternalStore(subscribeSpoilers, spoilersVersion, spoilersVersion);
+  const mediaSpoilerKey = message?.id ? spoilerKey(String(message.id), "media") : "";
+  const [mediaSpoilerLocal, setMediaSpoilerLocal] = useState(false);
+  const mediaSpoilerHidden = isMediaSpoiler(message) && !(mediaSpoilerKey ? isRevealed(mediaSpoilerKey) : mediaSpoilerLocal);
+  const openMediaSpoiler = () => {
+    if (mediaSpoilerKey) revealSpoiler(mediaSpoilerKey);
+    else setMediaSpoilerLocal(true);
+  };
   // A Descall sticker (messaging phase 4): the whole text is one sticker token, drawn large without a bubble.
   const sticker = !message.mediaUrl && !message.media_url ? stickerOf(message.text) : null;
   // A server sticker `<sticker:name:id>`: drawn only in a channel of its own server; an unknown or
@@ -1445,8 +1589,12 @@ function MessageBubbleView({
   // A file with no caption: the bubble itself is the file card (no card inside a card).
   const fileOnly = Boolean(rawMediaUrl) && (mediaTypeNorm === "document" || mediaTypeNorm === "file") && !String(message.text || "").trim();
   const isPollV2 = mediaTypeNorm === "poll_v2";
+  // Chat mini games (draft A "Sohbet kartı"): the card is the whole row, never a bubble.
+  const isGameCard = isGameMessage(message);
   // DM serisi "Dürt": a text-less DM row drawn as the poke card (never an empty bubble).
   const isPoke = mediaTypeNorm === "poke";
+  // Doğum günü: a "Kutlama kartı" DM (server made, media_type birthday_card) is its own card.
+  const isBirthdayCard = mediaTypeNorm === "birthday_card";
   // Frameless media (Dec 2026, owner rule): photos, GIFs, videos, voice notes, poke cards and
   // stickers never sit in a bubble frame; only text does. A photo / video with a caption = the
   // media frameless, then the caption in its own text bubble under it (`.message-caption`).
@@ -1465,13 +1613,13 @@ function MessageBubbleView({
   // skin in its own caption bubble (same as a photo with a caption). Default bubbles keep the
   // card inside the bubble (draft A).
   const storyCaption = Boolean(storyMarkOf) && Boolean(chatBubbleKey) && !storyCardText && Boolean(String(message.text || "").trim()) && !rawMediaUrl;
-  const frameless = storyReactOnly || storyCaption || isPoke || Boolean(sticker) || Boolean(serverSticker) || isVisualMedia || isVideoMedia || isVoiceMedia;
+  const frameless = storyReactOnly || storyCaption || isGameCard || isPoke || isBirthdayCard || Boolean(sticker) || Boolean(serverSticker) || isVisualMedia || isVideoMedia || isVoiceMedia;
   // Seen ticks of a photo / video ride on the media (pill) or in its caption bubble.
   const metaOnMedia = isVisualMedia || isVideoMedia;
   const isPollEnd = mediaTypeNorm === "poll_end";
   const isLegacyPoll = mediaTypeNorm === "poll" || isLegacyPollText(message.text);
   const appCard = message.embed && typeof message.embed === "object" && message.embed.card ? message.embed : null;
-  const hasCard = isPollV2 || Boolean(appCard) || isLegacyPoll;
+  const hasCard = isPollV2 || isGameCard || Boolean(appCard) || isLegacyPoll;
   const hasSlashEmbed = Boolean(message.embed && typeof message.embed === "object") || hasCard;
   const x = useMotionValue(0);
   // Entrance scale grows from the bubble's bottom-left corner (rows are left aligned).
@@ -1499,13 +1647,15 @@ function MessageBubbleView({
   const forwarded = isForwardedMeta(rawReply);
   // A story reply carries { story: { id, ownerId, kind } } (in-app stories): its own card.
   const storyReply = forwarded ? null : storyReplyOf(rawReply);
-  const reply = forwarded || storyReply ? null : rawReply;
+  const reply = forwarded || storyReply || isBirthdayCard ? null : rawReply;
   const forwardable = canForward(message);
   // Link preview (messaging phase 4): first http(s) link, fetched by our server.
   // A look link (Market 2.0) shows the look card instead, so it gets no link preview.
   const lookShare = typeof message.text === "string" && isLookText(message.text);
   const previewUrl = useMemo(() => (typeof message.text === "string" && !lookShare ? previewUrlOf(message.text) : null), [message.text, lookShare]);
   const forwardMessage = useCallback(() => openForwardSheet(message), [message]);
+  // "Okunmadı olarak işaretle" (draft A): null where the list does not offer it.
+  const markUnread = useMarkUnread(message);
   const isPinned = Boolean(message.pinnedAt);
   const hideCasino = casinoHiddenOnThisDevice() && isCasinoChatMessage(message);
 
@@ -1616,7 +1766,7 @@ function MessageBubbleView({
 
   const canDelete = isOwn || (conversationType === "server" && canManageMessages);
   // Polls, poll-end lines and app cards are not text-editable (the poll has its own editor).
-  const canEdit = isOwn && !isPollV2 && !isPollEnd && !appCard && mediaTypeNorm !== "app_card" && Boolean(String(message.text || "").trim());
+  const canEdit = isOwn && !isBirthdayCard && !isGameCard && !isPollV2 && !isPollEnd && !appCard && mediaTypeNorm !== "app_card" && Boolean(String(message.text || "").trim());
   const isEditTarget = Boolean(glass && editingMessageId && editingMessageId === message.id);
 
   const beginEdit = useCallback(() => {
@@ -1968,7 +2118,7 @@ function MessageBubbleView({
   }, [message, onReply, resetSwipe]);
 
   const copyText = useCallback(() => {
-    const text = plainText(String(message.text || ""));
+    const text = plainText(String(message.text || ""), { spoiler: "keep" });
     if (!text) return;
     // Started inside the tap (user gesture); never rejects (lib/copyText.js).
     writeClipboardText(text).then((ok) => {
@@ -2193,8 +2343,34 @@ function MessageBubbleView({
   };
   // "⋯" menu items, shared by the hover bar's "⋯" menu and the desktop right-click menu.
   // `done` closes whichever menu ran the item.
-  const renderActionItems = (done) => (
+  const renderActionItems = (done, { reply = false } = {}) => (
     <>
+      {reply ? (
+        <button type="button" role="menuitem" className="mhb-mi" onClick={() => { done(); triggerReply(); }}>
+          <Reply size={16} />{t("Reply")}
+        </button>
+      ) : null}
+      {forwardable ? (
+        <button type="button" role="menuitem" className="mhb-mi" data-testid="menu-forward" onClick={() => { done(); setMenuOpen(false); forwardMessage(); }}>
+          <ForwardGlyph size={16} />{t("msg4.forward.action")}
+        </button>
+      ) : null}
+      {message.text ? (
+        <button type="button" role="menuitem" className="mhb-mi" onClick={() => { done(); copyText(); }}>
+          <Copy size={16} />{t("Copy")}
+        </button>
+      ) : null}
+      {message?.id && hasRevealed(String(message.id)) ? (
+        <button type="button" role="menuitem" className="mhb-mi" data-testid="menu-hide-spoiler" onClick={() => { done(); hideSpoilers(String(message.id)); }}>
+          <EyeOff size={16} />{t("spo.hide")}
+        </button>
+      ) : null}
+      {markUnread ? (
+        <button type="button" role="menuitem" className="mhb-mi mku-mi" data-testid="menu-mark-unread" onClick={() => { done(); setMenuOpen(false); markUnread(); }}>
+          <MarkUnreadIcon size={16} />{t("mku.unread")}
+          <MarkUnreadHint t={t} />
+        </button>
+      ) : null}
       {canPin && (
         <button type="button" role="menuitem" className="mhb-mi" onClick={() => { done(); togglePin(); }}>
           {isPinned ? <PinOff size={16} /> : <Pin size={16} />}
@@ -2206,16 +2382,7 @@ function MessageBubbleView({
           <Pencil size={16} />{t("Edit")}
         </button>
       )}
-      {message.text ? (
-        <button type="button" role="menuitem" className="mhb-mi" onClick={() => { done(); copyText(); }}>
-          <Copy size={16} />{t("Copy")}
-        </button>
-      ) : null}
-      {forwardable ? (
-        <button type="button" role="menuitem" className="mhb-mi" data-testid="menu-forward" onClick={() => { done(); setMenuOpen(false); forwardMessage(); }}>
-          <ForwardGlyph size={16} />{t("msg4.forward.action")}
-        </button>
-      ) : null}
+      {!isOwn || canDelete ? <div className="mku-sep" role="separator" /> : null}
       {!isOwn && (
         <button
           type="button"
@@ -2324,7 +2491,7 @@ function MessageBubbleView({
         )
       )}
       {serverL10n ? editedMark : null}
-      <InviteLinkEmbedList text={message.text} />
+      <InviteLinkEmbedList text={withoutSpoilers(message.text)} />
       {lookShare ? (
         <Suspense fallback={null}>
           <Shop2LookCard text={message.text} />
@@ -2352,6 +2519,7 @@ function MessageBubbleView({
   ) : null;
 
   return (
+    <SpoilerScope.Provider value={message?.id ? String(message.id) : ""}>
     <div className={`message-swipe-wrap is-left${swiping ? " is-swiping" : ""}`}>
       {swiping && (
         <motion.div
@@ -2409,7 +2577,7 @@ function MessageBubbleView({
         onContextMenu={onBubbleContextMenu}
         data-message-id={message?.id || undefined}
         data-editing={isEditTarget ? "1" : undefined}
-        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${serverSticker ? "has-sticker has-server-sticker" : ""} ${isPoke ? "has-poke" : ""} ${isVisualMedia ? "has-media" : ""} ${frameless ? "is-frameless" : ""} ${mediaCaption ? "has-caption" : ""} ${isVideoMedia ? "has-video" : ""} ${isVoiceMedia ? "has-voice" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
+        className={`message-bubble is-left ${isOwn ? "own" : ""} ${isCompact ? "compact" : ""} ${menuOpen ? "menu-open" : ""} ${isEditTarget ? "is-editing" : ""} ${mediaOnly ? "has-media-only" : ""} ${fileOnly ? "has-file-only" : ""} ${sticker ? "has-sticker" : ""} ${serverSticker ? "has-sticker has-server-sticker" : ""} ${isPoke ? "has-poke" : ""} ${isBirthdayCard ? "has-bday-card" : ""} ${isVisualMedia ? "has-media" : ""} ${frameless ? "is-frameless" : ""} ${mediaCaption ? "has-caption" : ""} ${isVideoMedia ? "has-video" : ""} ${isVoiceMedia ? "has-voice" : ""} ${hasSlashEmbed ? "has-slash-embed" : ""} ${hasCard ? "has-card" : ""} ${isPollEnd ? "has-poll-end" : ""} ${reactions.length > 0 ? "has-reactions" : ""} ${isOwn && message.failed ? "is-failed" : ""} ${showStatus ? "has-status" : ""} ${chatBubbleKey ? `cosmetic-chat-bubble bubble-${chatBubbleKey}` : ""}`}
         onMouseEnter={glass ? undefined : openMenu}
         onMouseLeave={glass ? undefined : scheduleClose}
         onPointerDown={(e) => {
@@ -2423,6 +2591,13 @@ function MessageBubbleView({
         onMouseDown={onBubbleMouseDownTap}
         onDoubleClick={onBubbleDoubleClick}
         onClick={(e) => {
+          // Alt + click: "Okunmadı olarak işaretle" from this message (draft A, Discord-like).
+          if (e.altKey && markUnread && !glass && !editing && !e.target.closest?.("a, input, textarea, .message-hover-bar")) {
+            e.preventDefault();
+            e.stopPropagation();
+            markUnread();
+            return;
+          }
           // Touch / click toggle for devices without hover. Glass uses long-press.
           if (e.target.closest("a, button, video, img, .message-media, .message-hover-bar, .message-reactions, .slash-embed")) return;
           if (!messageMenuOpensOnTap(glass) ) return;
@@ -2455,7 +2630,7 @@ function MessageBubbleView({
             </span>
             <span className="message-reply-text">
               {reply.text
-                ? displayText(plainText(String(localizedField({ text: reply.text, i18n: textI18n(reply.i18n) }, "text"))).slice(0, 120))
+                ? <SpoilerPlain scope={reply.id ? String(reply.id) : ""} parts={displayText(clipMarked(plainText(String(localizedField({ text: reply.text, i18n: textI18n(reply.i18n) }, "text")), { spoiler: "marks" }), 120))} />
                 : reply.mediaType
                 ? mediaTypeLabel(reply.mediaType, t)
                 : t("Original message")}
@@ -2501,8 +2676,12 @@ function MessageBubbleView({
               </button>
             </div>
           </div>
+        ) : isGameCard ? (
+          <ChatGameCard message={message} compact={glass} scope={conversationType} />
         ) : isPoke ? (
           <PokeBubble message={message} isOwn={isOwn} peer={pokePeer} socket={socket} fresh={isFresh} />
+        ) : isBirthdayCard ? (
+          <BirthdayCardBubble message={message} isOwn={isOwn} />
         ) : isPollV2 ? (
           <PollCard
             message={message}
@@ -2539,7 +2718,7 @@ function MessageBubbleView({
         )}
 
         {mediaUrl && (
-          <div className={`message-media${isVisualMedia ? " is-visual" : ""}`}>
+          <div className={`message-media${isVisualMedia ? " is-visual" : ""}${mediaSpoilerHidden ? " is-spoiler" : ""}`}>
             {isVisualMedia ? (
               <button
                 type="button"
@@ -2564,9 +2743,14 @@ function MessageBubbleView({
                     return;
                   }
                   if (!pressGate.current.accepts()) return;
+                  // First tap opens a spoiler picture, the second opens the viewer.
+                  if (mediaSpoilerHidden) {
+                    openMediaSpoiler();
+                    return;
+                  }
                   openLightbox();
                 }}
-                aria-label={isGif ? t("Open GIF") : t("Open image")}
+                aria-label={mediaSpoilerHidden ? t("spo.mediaAria") : isGif ? t("Open GIF") : t("Open image")}
               >
                 <MessageMediaImage
                   src={mediaUrl}
@@ -2581,9 +2765,10 @@ function MessageBubbleView({
                   imgClassName="message-image"
                   onError={onMediaError}
                 >
-                  {isGif && (
+                  {isGif && !mediaSpoilerHidden && (
                     <span className="message-media-badge" aria-hidden="true">GIF</span>
                   )}
+                  {mediaSpoilerHidden ? <SpoilerMediaCover compact={glass} /> : null}
                   {mediaMetaPill}
                 </MessageMediaImage>
               </button>
@@ -2596,6 +2781,21 @@ function MessageBubbleView({
                 onError={onMediaError}
                 onClick={(e) => e.stopPropagation()}
               >
+                {mediaSpoilerHidden ? (
+                  <button
+                    type="button"
+                    className="message-spoiler-video-hit"
+                    aria-label={t("spo.mediaAria")}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      openMediaSpoiler();
+                    }}
+                  >
+                    <SpoilerMediaCover compact={glass} />
+                  </button>
+                ) : null}
                 {mediaMetaPill}
               </MessageMediaVideo>
             ) : mediaTypeNorm === "audio" || mediaTypeNorm === "voice" ? (
@@ -2879,7 +3079,7 @@ function MessageBubbleView({
                     e.stopPropagation();
                   }}
                 >
-                  {renderActionItems(() => setMoreOpen(false))}
+                  {renderActionItems(() => setMoreOpen(false), { reply: true })}
                 </motion.div>,
                 document.body
               ) : null}
@@ -2939,7 +3139,9 @@ function MessageBubbleView({
             onReply={triggerReply}
             translate={showInMenu(tr) ? { ...translateMenuLabels(tr, t), onPress: tr.act } : null}
             onCopy={message.text ? copyText : null}
+            onHideSpoiler={message?.id && hasRevealed(String(message.id)) ? () => hideSpoilers(String(message.id)) : null}
             onForward={forwardable ? forwardMessage : null}
+            onMarkUnread={markUnread}
             canPin={canPin}
             isPinned={isPinned}
             onPin={togglePin}
@@ -2984,6 +3186,7 @@ function MessageBubbleView({
         </AnimatePresence>
       </motion.div>
     </div>
+    </SpoilerScope.Provider>
   );
 }
 
@@ -3192,7 +3395,7 @@ function prefersReducedMotionNow() {
  */
 function GlassMessageMenu({
   bubbleRef, isOwn, onClose, quick, onReact, onMore,
-  onReply, translate = null, onCopy, onForward, canPin, isPinned, onPin, canEdit, onEdit, canDelete, onDelete, canReport, onReport, t,
+  onReply, translate = null, onCopy, onHideSpoiler = null, onForward, onMarkUnread = null, canPin, isPinned, onPin, canEdit, onEdit, canDelete, onDelete, canReport, onReport, t,
 }) {
   const [closing, setClosing] = useState(false);
   // #06 lens: the emoji under the finger grows inside a clear glass lens;
@@ -3326,7 +3529,7 @@ function GlassMessageMenu({
   const scrimPress = useRef(false);
 
   if (!lift || !geo || typeof document === "undefined") return null;
-  const menuRows = 1 + (translate ? 1 : 0) + (onCopy ? 1 : 0) + (onForward ? 1 : 0) + (canPin ? 1 : 0) + (canEdit ? 1 : 0) + (canDelete ? 1 : 0) + (canReport ? 1 : 0);
+  const menuRows = 1 + (translate ? 1 : 0) + (onCopy ? 1 : 0) + (onHideSpoiler ? 1 : 0) + (onForward ? 1 : 0) + (onMarkUnread ? 1.4 : 0) + (canPin ? 1 : 0) + (canEdit ? 1 : 0) + (canDelete ? 1 : 0) + (canReport ? 1 : 0);
   // Visible area: above the keyboard (Swift's overlap in the app, the visual
   // viewport in a browser; lib/visibleViewport.js), never the full window.
   const { area, dx, dy } = geo;
@@ -3500,8 +3703,20 @@ function GlassMessageMenu({
             {onCopy && (
               <button type="button" className="g-mi" {...act(onCopy)}><Copy size={19} />{t("Copy")}</button>
             )}
+            {onHideSpoiler && (
+              <button type="button" className="g-mi" {...act(() => { beginClose(); onHideSpoiler(); })}><EyeOff size={19} />{t("spo.hide")}</button>
+            )}
             {onForward && (
               <button type="button" className="g-mi" data-testid="menu-forward" {...act(() => { beginClose(); onForward(); })}><ForwardGlyph size={19} />{t("msg4.forward.action")}</button>
+            )}
+            {onMarkUnread && (
+              <button type="button" className="g-mi mku-gmi" data-testid="menu-mark-unread" {...act(() => { beginClose(); onMarkUnread(); })}>
+                <MarkUnreadIcon size={19} />
+                <span className="mku-gmi-text">
+                  {t("mku.unread")}
+                  <span className="mku-gmi-sub">{t("mku.unreadSub")}</span>
+                </span>
+              </button>
             )}
             {canPin && (
               <button type="button" className="g-mi" {...act(onPin)}>

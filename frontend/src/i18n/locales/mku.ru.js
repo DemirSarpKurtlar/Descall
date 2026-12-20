@@ -1,0 +1,22 @@
+/** "Okunmadı olarak işaretle" (mark-unread draft A "Çizgi taşınır", "mku.*"). Same keys in every mku.<locale>.js. */
+export const MKU_RU = {
+  "unread": "Отметить как непрочитанное",
+  "read": "Отметить как прочитанное",
+  "unreadSub": "Отсюда всё считается новым",
+  "alt": "Alt",
+  "click": "+ клик",
+  "swipeUnread": "Не прочитано",
+  "swipeRead": "Прочитано",
+  "pillCount": "{n, plural, one {# новое сообщение} few {# новых сообщения} many {# новых сообщений} other {# нового сообщения}}",
+  "pillSince": "с {time}",
+  "pillRead": "Отметить прочитанным",
+  "doneTitle": "Отмечено как непрочитанное",
+  "doneSub": "Значок останется, когда вы выйдете из чата",
+  "undo": "Отменить",
+  "failed": "Не удалось отметить как непрочитанное",
+  "copyLink": "Копировать ссылку",
+  "copied": "Ссылка скопирована",
+  "shortcut": "Отметить сообщение как непрочитанное",
+  "muteChannel": "Заглушить канал",
+  "unmuteChannel": "Включить звук канала",
+};

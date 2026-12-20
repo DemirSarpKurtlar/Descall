@@ -31,7 +31,9 @@ import { useHoverCardContext } from "./HoverCardContext";
 import { cachedGlance, formatDuration, glanceQuery, loadGlance, presenceFromRow } from "../../lib/privacyTab";
 import { Gamepad2, Volume2, Monitor, Send, Clock } from "../ui/Icon.jsx";
 import StoryRing, { StoryNewChip } from "../stories/StoryRing.jsx";
+import { CloseChip, CloseHoverActions } from "../closeFriends/CloseFriendBits.jsx";
 import "../../styles/user-hover-card.css";
+import FriendSince from "../anniversary/FriendSince.jsx";
 
 // Descall+ game status card (the member's perk; the server decides who may see it).
 const PremiumGameCard = lazy(() => import("../../premium/gaming/PremiumGameCard.jsx"));
@@ -181,6 +183,8 @@ export default function UserHoverCard({ user, anchor, onPointerEnter, onPointerL
       if (e.key === "Escape") onClose?.();
     };
     const onDown = (e) => {
+      // The close-friends "…" menu (CloseHoverActions) lives in document.body: part of the card.
+      if (e.target?.closest?.(".clf-hc-menu")) return;
       if (ref.current && !ref.current.contains(e.target)) onClose?.();
     };
     document.addEventListener("keydown", onKey);
@@ -228,6 +232,7 @@ export default function UserHoverCard({ user, anchor, onPointerEnter, onPointerL
   // Keep the card while someone is typing in it, even if the pointer wanders off.
   const leave = () => {
     if (document.activeElement === inputRef.current || draft.trim()) return;
+    if (typeof document !== "undefined" && document.querySelector(".clf-hc-menu")) return;
     onPointerLeave?.();
   };
 
@@ -250,6 +255,11 @@ export default function UserHoverCard({ user, anchor, onPointerEnter, onPointerL
         pointerEvents: lookReady ? undefined : "none",
       }}
       onPointerEnter={onPointerEnter}
+      // React runs the header's onMouseLeave (which schedules the close) after this card's
+      // onPointerEnter when the pointer lands on the card in one move: cancel again on the mouse
+      // events, which React dispatches after that leave.
+      onMouseEnter={onPointerEnter}
+      onMouseMove={onPointerEnter}
       onPointerLeave={leave}
       initial={{ opacity: 0, scale: 0.96, y: 4 }}
       animate={lookReady ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.96, y: 4 }}
@@ -273,6 +283,7 @@ export default function UserHoverCard({ user, anchor, onPointerEnter, onPointerL
             <NameEffectText user={merged}>{display}</NameEffectText>
             <AdminBadge user={merged} variant="inline" />
             <PremiumBadge user={merged} variant="inline" />
+            {!isSelf ? <CloseChip userId={merged.id} className="uhc3-clf" /> : null}
           </button>
           <div className="uhc3-handle">
             @{merged.username || t("user")}
@@ -283,6 +294,19 @@ export default function UserHoverCard({ user, anchor, onPointerEnter, onPointerL
         </div>
       </div>
 
+      {!isSelf ? <FriendSince userId={merged.id} variant="hover" /> : null}
+      {/* Yakın arkadaşlar (draft A): Hikâyeyi gör / Mesaj / "…" menu with add / remove, friends only. */}
+      {!isSelf ? (
+        <CloseHoverActions
+          user={merged}
+          onOpenProfile={(u) => onOpenProfile?.(u)}
+          onMessage={(u) => {
+            onClose?.();
+            ctx.openDm?.(u);
+          }}
+          onClose={onClose}
+        />
+      ) : null}
       <div className="uhc-badges uhc3-badges"><CountryBadge user={merged} /></div>
       {model.customStatus ? <div className="uhc3-custom">{model.customStatus}</div> : null}
       {usageToday ? (

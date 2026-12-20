@@ -56,6 +56,7 @@ function createNativeRouter(deps = {}) {
   const receipts = () => deps.readReceipts || require("../lib/readReceipts");
   const dmPrefs = () => deps.dmPrefs || require("../lib/dmConversationPrefs");
   const dmUnread = () => deps.dmUnread || require("../lib/dmUnread");
+  const unreadMarks = () => deps.unreadMarks || require("../lib/unreadMarks");
   const state = () => deps.state || require("../runtime/sharedState");
   const serverList = () => deps.serverList || require("./servers").buildMyServerList;
   const getDb = deps.getDb || (() => require("../db/supabase"));
@@ -225,16 +226,20 @@ function createNativeRouter(deps = {}) {
         dmPrefs().listPrefs(userId).catch(() => []),
       ]);
       const liveGroups = (groups || []).filter((g) => g?.id && !g.removed && !g.removedAt);
-      const [dmMap, groupCounts, channels] = await Promise.all([
+      const [dmMap, groupCounts, channels, markList] = await Promise.all([
         dmUnreadMap(userId, friends.map((f) => f.id)),
         receipts().groupUnreadCounts(userId, liveGroups.map((g) => g.id)).catch(() => ({})),
         channelUnread(userId, servers).catch(() => ({ counts: {}, channelsById: new Map() })),
+        // "Okunmadı olarak işaretle": the user's own marks raise these counts (widgets follow the app).
+        unreadMarks().list(userId).then((r) => r?.marks || []).catch(() => []),
       ]);
+      const overlay = require("../lib/unreadMarks/model").overlayCounts;
+      const plain = (m) => (m instanceof Map ? Object.fromEntries(m) : m || {});
       const mutedPeers = new Set((prefs || []).filter((p) => p?.muted).map((p) => String(p.peerId)));
       const unread = glance.shapeUnread({
-        dmUnreadByPeer: dmMap,
-        groupUnread: groupCounts,
-        channelUnread: channels.counts,
+        dmUnreadByPeer: overlay(plain(dmMap), markList, "dm"),
+        groupUnread: overlay(groupCounts, markList, "group"),
+        channelUnread: overlay(channels.counts, markList.filter((m) => channels.channelsById.has(String(m.id))), "channel"),
         friendsById: new Map(friends.map((f) => [String(f.id), f])),
         groupsById: new Map(liveGroups.map((g) => [String(g.id), g])),
         channelsById: channels.channelsById,

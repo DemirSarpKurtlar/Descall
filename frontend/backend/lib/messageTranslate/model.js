@@ -15,6 +15,7 @@
 
 const crypto = require("crypto");
 const { detectLang, baseLang } = require("./langDetect");
+const { spoilerRanges } = require("../spoiler");
 
 const LIMITS = Object.freeze({
   perMinute: 30,
@@ -32,16 +33,20 @@ const OPEN = "⟦";
 const CLOSE = "⟧";
 const PH_RE = /⟦(\d{1,3})⟧/g;
 
-// Order matters: code first (its contents are never touched), then tokens, links, names.
+// Spoiler markers (draft A): the two "||" of every spoiler part become placeholders too, so the
+// translated hidden words stay between them (restore() checks the order).
+const SPOILER_MARK = "||";
+
+// Order matters: code first (its contents are never touched), then spoiler markers, tokens,
+// links (they stop at a placeholder, so a link never swallows a spoiler marker), names.
+const CODE_PROTECT = [/```[\s\S]*?```/g, /`[^`\n]+`/g];
 const PROTECT = [
-  /```[\s\S]*?```/g,
-  /`[^`\n]+`/g,
   /<(?:@&?|#|a?:[\w~-]{1,40}:|sticker:)[^<>\s]{1,140}>/g,
   /:ds-[\w-]{1,80}:/g,
   /:[\w+-]{2,40}:/g,
-  /\bhttps?:\/\/[^\s<>]+/gi,
-  /\bwww\.[^\s<>]+/gi,
-  /\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|gg|tv|me|app|dev|co|tr|de|fr|es|ru|br|link|xyz)(?:\/[^\s<>]*)?/gi,
+  /\bhttps?:\/\/[^\s<>⟦|]+/gi,
+  /\bwww\.[^\s<>⟦|]+/gi,
+  /\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|gg|tv|me|app|dev|co|tr|de|fr|es|ru|br|link|xyz)(?:\/[^\s<>⟦|]*)?/gi,
   /@(?:everyone|here)\b/g,
   /(?<![\w@])@[\w.]{2,32}/g,
   /\*\*/g,
@@ -55,15 +60,43 @@ function protect(text) {
   let s = String(text || "");
   if (s.includes(OPEN) || s.includes(CLOSE)) return null;
   const tokens = [];
-  for (const re of PROTECT) {
+  const swap = (re) => {
     s = s.replace(re, (m) => {
       // A match that swallowed an earlier placeholder (a link ending in ⟦3⟧) keeps it as is.
       if (m.includes(OPEN)) return m;
       tokens.push(m);
       return `${OPEN}${tokens.length - 1}${CLOSE}`;
     });
+  };
+  for (const re of CODE_PROTECT) swap(re);
+  // Spoiler markers in text order (open, close, open, close...), after code was taken out.
+  const ranges = spoilerRanges(s);
+  if (ranges.length) {
+    let out = "";
+    let at = 0;
+    for (const r of ranges) {
+      tokens.push(SPOILER_MARK);
+      const a = `${OPEN}${tokens.length - 1}${CLOSE}`;
+      tokens.push(SPOILER_MARK);
+      const b = `${OPEN}${tokens.length - 1}${CLOSE}`;
+      out += s.slice(at, r.start) + a + s.slice(r.start + 2, r.end - 2) + b;
+      at = r.end;
+    }
+    s = out + s.slice(at);
   }
+  for (const re of PROTECT) swap(re);
   return { text: s, tokens };
+}
+
+/** Indices of spoiler marker tokens in token order, paired (open, close). */
+function spoilerPairs(tokens) {
+  const marks = [];
+  tokens.forEach((t, i) => {
+    if (t === SPOILER_MARK) marks.push(i);
+  });
+  const pairs = [];
+  for (let k = 0; k + 1 < marks.length; k += 2) pairs.push([marks[k], marks[k + 1]]);
+  return { pairs, odd: marks.length % 2 === 1 };
 }
 
 /** Placeholders back to their originals; { ok:false } when one is missing, doubled or unknown. */
@@ -76,13 +109,29 @@ function restore(translated, tokens) {
   }
   for (let i = 0; i < tokens.length; i += 1) if (seen.get(i) !== 1) return { ok: false, reason: "placeholder" };
   for (const n of seen.keys()) if (n >= tokens.length) return { ok: false, reason: "placeholder" };
+  // Spoilers: every pair still open < close, in the source order, with something inside.
+  const { pairs, odd } = spoilerPairs(tokens);
+  if (odd) return { ok: false, reason: "spoiler" };
+  if (pairs.length) {
+    const pos = (i) => s.indexOf(`${OPEN}${i}${CLOSE}`);
+    let last = -1;
+    for (const [a, b] of pairs) {
+      const pa = pos(a);
+      const pb = pos(b);
+      if (pa <= last || pb <= pa) return { ok: false, reason: "spoiler" };
+      if (!s.slice(pa + `${OPEN}${a}${CLOSE}`.length, pb).trim()) return { ok: false, reason: "spoiler" };
+      last = pb;
+    }
+  }
   const out = s.replace(PH_RE, (_, n) => tokens[Number(n)]);
   if (out.includes(OPEN) || out.includes(CLOSE)) return { ok: false, reason: "placeholder" };
+  // The restored text must read as the same number of spoiler parts (nothing leaked out).
+  if (pairs.length && spoilerRanges(out).length !== pairs.length) return { ok: false, reason: "spoiler" };
   return { ok: true, text: out };
 }
 
 /** Cut a protected text at `max` characters on a word boundary, never inside a placeholder. */
-function cutProtected(masked, max = LIMITS.maxChars) {
+function cutProtected(masked, max = LIMITS.maxChars, tokens = null) {
   const s = String(masked || "");
   if (s.length <= max) return { text: s, truncated: false };
   let cut = s.slice(0, max);
@@ -90,6 +139,12 @@ function cutProtected(masked, max = LIMITS.maxChars) {
   if (open > cut.lastIndexOf(CLOSE)) cut = cut.slice(0, open);
   const space = cut.search(/\s\S*$/);
   if (space > max * 0.6) cut = cut.slice(0, space);
+  // Never end inside a spoiler: a cut after its opening marker is moved before it, so the
+  // hidden words are left out with "Devamı çevrilmedi", never shown in the clear.
+  if (Array.isArray(tokens)) {
+    const marks = [...cut.matchAll(PH_RE)].filter((m) => tokens[Number(m[1])] === SPOILER_MARK);
+    if (marks.length % 2 === 1) cut = cut.slice(0, marks[marks.length - 1].index);
+  }
   return { text: cut.trimEnd(), truncated: true };
 }
 
@@ -167,6 +222,7 @@ function systemPrompt(target) {
     "You translate one chat message for a reader of Descall, a chat and voice app.",
     `Translate it into ${LANG_NAMES[target] || target}. Keep the meaning, tone, line breaks, slang level and emojis; do not add notes, quotes or explanations.`,
     `Tokens like ${OPEN}0${CLOSE}, ${OPEN}1${CLOSE} stand for mentions, links, code and formatting: copy every token exactly once and unchanged, never translate, drop, merge or invent one.`,
+    `Two marker tokens around words hide them as a spoiler: keep the translated words between those same two tokens, in the same order.`,
     `When the target language attaches a suffix to a token (Turkish case endings), write the suffix right after the token, e.g. ${OPEN}0${CLOSE}'e.`,
     "Keep the product names Descall, Descall+, DesCoin as they are.",
     "If the message is already in the target language, return it unchanged.",

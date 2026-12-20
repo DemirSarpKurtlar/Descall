@@ -1,4 +1,5 @@
 import { Suspense, lazy, useRef, useEffect, useLayoutEffect, useState, useMemo, useCallback, useSyncExternalStore, cloneElement, isValidElement } from "react";
+import { GameScoreChip, GameScoreHost } from "../chat/games/GameScore";
 import TabKeepAlive from "./TabKeepAlive";
 import { DetailPaneSkeleton } from "../ui/Skeleton";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -57,7 +58,9 @@ import { useGroupActions } from "./ServerSidebar";
 import { groupAvatarUrl } from "../../lib/avatarFile";
 import PinnedMessagesPopover from "./PinnedMessagesPopover";
 import { useDmStreakChat } from "../streaks/DmStreakChat.jsx";
+import { useAnniversaryChat } from "../anniversary/AnniversaryChat.jsx";
 import { RulesLockBar, RulesPill, RulesAcceptedLine } from "../servers/rules/RulesCard.jsx";
+import HandoffAwayStrip from "../calls/handoff/HandoffAwayStrip.jsx";
 import { RULES_ACCEPTED_EVENT, rulesLockedFor, setRulesLockActive } from "../../lib/rulesScreening";
 import { HELLO_STICKER_TOKEN } from "../../lib/descallStickers";
 import { showDeskFriendsPage } from "../../lib/deskFriendsPage.js";
@@ -65,6 +68,7 @@ import { typingFlareKey } from "../../lib/typingFlare.js";
 import StoryRing, { StoryNewTag } from "../stories/StoryRing.jsx";
 import InviteStrip from "../invites/InviteStrip.jsx";
 import { isDismissed as inviteStripDismissed, serverStripVisible } from "../../lib/inviteStrip.js";
+import { isRoomOwner, isTempRoom, requestTempRoomSettings } from "../../lib/tempVoiceRooms.js";
 import {
   readServerMembersPanelOpen,
   writeServerMembersPanelOpen,
@@ -77,6 +81,9 @@ const DeskFriendsPage = lazy(() => import("./desknav/DeskFriendsPage.jsx"));
 // Mağaza (desk-store draft A): the full-page Store, its own chunk.
 const DeskStorePage = lazy(() => import("../store/DeskStorePage.jsx"));
 const InviteLadderPage = lazy(() => import("../invites/ladder/InviteLadderPage.jsx"));
+const BirthdayOwnerPage = lazy(() => import("../birthdays/BirthdayOwnerPage.jsx"));
+import { BirthdayChip, BirthdayGiftButton, BirthdayHeaderRing } from "../birthdays/BirthdayBits.jsx";
+import { closeBirthdayOwnerPage, useBirthdayUi } from "../../lib/birthdays/store.js";
 const DmGiftStrip = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.DmGiftStrip })));
 
 function glassGroupInitials(name, locale) {
@@ -582,6 +589,8 @@ export default function ChatPanel({
   // The loaded rows reach ChatPanel as the MessageList child's props (App.jsx), not as `messages`.
   const streakRows = messages.length ? messages : isValidElement(children) ? children.props?.messages : null;
   const streak = useDmStreakChat({ peer: headerDm && !dmBlockedByMe ? headerDm : null, me, friends, messages: streakRows, socket, isMobile });
+  // Arkadaşlık yıl dönümü (draft A): header chip + the card MessageList draws after "Bugün".
+  const anniv = useAnniversaryChat({ peer: headerDm && !dmBlockedByMe ? headerDm : null, me, friends, isMobile, onSendMessage });
   const headerConversationKey = headerGroup
     ? `group:${headerGroup.id}`
     : headerDm
@@ -618,6 +627,15 @@ export default function ChatPanel({
       return t("{count} members", { count: headerGroup.memberCount || 0 });
     }
     if (activeView === "servers" && activeChannel) {
+      // Temporary room (draft A): "Geçici oda · 3 / 5 · kilitli".
+      if (isTempRoom(activeChannel)) {
+        const n = serverVoice?.voiceStatesByServer?.[activeServer?.id]?.[activeChannel.id]?.members?.length || 0;
+        const lim = Number(activeChannel.userLimit) || 0;
+        if (glass && activeServer?.name) return [serverDisplayName(activeServer), lim > 0 ? t("tvr.head.count", { count: n, limit: lim }) : null].filter(Boolean).join(" · ");
+        return [t("tvr.head.sub"), lim > 0 ? t("tvr.head.count", { count: n, limit: lim }) : n > 0 ? String(n) : null, activeChannel.temp.locked ? t("tvr.head.locked") : null]
+          .filter(Boolean)
+          .join(" · ");
+      }
       if (glass && activeServer?.name) {
         const shownServer = serverDisplayName(activeServer);
         const count = activeServer.memberCount || 0;
@@ -672,6 +690,13 @@ export default function ChatPanel({
     activeView,
     conversationOpen: Boolean(activeDmUser || activeGroup),
   });
+  // Doğum günü (draft B screen 2): "Bugün senin günün" opens the owner page in the main area
+  // while no conversation is open (desktop); opening a chat closes it.
+  const birthdayUi = useBirthdayUi();
+  const birthdayOwnerOpen = Boolean(birthdayUi.owner) && !isMobile && !activeDmUser && !activeGroup && !(activeView === "servers" && activeChannel);
+  useEffect(() => {
+    if (activeDmUser || activeGroup || (activeView !== "chat" && activeView !== "dms")) closeBirthdayOwnerPage();
+  }, [activeDmUser, activeGroup, activeView]);
   const onboarding = useOnboarding();
   const onboardingHome = Boolean(onboarding?.active) && !isMobile && (activeView === "chat" || activeView === "dms") && !activeDmUser && !activeGroup;
   const emptyCopy = (() => {
@@ -874,6 +899,7 @@ export default function ChatPanel({
                   />
                 </StoryRing>
                 <StatusBadge status={getPresenceStatus(onlineUsers, headerDm.id)} />
+                <BirthdayHeaderRing userId={headerDm.id} />
               </button>
             ) : headerGroup ? (
               <div
@@ -918,6 +944,7 @@ export default function ChatPanel({
                 <span className={glassConv ? "header-title-text g-peer-name-text" : "header-title-text"}>{glassHash ? channelDisplayName(activeChannel) : getTitle()}</span>
                 {headerDm && <AdminBadge user={headerDm} variant="inline" />}
                 {headerDm && <PremiumBadge user={headerDm} variant="inline" />}
+                {!isMobile ? anniv.chip : null}
               </h1>
               {getSubtitle() && (
                 <span className={`header-subtitle${glassConv ? " g-peer-status" : ""}${glass && (headerGroup || glassServerChannel || (headerDm && getPresenceStatus(onlineUsers, headerDm.id) !== "online")) ? " is-dim" : ""}`}>
@@ -932,14 +959,31 @@ export default function ChatPanel({
                 </span>
               )}
             </div>
+            {headerDm ? <BirthdayChip userId={headerDm.id} iconOnly={isMobile} /> : null}
           </div>
           )}
+          {isMobile ? anniv.chip : null}
           {!isMobile ? streak.chip : null}
         </div>
 
+        {!isMobile && headerDm?.id ? <GameScoreChip peerId={headerDm.id} peerName={resolveDisplayName(headerDm)} /> : null}
+        {headerDm?.id ? <GameScoreHost peerId={headerDm.id} peerName={resolveDisplayName(headerDm)} /> : null}
         <div className="header-right">
           {isMobile ? streak.chip : null}
           {rulesLocked && !isMobile ? <RulesPill /> : null}
+          {activeView === "servers" && isRoomOwner(activeChannel, me?.id) ? (
+            <button
+              type="button"
+              className="icon-btn tvr-owner-btn"
+              data-tvr-owner-btn=""
+              title={t("tvr.head.settings")}
+              aria-label={t("tvr.head.settings")}
+              aria-haspopup="dialog"
+              onClick={(e) => requestTempRoomSettings(activeServer?.id, activeChannel.id, e.currentTarget)}
+            >
+              <Crown size={20} weight="fill" />
+            </button>
+          ) : null}
           <PopOutButton />
           <button
             className={`icon-btn ${showSearch ? "active" : ""}`}
@@ -1077,6 +1121,9 @@ export default function ChatPanel({
         />
       ) : null}
 
+      {/* Aramayı devret: this DM's call runs on another device of mine ("Buraya geri al"). */}
+      {activeDmUser?.id && activeView !== "activity" ? <HandoffAwayStrip peerId={activeDmUser.id} /> : null}
+
       {/* Friend Notice Banner */}
       <AnimatePresence>
         {friendNotice && (
@@ -1179,7 +1226,7 @@ export default function ChatPanel({
           />
         ) : null}
         {isValidElement(children)
-          ? cloneElement(children, { searchQuery: "" })
+          ? cloneElement(children, { searchQuery: "", anniversaryCard: anniv.card })
           : children}
         <OnbJoinedSlot channelId={activeChannel?.id} />
       </div>
@@ -1213,6 +1260,10 @@ export default function ChatPanel({
               : t("Pick a text or voice channel from the list on the left.")}
         />
         )
+      ) : birthdayOwnerOpen ? (
+        <Suspense fallback={null}>
+          <BirthdayOwnerPage me={me} onClose={closeBirthdayOwnerPage} />
+        </Suspense>
       ) : onboardingHome ? (
         /* "Başla panosu" (growth 2A): a new account's first five days, Chats home with nothing open. */
         <div className="onb-host">
@@ -1226,7 +1277,7 @@ export default function ChatPanel({
       >
         {(activeDmUser || activeGroup) ? (
           isValidElement(children)
-            ? cloneElement(children, { searchQuery: "", conversationStart })
+            ? cloneElement(children, { searchQuery: "", conversationStart, anniversaryCard: anniv.card })
             : children
         ) : (
           <EmptyState
@@ -1336,6 +1387,7 @@ export default function ChatPanel({
               friends={friends}
               recentMessages={messages}
               pokeQuick={streak.pokePicker}
+              giftAction={headerDm && !isMobile ? <BirthdayGiftButton userId={headerDm.id} /> : null}
             />
           </div>
           )}
@@ -1343,6 +1395,7 @@ export default function ChatPanel({
       )}
     </main>
     {streak.overlays}
+    {anniv.overlay}
 
     <UserProfileModal
       open={!!profileTarget}

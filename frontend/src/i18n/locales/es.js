@@ -29,15 +29,27 @@ import { FW_ES } from "./fw.es.js";
 import { ISV_ES } from "./isv.es.js";
 import { BCEL_ES } from "./bcel.es.js";
 import { STS_ES } from "./sts.es.js";
+import { DWH_ES } from "./dwh.es.js";
+import { CGM_ES } from "./cgm.es.js";
+import { WB_ES } from "./wb.es.js";
+import { YEAR_RECAP_ES } from "./dyr.es.js";
 import { SNF_ES } from "./snf.es.js";
 import { STO_ES } from "./sto.es.js";
+import { BDAY_ES } from "./bday.es.js";
 import { STOV_ES } from "./stov.es.js";
 import { STOE_ES } from "./stoe.es.js";
 import { STKP_ES } from "./stkp.es.js";
 import { STODM_ES } from "./stodm.es.js";
+import { CLF_ES } from "./clf.es.js";
 import { SXP_ES } from "./sxp.es.js";
 import { ADMN_ES } from "./admn.es.js";
 import { TYA_ES } from "./tya.es.js";
+import { MKU_ES } from "./mku.es.js";
+import { SPO_ES } from "./spo.es.js";
+import { VLK_ES } from "./vlk.es.js";
+import { CBAR_ES } from "./cbar.es.js";
+import { FAN_ES } from "./fan.es.js";
+import { CHD_ES } from "./chd.es.js";
 import { DSTORE_ES } from "./dstore.es.js";
 import { KESFET_ES } from "./kesfet.es.js";
 import { SV3D_ES } from "./sv3d.es.js";
@@ -98,6 +110,7 @@ import { SEC_CENTER_ES } from "./secCenter.es.js";
 import { AGENTX_ES } from "./agentx.es.js";
 import { AGENT_OPS_ES } from "./agentOps.es.js";
 import { INVL_ES } from "./invl.es.js";
+import { TVR_ES } from "./tvr.es.js";
 import { SIGNUP_GROWTH } from "./signupGrowth.i18n.js";
 // Davet Merkezi (growth phase 4, 4A): "dvt.*".
 import { INVITES_I18N } from "./invites.i18n.js";
@@ -144,15 +157,27 @@ export const nested = {
   "isv": ISV_ES,
   "bcel": BCEL_ES,
   "sts": STS_ES,
+  "dwh": DWH_ES,
+  "cgm": CGM_ES,
+  "wb": WB_ES,
+  "dyr": YEAR_RECAP_ES,
   "snf": SNF_ES,
   "sto": STO_ES,
+  "bday": BDAY_ES,
   "stov": STOV_ES,
   "stoe": STOE_ES,
   "stkp": STKP_ES,
   "stodm": STODM_ES,
+  "clf": CLF_ES,
   "sxp": SXP_ES,
   "admn": ADMN_ES,
   "tya": TYA_ES,
+  "mku": MKU_ES,
+  "spo": SPO_ES,
+  "vlk": VLK_ES,
+  "cbar": CBAR_ES,
+  "fan": FAN_ES,
+  "chd": CHD_ES,
   "dstore": DSTORE_ES,
   "kesfet": KESFET_ES,
   "sv3d": SV3D_ES,
@@ -213,6 +238,7 @@ export const nested = {
   "agentx": AGENTX_ES,
   "agentOps": AGENT_OPS_ES,
   "invl": INVL_ES,
+  "tvr": TVR_ES,
   "sgx": SIGNUP_GROWTH.es.nested,
   "dvt": INVITES_I18N.es,
   "istrip": INVITE_STRIP_I18N.es,

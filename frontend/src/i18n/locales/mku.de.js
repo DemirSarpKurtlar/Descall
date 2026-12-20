@@ -1,0 +1,22 @@
+/** "Okunmadı olarak işaretle" (mark-unread draft A "Çizgi taşınır", "mku.*"). Same keys in every mku.<locale>.js. */
+export const MKU_DE = {
+  "unread": "Als ungelesen markieren",
+  "read": "Als gelesen markieren",
+  "unreadSub": "Ab hier gilt alles als neu",
+  "alt": "Alt",
+  "click": "+ Klick",
+  "swipeUnread": "Ungelesen",
+  "swipeRead": "Gelesen",
+  "pillCount": "{n, plural, one {# neue Nachricht} other {# neue Nachrichten}}",
+  "pillSince": "seit {time}",
+  "pillRead": "Als gelesen markieren",
+  "doneTitle": "Als ungelesen markiert",
+  "doneSub": "Das Abzeichen bleibt, wenn du den Chat verlässt",
+  "undo": "Rückgängig",
+  "failed": "Konnte nicht als ungelesen markiert werden",
+  "copyLink": "Link kopieren",
+  "copied": "Link kopiert",
+  "shortcut": "Nachricht als ungelesen markieren",
+  "muteChannel": "Kanal stummschalten",
+  "unmuteChannel": "Kanal lautschalten",
+};

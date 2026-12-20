@@ -18,7 +18,7 @@ assert.match(list, /channelTopicText\(activeChannel, t\)/, "channel start shows 
 assert.equal(/is-channel-start/.test(list), false, "old top-left channel start is gone");
 
 const panel = read("components/layout/ChatPanel.jsx");
-assert.match(panel, /cloneElement\(children, \{ searchQuery: "", conversationStart \}\)/, "ChatPanel hands the quick actions to MessageList");
+assert.match(panel, /cloneElement\(children, \{ searchQuery: "", conversationStart(, anniversaryCard: anniv\.card)? \}\)/, "ChatPanel hands the quick actions to MessageList");
 assert.match(panel, /onSendMessage\?\.\(HELLO_STICKER_TOKEN\)/, "Say hi sends the existing hello sticker");
 assert.match(panel, /groupActions\.run\(cur\.activeGroup, "add"\)/, "Add people opens the existing add-member sheet");
 assert.match(panel, /channelTopicText\(activeChannel, t\)/, "header subtitle shows the localized template topic");

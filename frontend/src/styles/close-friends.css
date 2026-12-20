@@ -1,0 +1,347 @@
+/*
+ * Yakın arkadaşlar listesi (close-friends draft A "Instagram gibi", docs/design/close-friends/).
+ * Prefix clf-. Sizes, colours and radii are the draft's (draft-a.html: .lm, .cmpw, .aud, .chk,
+ * .seg.grn, .pill-g, .btn.grn, .chip.grn, .legend, .pcomp .bar, .prog.g). The windows' glass comes
+ * from frost.css (.clf-glass is in its 4 lists) and the scrim from overlay.css (.clf-scrim);
+ * both go opaque under a11y-solid / gd-lite / reduced transparency there and below.
+ * Motion: transform / opacity only, one pass; none under Reduce Motion.
+ */
+
+.clf-scrim,
+.clf-step,
+.clf-lm,
+.clf-cmpw,
+.clf-pbar,
+.clf-chip,
+.clf-pill,
+.clf-legend,
+.clf-btn,
+.clf-hc {
+  --clf-green: #2fd27a;
+  --clf-green-rgb: 47, 210, 122;
+  --clf-brand-rgb: var(--g-brand-rgb, 88, 122, 246);
+  --clf-ink: #eef1fb;
+  --clf-mut: #a2aac2;
+  --clf-dim: #6f7792;
+  --clf-hair: rgba(255, 255, 255, 0.075);
+  --clf-hair2: rgba(255, 255, 255, 0.12);
+  --clf-soft2: rgba(255, 255, 255, 0.08);
+  --clf-well: rgba(0, 0, 0, 0.26);
+  --clf-card: rgba(255, 255, 255, 0.04);
+}
+
+.clf-ic { flex: none; display: block; }
+
+/* ---- buttons (.btn of the draft) ---------------------------------------------------------------- */
+/* The composer step and the phone bar sit inside .stv-root, whose `.stv-root :where(button)` reset
+   (padding 0, background none) has the same weight as a single class: the base rules name it too. */
+.clf-btn,
+.stv-root .clf-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 38px; padding: 0 16px; border: 0; border-radius: 12px; cursor: pointer;
+  font: inherit; font-size: 0.84375rem; font-weight: 650; white-space: nowrap; color: #fff;
+  background: linear-gradient(180deg, #6b89ff, #4f6ff0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px -8px rgba(var(--clf-brand-rgb), 0.7);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.clf-btn:active:not(:disabled) { transform: scale(0.97); }
+.clf-btn:disabled { opacity: 0.5; cursor: default; }
+.clf-btn.grn {
+  background: linear-gradient(180deg, #3ee08c, #17b36a); color: #03301a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 6px 18px -8px rgba(23, 179, 106, 0.8);
+}
+.clf-btn.grn:hover:not(:disabled), .clf-btn.pri:hover:not(:disabled) { filter: brightness(1.06); }
+.clf-btn.ghost { background: var(--clf-soft2); box-shadow: inset 0 0 0 1px var(--clf-hair2); color: var(--clf-ink); }
+.clf-btn.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+.clf-btn.sm { height: 30px; padding: 0 12px; font-size: 0.78125rem; border-radius: 9px; }
+.clf-btn.lg { height: 46px; padding: 0 22px; font-size: var(--fs-15); border-radius: 14px; }
+.clf-btn.icon { width: 38px; padding: 0; }
+.clf-btn:focus-visible, .clf-it:focus-visible, .clf-aud:focus-visible, .clf-x:focus-visible, .clf-seg button:focus-visible,
+.clf-rb:focus-visible, .clf-go:focus-visible, .clf-tog:focus-visible, .clf-frame-tools button:focus-visible {
+  outline: 2px solid rgba(var(--clf-green-rgb), 0.9); outline-offset: 2px;
+}
+
+/* ---- chips / pills / legend --------------------------------------------------------------------- */
+.clf-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 99px;
+  font-size: var(--fs-12); font-weight: 650; white-space: nowrap; vertical-align: middle;
+  background: rgba(var(--clf-green-rgb), 0.15); color: #86efb4; box-shadow: inset 0 0 0 1px rgba(var(--clf-green-rgb), 0.38);
+}
+.clf-pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 99px;
+  background: #1fb870; color: #04301a; font-size: var(--fs-12); font-weight: 750; white-space: nowrap; flex: none;
+}
+.clf-legend { display: flex; gap: 14px; align-items: center; font-size: var(--fs-12); color: var(--clf-mut); padding: 0 11px 4px; }
+.clf-legend span { display: inline-flex; align-items: center; }
+.clf-legend i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+.clf-legend i.g { background: linear-gradient(135deg, #7cf2a6, #17b36a); }
+.clf-legend i.r { background: linear-gradient(135deg, #2fc1ff, #9b5cff, #ff4fa3); }
+.sto-strip-legend { margin-top: 2px; }
+.sto-strip-it.is-close .sto-strip-lb { color: #8ff0b8; }
+.sto-new-tag.is-close { color: #7ee8ab; font-weight: 600; }
+
+/* ContextMenu row tone "green" (draft: "Yakın arkadaşlardan çıkar" highlighted in green). */
+:root:root:root:root:root .ctxm .ctxm-item.is-green:is(.is-active, :hover):not(.is-disabled),
+:root:root:root:root:root .clf-menu-row:hover {
+  background: #1fb870 !important; color: #04301a !important;
+}
+:root:root:root:root:root .ctxm .ctxm-item.is-green:is(.is-active, :hover):not(.is-disabled) .ctxm-ic,
+:root:root:root:root:root .clf-menu-row:hover .clf-ic { color: #04301a !important; }
+
+/* ---- hover card actions ------------------------------------------------------------------------- */
+.uhc3-name .uhc3-clf { margin-left: 2px; }
+.clf-hc { padding: 0 16px; margin-top: 12px; }
+.clf-hc-act { display: flex; gap: 8px; }
+.clf-hc-act .clf-btn { flex: 1; }
+.clf-hc-act .clf-btn.icon { flex: none; }
+.clf-hc-rw { font-size: var(--fs-13); color: #dfe3f2; margin-top: 12px; display: flex; gap: 8px; align-items: center; line-height: 1.35; }
+.clf-hc-rw .clf-ic { color: #2fd27a; }
+
+/* ---- scrim + list window (.lm) ------------------------------------------------------------------ */
+.clf-scrim {
+  position: fixed; inset: 0; z-index: 99990; display: grid; place-items: center; padding: 20px;
+  background: rgba(6, 7, 14, 0.58); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  padding-top: calc(var(--electron-titlebar-h, 0px) + 20px);
+  animation: clf-fade 0.16s ease both;
+}
+.clf-scrim.is-phone { place-items: end stretch; padding: 0; }
+.clf-glass {
+  background: rgba(24, 27, 42, 0.86);
+  -webkit-backdrop-filter: blur(30px) saturate(150%); backdrop-filter: blur(30px) saturate(150%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+.clf-lm {
+  width: 560px; max-width: 100%; max-height: min(760px, calc(100vh - var(--electron-titlebar-h, 0px) - 40px));
+  border-radius: 26px; display: flex; flex-direction: column; overflow: hidden; color: var(--clf-ink);
+  animation: clf-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; outline: none;
+}
+.clf-lm.is-phone {
+  width: 100%; max-height: 92vh; border-radius: 26px 26px 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px); animation-name: clf-up;
+}
+.clf-grab { width: 38px; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.28); margin: 8px auto 0; flex: none; }
+.clf-hd { padding: 22px 22px 12px; display: flex; align-items: flex-start; gap: 14px; }
+.clf-hd-t { min-width: 0; }
+.clf-hd h2 { font-size: var(--fs-20); font-weight: 740; margin: 0; line-height: 1.25; }
+.clf-hd p { font-size: var(--fs-13); color: var(--clf-mut); margin: 4px 0 0; line-height: 1.45; }
+.clf-gtile {
+  width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(160deg, #58e89a, #14a866); color: #05351c;
+}
+.clf-tile {
+  width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; flex: none;
+  background: rgba(var(--clf-brand-rgb), 0.18); color: #c7d3ff;
+}
+.clf-x,
+.stv-root .clf-x {
+  margin-left: auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: var(--clf-soft2); color: var(--clf-mut); border: 0; cursor: pointer;
+}
+.clf-x:hover { color: var(--clf-ink); background: rgba(255, 255, 255, 0.12); }
+.clf-sr {
+  margin: 0 22px; height: 40px; border-radius: 12px; background: var(--clf-well); box-shadow: inset 0 0 0 1px var(--clf-hair2);
+  display: flex; align-items: center; gap: 9px; padding: 0 12px; color: var(--clf-dim); flex: none;
+}
+.clf-sr input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--clf-ink); font: inherit; font-size: 0.875rem; }
+.clf-sr input::placeholder { color: var(--clf-dim); }
+.clf-sr input::-webkit-search-cancel-button { filter: invert(0.7); }
+.clf-sr:focus-within { box-shadow: inset 0 0 0 1px rgba(var(--clf-green-rgb), 0.55); }
+.clf-tabs { display: flex; gap: 6px; padding: 12px 22px 6px; flex: none; }
+.clf-seg { display: inline-flex; padding: 3px; border-radius: 11px; background: var(--clf-well); box-shadow: inset 0 0 0 1px var(--clf-hair); gap: 2px; }
+.clf-seg button,
+.stv-root .clf-seg button {
+  height: 30px; padding: 0 14px; border-radius: 8px; border: 0; background: transparent; cursor: pointer;
+  display: grid; place-items: center; font: inherit; font-size: var(--fs-13); font-weight: 650; color: var(--clf-mut); white-space: nowrap;
+}
+.clf-seg button:hover { color: var(--clf-ink); }
+.clf-seg button.on { background: rgba(var(--clf-green-rgb), 0.22); color: #9ff3c2; box-shadow: inset 0 0 0 1px rgba(var(--clf-green-rgb), 0.45); }
+.clf-lst { flex: 1; min-height: 120px; overflow-y: auto; padding: 4px 10px; overscroll-behavior: contain; }
+.clf-gh { padding: 10px 12px 4px; font-size: var(--fs-11); font-weight: 700; letter-spacing: 0.09em; color: var(--clf-dim); text-transform: uppercase; }
+.clf-it,
+.stv-root .clf-it {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px;
+  border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer;
+}
+.clf-it:hover { background: rgba(255, 255, 255, 0.045); }
+.clf-it-t { flex: 1; min-width: 0; }
+.clf-it-t b { font-size: 0.90625rem; font-weight: 650; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clf-it-t small { font-size: 0.78125rem; color: var(--clf-mut); display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clf-chk {
+  width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.8px rgba(255, 255, 255, 0.28);
+  display: grid; place-items: center; flex: none; color: #04301a; transition: transform 0.14s ease;
+}
+.clf-chk.on { background: #25c978; box-shadow: none; animation: clf-tick 0.18s ease both; }
+.clf-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 34px 20px; text-align: center; font-size: 0.84375rem; color: var(--clf-mut); }
+.clf-spin { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.18); border-top-color: #2fd27a; animation: clf-spin 0.8s linear infinite; }
+.clf-ft { padding: 14px 22px 20px; border-top: 1px solid var(--clf-hair); display: flex; align-items: center; gap: 12px; flex: none; }
+.clf-ft small { font-size: 0.78125rem; color: var(--clf-dim); line-height: 1.4; flex: 1; }
+
+/* ---- composer audience step (.cmpw) ------------------------------------------------------------- */
+.stv-base.clf-hide { visibility: hidden; }
+.clf-step {
+  position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px;
+  padding-top: calc(var(--electron-titlebar-h, 0px) + 20px);
+}
+.clf-cmpw {
+  width: 1060px; max-width: 100%; height: 720px; max-height: 100%; border-radius: 26px; display: flex; overflow: hidden;
+  color: var(--clf-ink); animation: clf-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; outline: none;
+}
+.clf-pv { width: 410px; flex: none; padding: 22px; display: grid; place-items: center; background: rgba(0, 0, 0, 0.25); position: relative; }
+.clf-frame {
+  width: 342px; height: 608px; max-height: 100%; aspect-ratio: 9 / 16; border-radius: 22px; overflow: hidden; position: relative;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); container-type: size;
+}
+.clf-frame.g { box-shadow: 0 0 0 3px #2fd27a, 0 20px 50px rgba(0, 0, 0, 0.5); }
+.clf-frame > :not(.clf-frame-ov) { position: absolute; inset: 0; }
+.clf-frame-ov { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; pointer-events: none; z-index: 3; }
+.clf-frame-tp { display: flex; gap: 8px; align-items: center; }
+.clf-frame-tools { margin-left: auto; display: flex; gap: 6px; pointer-events: auto; }
+.clf-frame-tools button {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 0; cursor: pointer; color: #fff;
+  background: rgba(0, 0, 0, 0.35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.clf-sd { flex: 1; padding: 26px 26px 22px; display: flex; flex-direction: column; gap: 14px; min-width: 0; overflow-y: auto; }
+.clf-sd h2 { font-size: var(--fs-20); font-weight: 740; margin: 0; }
+.clf-sd.is-sheet { padding: 16px 18px 18px; }
+.clf-auds { display: flex; flex-direction: column; gap: 12px; }
+.clf-aud,
+.stv-root .clf-aud {
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; width: 100%;
+  background: var(--clf-card); box-shadow: inset 0 0 0 1px var(--clf-hair2);
+  border: 0; color: inherit; font: inherit; text-align: start; cursor: pointer;
+}
+.clf-aud:hover { background: rgba(255, 255, 255, 0.06); }
+.clf-aud.on { background: rgba(var(--clf-brand-rgb), 0.12); box-shadow: inset 0 0 0 1.5px rgba(var(--clf-brand-rgb), 0.6); }
+.clf-aud.on.g { background: rgba(var(--clf-green-rgb), 0.12); box-shadow: inset 0 0 0 1.5px rgba(var(--clf-green-rgb), 0.65); }
+.clf-aud-t { flex: 1; min-width: 0; }
+.clf-aud-t b { font-size: var(--fs-15); display: block; }
+.clf-aud-t small { font-size: 0.78125rem; color: var(--clf-mut); display: block; margin-top: 3px; }
+.clf-radio { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.3); flex: none; }
+.clf-radio.on { box-shadow: inset 0 0 0 7px rgb(var(--clf-brand-rgb)); }
+.clf-radio.on.g { box-shadow: inset 0 0 0 7px #25c978; }
+.clf-stk { display: flex; flex: none; }
+.clf-stk > * { margin-left: -7px; box-shadow: 0 0 0 2.5px #1d2033; border-radius: 50%; }
+.clf-stk > *:first-child { margin-left: 0; }
+.clf-aud-row { display: flex; align-items: center; gap: 12px; }
+.clf-dim { font-size: 0.78125rem; color: var(--clf-dim); }
+.clf-card { border-radius: 18px; background: var(--clf-card); box-shadow: inset 0 0 0 1px var(--clf-hair2); }
+.clf-lrow { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-top: 1px solid var(--clf-hair); }
+.clf-lrow:first-child { border-top: 0; }
+.clf-lrow-t { flex: 1; min-width: 0; }
+.clf-lrow-t b { font-size: 0.875rem; font-weight: 650; display: block; }
+.clf-lrow-t small { font-size: 0.78125rem; color: var(--clf-mut); display: block; margin-top: 3px; line-height: 1.4; }
+.clf-tog,
+.stv-root .clf-tog { width: 42px; height: 25px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); position: relative; flex: none; border: 0; cursor: pointer; padding: 0; }
+.clf-tog::after {
+  content: ""; position: absolute; left: 3px; top: 3px; width: 19px; height: 19px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); transition: transform 0.16s ease;
+}
+.clf-tog.on { background: rgb(var(--clf-brand-rgb)); }
+.clf-tog.on::after { transform: translateX(17px); }
+.clf-tog:disabled { opacity: 0.55; cursor: default; }
+.clf-chip-n {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 99px; font-size: var(--fs-12); font-weight: 650;
+  background: var(--clf-soft2); color: var(--clf-ink); box-shadow: inset 0 0 0 1px var(--clf-hair); white-space: nowrap;
+}
+.clf-foot { margin-top: auto; display: flex; align-items: center; gap: 10px; padding-top: 6px; }
+.clf-grow { flex: 1; }
+.clf-aud-scrim { z-index: 99991; }
+.clf-aud-sheet .clf-foot .clf-btn.lg { padding: 0 18px; }
+
+/* ---- phone share bar (.pcomp .bar) -------------------------------------------------------------- */
+/* The mode tabs (Fotoğraf / Video / Metin / Kart) move up above the bar instead of under it. */
+.clf-pbar ~ .stv-pmodes { bottom: calc(env(safe-area-inset-bottom, 0px) + 90px); }
+.clf-pbar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+  padding: 16px 12px calc(env(safe-area-inset-bottom, 0px) + 18px);
+  display: flex; gap: 8px; align-items: center; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.7) 40%);
+}
+.clf-rb,
+.stv-root .clf-rb {
+  flex: 1; min-width: 0; white-space: nowrap; height: 46px; border-radius: 99px; display: flex; align-items: center; gap: 8px;
+  padding: 0 14px 0 7px; font: inherit; font-size: 0.875rem; font-weight: 700; border: 0; cursor: pointer; overflow: hidden;
+}
+.clf-rb.w { flex: 0 0 auto; background: rgba(255, 255, 255, 0.92); color: #111; }
+.clf-rb.g { background: #1fb870; color: #04301a; }
+.clf-rb-ic { width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #1fb870; display: grid; place-items: center; flex: none; }
+.clf-rb:disabled, .clf-go:disabled { opacity: 0.55; }
+.clf-go,
+.stv-root .clf-go { width: 46px; height: 46px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; flex: none; border: 0; cursor: pointer; }
+
+/* ---- viewer: green progress + pill (.prog.g, .vh .pill-g) ---------------------------------------- */
+.stv-prog.clf-prog > span > i { background: #7cf2a6; }
+.clf-pill-viewer { height: 22px; padding: 0 8px; font-size: 0.71875rem; gap: 5px; margin-left: 2px; }
+
+/* ---- settings rows ------------------------------------------------------------------------------ */
+.clf-set-row b { display: inline-flex; align-items: center; gap: 6px; }
+.clf-set-star { color: #2fd27a; }
+.clf-set-btn .clf-ic { color: #2fd27a; }
+.dnav-page .dnav-top .dnav-clf { margin-right: 2px; }
+
+/* ---- light theme -------------------------------------------------------------------------------- */
+/* The hover card (chip, actions, "Seni yakın arkadaşı yaptı") is always the dark frost: no light inks. */
+html:is([data-theme="light"], .theme-light) :is(.clf-lm, .clf-cmpw, .clf-legend, :is(.clf-lm, .clf-cmpw) .clf-btn) {
+  --clf-ink: #151826; --clf-mut: #515a74; --clf-dim: #6a7290;
+  --clf-hair: rgba(20, 24, 40, 0.08); --clf-hair2: rgba(20, 24, 40, 0.14);
+  --clf-soft2: rgba(20, 24, 40, 0.06); --clf-well: rgba(20, 24, 40, 0.05); --clf-card: rgba(20, 24, 40, 0.03);
+}
+html:is([data-theme="light"], .theme-light) .clf-glass {
+  background: rgba(250, 251, 255, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(20, 24, 40, 0.08), 0 30px 80px rgba(10, 14, 30, 0.22);
+}
+html:is([data-theme="light"], .theme-light) .clf-seg button.on { color: #0b6b3c; }
+html:is([data-theme="light"], .theme-light) :is(.clf-chk, .clf-radio):not(.on) { box-shadow: inset 0 0 0 1.8px rgba(20, 24, 40, 0.28); }
+html:is([data-theme="light"], .theme-light) .clf-set-star { color: #12945a; }
+html:is([data-theme="light"], .theme-light) .sto-strip-it.is-close .sto-strip-lb,
+html:is([data-theme="light"], .theme-light) .sto-new-tag.is-close { color: #0e7a45; }
+html:is([data-theme="light"], .theme-light) .clf-tile { color: #3653d6; }
+html:is([data-theme="light"], .theme-light) .clf-stk > * { box-shadow: 0 0 0 2.5px #f4f6fc; }
+html:is([data-theme="light"], .theme-light) .clf-x:hover,
+html:is([data-theme="light"], .theme-light) .clf-btn.ghost:hover:not(:disabled) { background: rgba(20, 24, 40, 0.1); }
+html:is([data-theme="light"], .theme-light) .clf-it:hover { background: rgba(20, 24, 40, 0.04); }
+html:is([data-theme="light"], .theme-light) .clf-grab { background: rgba(20, 24, 40, 0.22); }
+
+/* ---- opaque: Reduce Transparency, low-power desktop, no backdrop-filter --------------------------- */
+html.a11y-solid :is(.clf-glass, .clf-scrim),
+html.gd-lite :is(.clf-glass, .clf-scrim) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.a11y-solid .clf-glass, html.gd-lite .clf-glass { background: #1a1d2c !important; }
+html.a11y-solid .clf-scrim, html.gd-lite .clf-scrim { background: rgba(6, 7, 14, 0.86); }
+html:is(.a11y-solid, .gd-lite):is([data-theme="light"], .theme-light) .clf-glass { background: #f6f7fb !important; }
+html:is(.a11y-solid, .gd-lite) .clf-frame-tools button { background: rgba(0, 0, 0, 0.62); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce) {
+  .clf-glass { background: #1a1d2c !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .clf-scrim { background: rgba(6, 7, 14, 0.86); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html:is([data-theme="light"], .theme-light) .clf-glass { background: #f6f7fb !important; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .clf-glass { background: #1a1d2c; }
+  .clf-scrim { background: rgba(6, 7, 14, 0.86); }
+}
+
+/* ---- narrow desktop windows --------------------------------------------------------------------- */
+@media (max-width: 1100px) {
+  .clf-pv { width: 340px; padding: 16px; }
+  .clf-frame { width: auto; height: min(608px, 100%); }
+}
+
+/* ---- motion ------------------------------------------------------------------------------------- */
+@keyframes clf-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes clf-pop { from { opacity: 0; transform: scale(0.97) translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes clf-up { from { opacity: 0.6; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes clf-tick { from { transform: scale(0.7); } to { transform: none; } }
+@keyframes clf-spin { to { transform: rotate(360deg); } }
+html.reduce-motion :is(.clf-scrim, .clf-lm, .clf-cmpw, .clf-chk.on) { animation: none !important; }
+html.reduce-motion :is(.clf-btn, .clf-tog::after, .clf-aud, .clf-radio, .clf-frame) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .clf-scrim, .clf-lm, .clf-cmpw, .clf-chk.on { animation: none !important; }
+  .clf-btn, .clf-tog::after, .clf-aud, .clf-radio, .clf-frame { transition: none !important; }
+}
+
+/* The dialog roots take focus on open: never a ring on the whole window (glass-desktop's
+   `html.glass-desktop :focus-visible` would draw one); controls inside keep theirs. */
+html.glass-desktop :is(.clf-cmpw, .clf-lm):focus-visible,
+:is(.clf-cmpw, .clf-lm):focus-visible { outline: none; }
+
+/* The audience picker switches at once (Instagram): no inherited button transition may leave the
+   previous row looking picked. */
+.clf-aud, .stv-root .clf-aud, .clf-radio, .clf-frame { transition: none; }

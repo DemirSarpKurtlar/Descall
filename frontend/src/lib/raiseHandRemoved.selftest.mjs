@@ -42,7 +42,7 @@ for (const file of files) {
 
 const overlay = readFileSync(join(root, "src/components/CallOverlay.jsx"), "utf8");
 assert.equal(overlay.includes("justifyContent: \"center\""), true, "call bar stays a centered cluster");
-assert.equal(overlay.includes("<Hand"), false);
+assert.equal(/<Hand[\s/>]/.test(overlay), false, "no raise-hand icon (HandoffPeerMark etc. are call handoff)");
 assert.equal(overlay.includes(", Hand,"), false);
 
 console.log("raiseHandRemoved.selftest.mjs: ok");

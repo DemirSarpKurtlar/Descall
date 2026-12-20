@@ -1,0 +1,322 @@
+/* Aramayı devret (call-handoff draft A "Cihaz değiştir", docs/design/call-handoff/draft-a.*).
+   Prefix chd-. Sizes, colours and copy follow the draft. The popover and the phone sheet are
+   frost.css surfaces (.chd-pop, .chd-sheet) and the sheet scrim is an overlay.css backdrop
+   (.chd-sheet-scrim); everything else is inline call / chat chrome.
+   Opaque under html.a11y-solid / html.gd-lite / prefers-reduced-transparency, still under
+   Reduce Motion (system or html.reduce-motion). Light theme: html[data-theme="light"]. */
+
+:root {
+  --chd-brand-rgb: var(--g-brand-rgb, 88, 122, 246);
+  --chd-brand2: #8ea4ff;
+  --chd-ok: #3ecf8e;
+  --chd-ok-rgb: 62, 207, 142;
+  --chd-ok-ink: #8ef0c1;
+  --chd-ok-line: #7fe7b4;
+  --chd-bad-rgb: 239, 90, 103;
+  --chd-ink: #f1f3fc;
+  --chd-mut: #b4b9d2;
+  --chd-dim: #7f86a3;
+  --chd-hair: rgba(255, 255, 255, 0.09);
+  --chd-hair2: rgba(255, 255, 255, 0.15);
+}
+
+/* ---------- buttons (draft .btn) ---------- */
+.chd-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 36px; padding: 0 15px; border-radius: 12px; border: 0; cursor: pointer;
+  font: inherit; font-size: 0.84375rem; font-weight: 650; color: #fff; white-space: nowrap;
+  background: linear-gradient(180deg, #6f8cff, #4f6ff0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px -6px rgba(var(--chd-brand-rgb), 0.7);
+  flex: none;
+}
+.chd-btn.sm { height: 30px; padding: 0 11px; font-size: 0.78125rem; border-radius: 10px; gap: 6px; }
+.chd-btn.xs { height: 26px; padding: 0 9px; font-size: var(--fs-12); border-radius: 8px; gap: 5px; }
+.chd-btn.ghost {
+  background: rgba(255, 255, 255, 0.08); color: var(--chd-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); border: 1px solid var(--chd-hair);
+}
+.chd-btn.okb {
+  background: linear-gradient(180deg, #4bd99a, #27b678); color: #05281a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 6px 18px -6px rgba(var(--chd-ok-rgb), 0.7);
+}
+.chd-btn.dghost {
+  background: rgba(var(--chd-bad-rgb), 0.1); border: 1px solid rgba(var(--chd-bad-rgb), 0.3);
+  color: #ffb3ba; box-shadow: none;
+}
+.chd-btn:disabled { opacity: 0.6; cursor: default; }
+.chd-btn:focus-visible, .chd-dock:focus-visible, .chd-round:focus-visible, .chd-gi:focus-visible {
+  outline: 2px solid rgba(var(--chd-brand-rgb), 0.9); outline-offset: 2px;
+}
+
+/* ---------- dock pill ---------- */
+.chd-dock {
+  height: 40px; min-width: 40px; padding: 0 12px; border-radius: 20px; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
+  font: inherit; font-size: var(--fs-13); font-weight: 650; color: var(--chd-ink); background: transparent;
+  transition: background-color 0.16s ease;
+}
+.chd-dock:hover { background: rgba(255, 255, 255, 0.08); }
+.chd-dock.is-on { background: rgba(var(--chd-brand-rgb), 0.32); color: #fff; }
+.chd-dock:disabled { opacity: 0.55; cursor: default; }
+
+/* ---------- popover (frost.css surface) ---------- */
+.chd-pop {
+  position: fixed; z-index: 10060; box-sizing: border-box; padding: 14px; border-radius: 18px;
+  background: linear-gradient(180deg, rgba(var(--chd-brand-rgb), 0.12), rgba(var(--chd-brand-rgb), 0.03) 40%), rgba(28, 30, 48, 0.995);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 30px 70px -20px rgba(0, 0, 0, 0.9);
+  color: var(--chd-ink);
+  animation: chd-pop-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: 30% 100%;
+}
+@keyframes chd-pop-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+.chd-pop-head { padding: 2px 4px 10px; }
+.chd-pop-title { font-size: 0.96875rem; font-weight: 740; }
+.chd-pop-sub { font-size: 0.78125rem; margin-top: 2px; color: var(--chd-dim); }
+.chd-dev {
+  display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px;
+  border: 1px solid transparent; cursor: pointer;
+}
+.chd-dev.is-on { background: rgba(var(--chd-brand-rgb), 0.12); border-color: rgba(var(--chd-brand-rgb), 0.4); }
+.chd-dev.is-sleep { opacity: 0.55; }
+.chd-dev-ic {
+  width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none;
+  background: rgba(var(--chd-brand-rgb), 0.2); color: var(--chd-brand2);
+}
+.chd-dev-t { flex: 1; min-width: 0; }
+.chd-dev-name { font-size: 0.875rem; font-weight: 660; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chd-dev-sub { font-size: var(--fs-12); margin-top: 1px; display: flex; align-items: center; gap: 5px; color: var(--chd-dim); }
+.chd-live { width: 7px; height: 7px; border-radius: 50%; background: var(--chd-ok); flex: none; display: inline-block; }
+.chd-note {
+  display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding: 10px 12px;
+  border-radius: 12px; background: rgba(255, 255, 255, 0.04); font-size: var(--fs-12); line-height: 1.4; color: var(--chd-mut);
+}
+.chd-note > svg { flex: none; margin-top: 1px; }
+.chd-empty { padding: 14px 6px 10px; font-size: var(--fs-13); color: var(--chd-mut); line-height: 1.45; }
+
+/* ---------- holder card ---------- */
+.call-overlay-root.chd-is-moving .call-stage-stack { opacity: 0.42; filter: saturate(0.6); transition: opacity 0.24s ease, filter 0.24s ease; }
+.chd-move-wrap {
+  position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; pointer-events: none;
+}
+.chd-move {
+  pointer-events: auto; box-sizing: border-box; width: min(440px, calc(100% - 32px)); margin-top: -6%;
+  border-radius: 24px; padding: 22px; text-align: center; color: var(--chd-ink);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03)), rgba(28, 30, 48, 0.96);
+  border: 1px solid var(--chd-hair2); box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9);
+  animation: chd-pop-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.chd-move-flow { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.chd-move-tile {
+  width: 58px; height: 58px; border-radius: 17px; display: grid; place-items: center; flex: none;
+  background: rgba(255, 255, 255, 0.08); color: var(--chd-mut);
+}
+.chd-move-tile.is-target { background: rgba(var(--chd-ok-rgb), 0.3); color: #fff; }
+.chd-move-line {
+  width: 110px; height: 4px; border-radius: 2px; position: relative;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.15), var(--chd-ok));
+}
+.chd-move-line i {
+  position: absolute; right: -6px; top: -5px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--chd-ok); box-shadow: 0 0 14px var(--chd-ok);
+}
+.chd-move-line.is-wait { background: linear-gradient(90deg, rgba(255, 255, 255, 0.15), rgba(var(--chd-brand-rgb), 0.9)); }
+.chd-move-line.is-wait i {
+  right: auto; left: 0; background: var(--chd-brand2); box-shadow: 0 0 14px rgba(var(--chd-brand-rgb), 0.9);
+  animation: chd-travel 1.4s ease-in-out 6 alternate;
+}
+@keyframes chd-travel { from { transform: translateX(-6px); } to { transform: translateX(102px); } }
+.chd-move-title { font-size: 1.125rem; font-weight: 740; margin-top: 16px; }
+.chd-move-body { font-size: 0.84375rem; margin-top: 4px; color: var(--chd-mut); line-height: 1.45; }
+.chd-move-tags, .chd-move-acts { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+.chd-tag {
+  display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border-radius: 6px;
+  font-size: 0.625rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap;
+  color: #cfd8ff; background: rgba(var(--chd-brand-rgb), 0.22);
+}
+.chd-tag.ok { color: var(--chd-ok-ink); background: rgba(var(--chd-ok-rgb), 0.16); }
+.chd-tag.warn { color: #ffd58a; background: rgba(240, 180, 76, 0.16); }
+.chd-tag.mut { color: var(--chd-mut); background: rgba(255, 255, 255, 0.08); }
+.chd-sub-warn { color: #ffd58a !important; }
+
+/* ---------- target: full-screen ask ---------- */
+.chd-ask:focus { outline: none; }
+.chd-ask {
+  position: fixed; inset: 0; z-index: 10070; display: flex; flex-direction: column; align-items: center;
+  color: var(--chd-ink); overflow: hidden;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  animation: chd-fade-in 0.22s ease;
+}
+@keyframes chd-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.chd-ask-bg {
+  position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(420px 420px at 50% 34%, rgba(var(--chd-ok-rgb), 0.28), transparent 65%),
+    radial-gradient(400px 360px at 100% 100%, rgba(88, 122, 246, 0.4), transparent 65%), #0f1120;
+}
+.chd-ask-top { position: relative; z-index: 2; margin-top: 92px; text-align: center; width: 100%; max-width: 393px; }
+.chd-ask-from { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--chd-mut); font-size: 0.875rem; font-weight: 600; }
+.chd-dots { display: inline-flex; gap: 4px; }
+.chd-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--chd-brand2); display: inline-block; }
+.chd-dots.is-run i { animation: chd-dot 1s ease-in-out 12; }
+.chd-dots.is-run i:nth-child(2) { animation-delay: 0.15s; }
+.chd-dots.is-run i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes chd-dot { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+.chd-ask-av {
+  margin-top: 48px; display: inline-block; border-radius: 50%; line-height: 0;
+  box-shadow: 0 0 0 4px #11131e, 0 0 0 7px var(--chd-ok), 0 0 40px rgba(var(--chd-ok-rgb), 0.4);
+}
+.chd-ask-av .avatar, .chd-ask-av > * { border-radius: 50%; }
+.chd-ask-name { font-size: 1.875rem; font-weight: 760; margin-top: 22px; }
+.chd-ask-q { font-size: 0.96875rem; color: var(--chd-mut); margin-top: 6px; }
+.chd-ask-chips { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
+.chd-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px;
+  font-size: 0.78125rem; font-weight: 600; color: var(--chd-ink); white-space: nowrap;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid var(--chd-hair);
+}
+.chd-ok-ink { color: var(--chd-ok); }
+.chd-ask-acts {
+  position: absolute; z-index: 3; left: 44px; right: 44px; bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  display: flex; justify-content: space-between; max-width: 305px; margin: 0 auto;
+}
+.chd-ask-act { text-align: center; }
+.chd-round {
+  width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  color: #fff; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: transform 0.12s ease;
+}
+.chd-round:active { transform: scale(0.96); }
+.chd-round.is-ok { border: 0; background: linear-gradient(180deg, #4bd99a, #27b678); box-shadow: 0 12px 30px -8px rgba(var(--chd-ok-rgb), 0.7); }
+.chd-round:disabled { cursor: default; opacity: 0.85; }
+.chd-ask-lbl { font-size: 0.875rem; margin-top: 9px; color: var(--chd-mut); }
+.chd-ask-lbl.is-ok { font-weight: 650; color: var(--chd-ink); }
+
+/* ---------- target: "Bilgisayardan alındı" capsule ---------- */
+.chd-received {
+  position: fixed; z-index: 10065; left: 50%; top: 116px;
+  transform: translateX(-50%); height: 40px; padding: 0 15px 0 11px; border-radius: 20px; box-sizing: border-box;
+  display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 650; white-space: nowrap;
+  background: rgba(var(--chd-ok-rgb), 0.16); border: 1px solid rgba(var(--chd-ok-rgb), 0.4); color: var(--chd-ok-ink);
+  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+  animation: chd-cap 3s ease both; pointer-events: none;
+}
+@keyframes chd-cap {
+  0% { opacity: 0; transform: translate(-50%, -6px); }
+  8%, 88% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 0); }
+}
+@media (min-width: 769px) and (min-device-width: 600px) and (min-device-height: 600px) { .chd-received { top: calc(var(--electron-titlebar-h, 0px) + 78px); } }
+
+/* ---------- phone sheet (frost.css surface) ---------- */
+.chd-sheet-scrim { position: fixed; inset: 0; z-index: 10061; background: rgba(5, 6, 12, 0.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.chd-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10062; border-radius: 38px 38px 0 0;
+  padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px)); color: var(--chd-ink);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02)), rgba(26, 28, 42, 0.97);
+  border-top: 1px solid var(--chd-hair2); box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.5);
+  animation: chd-sheet-up 0.32s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+@keyframes chd-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+.chd-grab { width: 40px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.28); margin: 9px auto 6px; }
+.chd-sheet-title { padding: 8px 22px 4px; font-size: var(--fs-20); font-weight: 760; }
+.chd-sheet-sub { padding: 0 22px 14px; font-size: 0.875rem; color: var(--chd-mut); }
+.chd-grp { margin: 0 16px 12px; border-radius: 18px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--chd-hair); overflow: hidden; }
+.chd-grp .chd-dev { min-height: 52px; padding: 0 14px; border-radius: 0; border: 0; border-top: 1px solid var(--chd-hair); font-size: 0.96875rem; background: none; opacity: 1; }
+.chd-grp .chd-dev:first-child { border-top: 0; }
+.chd-grp .chd-dev-ic { width: 34px; height: 34px; border-radius: 10px; }
+.chd-grp .chd-dev-ic.is-mut { background: rgba(255, 255, 255, 0.08); color: var(--chd-mut); }
+html:is([data-theme="light"], .theme-light) .chd-grp .chd-dev-ic.is-mut { background: rgba(20, 24, 40, 0.07); }
+.chd-grp .chd-dev-name { font-size: 0.96875rem; font-weight: 400; }
+.chd-grp .chd-dev-sub { font-size: 0.78125rem; color: var(--chd-mut); margin-top: 0; }
+.chd-grp .chd-btn.sm { border-radius: 15px; }
+.chd-grp .chd-empty { padding: 14px; }
+.chd-gi {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 14px;
+  border: 0; background: none; color: var(--chd-ink); font: inherit; font-size: 0.96875rem; text-align: left; cursor: pointer;
+}
+.chd-gi-ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; background: rgba(var(--chd-brand-rgb), 0.2); color: var(--chd-brand2); }
+.chd-gi-t { flex: 1; min-width: 0; }
+.chd-gi-t small { display: block; font-size: 0.78125rem; color: var(--chd-mut); }
+.chd-gi-end { color: var(--chd-mut); }
+
+/* ---------- away strip (DM chat) ---------- */
+.chd-away {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; box-sizing: border-box;
+  margin: 10px 24px 0; color: var(--chd-ink);
+  background: linear-gradient(90deg, rgba(var(--chd-ok-rgb), 0.16), rgba(var(--chd-ok-rgb), 0.04)), rgba(30, 32, 50, 0.75);
+  border: 1px solid rgba(var(--chd-ok-rgb), 0.35);
+  animation: chd-pop-in 0.2s ease;
+}
+/* Floating header: in the flow under the pills, like the other chat banners (floatingHeader.css). */
+html.glass-desktop .main-panel.is-floating-header > .chd-away { position: relative; z-index: 2; margin: 0 24px 0; }
+html.glass-desktop .main-panel.is-floating-header > .chat-top-chrome + .chd-away { margin-top: var(--fh-top-space); }
+html.glass-desktop .main-panel.is-floating-header:has(> .chd-away) > .messages-container { padding-top: 12px; }
+.chd-away-ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; background: rgba(var(--chd-ok-rgb), 0.2); color: var(--chd-ok-ink); }
+.chd-away-t { flex: 1; min-width: 0; }
+.chd-away-title { font-weight: 700; font-size: 0.90625rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chd-away-sub { font-size: 0.78125rem; color: var(--chd-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) {
+  .chd-away { flex-wrap: wrap; margin: 8px 12px 0; }
+  .chd-away-t { flex-basis: calc(100% - 50px); }
+  .chd-away .chd-btn { flex: 1; }
+}
+
+/* ---------- bottom-left panel line ---------- */
+.chd-pl { display: flex; align-items: center; gap: 10px; padding-bottom: 9px; margin-bottom: 9px; border-bottom: 1px solid var(--chd-hair); }
+.chd-pl-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none; background: rgba(var(--chd-ok-rgb), 0.14); color: var(--chd-ok); }
+.chd-pl-t { flex: 1; min-width: 0; }
+.chd-pl-t b { display: block; font-size: 0.84375rem; color: var(--chd-ok-line); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chd-pl-t small { display: block; font-size: var(--fs-12); color: var(--chd-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chd-pl.is-moving .chd-pl-ic { background: rgba(240, 180, 76, 0.16); color: #ffd58a; }
+.chd-pl.is-moving .chd-pl-t b { color: #ffd58a; }
+
+/* ---------- DM row + peer mark ---------- */
+.chd-row { display: inline-flex; align-items: center; gap: 5px; color: var(--chd-ok-line); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chd-peer-mark { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 6px; color: var(--chd-ok-line); background: rgba(var(--chd-ok-rgb), 0.16); vertical-align: middle; }
+
+/* ---------- light theme ---------- */
+html[data-theme="light"] .chd-away,
+html.theme-light .chd-away {
+  --chd-ink: #171a2b; --chd-dim: #5d6480; --chd-mut: #4a5170; --chd-ok-ink: #0c7a4b;
+  background: linear-gradient(90deg, rgba(var(--chd-ok-rgb), 0.18), rgba(var(--chd-ok-rgb), 0.06)), rgba(255, 255, 255, 0.92);
+}
+html[data-theme="light"] .chd-pl, html.theme-light .chd-pl,
+html[data-theme="light"] .chd-row, html.theme-light .chd-row { --chd-ok-line: #0c7a4b; --chd-ok: #12a067; --chd-mut: #4a5170; --chd-hair: rgba(20, 24, 40, 0.1); }
+/* The popover and the phone sheet are frost.css surfaces: on the light theme frost is white,
+   so their ink turns dark. The moving card and the ask screen keep their own dark base. */
+html:is([data-theme="light"], .theme-light) :is(.chd-pop, .chd-sheet) {
+  --chd-ink: #171a2b; --chd-mut: #4a5170; --chd-dim: #5d6480; --chd-brand2: #3d5be0;
+  --chd-hair: rgba(20, 24, 40, 0.1); --chd-hair2: rgba(20, 24, 40, 0.16); --chd-ok: #12a067;
+}
+html:is([data-theme="light"], .theme-light) :is(.chd-pop, .chd-sheet) .chd-note { background: rgba(20, 24, 40, 0.05); }
+html:is([data-theme="light"], .theme-light) .chd-dock { --chd-ink: #24294a; }
+html:is([data-theme="light"], .theme-light) .chd-dock:hover { background: rgba(20, 24, 40, 0.06); }
+html:is([data-theme="light"], .theme-light) .chd-dock.is-on { background: rgba(var(--chd-brand-rgb), 0.18); color: #2f49c4; }
+html:is([data-theme="light"], .theme-light) .chd-sub-warn { color: #9a5b00 !important; }
+html:is([data-theme="light"], .theme-light) :is(.chd-away, .chd-pop, .chd-sheet) .chd-btn.ghost { --chd-ink: #171a2b; --chd-hair: rgba(20, 24, 40, 0.14); background: rgba(20, 24, 40, 0.06); }
+html:is([data-theme="light"], .theme-light) .chd-away .chd-btn.dghost { color: #b4232f; }
+
+/* ---------- opaque fallbacks ---------- */
+html.a11y-solid .chd-away, html.gd-lite .chd-away { background: rgb(28, 44, 44); }
+html.a11y-solid .chd-received, html.gd-lite .chd-received { background: rgb(22, 52, 42); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.a11y-solid .chd-sheet-scrim, html.gd-lite .chd-sheet-scrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(5, 6, 12, 0.86); }
+html.a11y-solid .chd-move, html.gd-lite .chd-move { background: rgb(28, 30, 48); }
+html[data-theme="light"].a11y-solid .chd-away, html[data-theme="light"].gd-lite .chd-away { background: rgb(226, 246, 236); }
+@media (prefers-reduced-transparency: reduce) {
+  .chd-away { background: rgb(28, 44, 44); }
+  .chd-received { background: rgb(22, 52, 42); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .chd-sheet-scrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(5, 6, 12, 0.86); }
+  .chd-move { background: rgb(28, 30, 48); }
+}
+
+/* ---------- Reduce Motion: short fades only, nothing travels ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .chd-pop, .chd-move, .chd-away, .chd-sheet, .chd-ask { animation: chd-fade-in 0.15s ease; }
+  .chd-move-line.is-wait i, .chd-dots.is-run i { animation: none; }
+  .chd-received { animation: chd-cap-still 3s linear both; }
+}
+html.reduce-motion .chd-pop, html.reduce-motion .chd-move, html.reduce-motion .chd-away,
+html.reduce-motion .chd-sheet, html.reduce-motion .chd-ask { animation: chd-fade-in 0.15s ease; }
+html.reduce-motion .chd-move-line.is-wait i, html.reduce-motion .chd-dots.is-run i { animation: none; }
+html.reduce-motion .chd-received { animation: chd-cap-still 3s linear both; }
+@keyframes chd-cap-still { 0% { opacity: 0; } 5%, 92% { opacity: 1; } 100% { opacity: 0; } }

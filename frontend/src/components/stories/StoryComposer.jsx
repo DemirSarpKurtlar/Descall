@@ -37,6 +37,9 @@ import {
   newSticker, newText, normHex, nudge, removeLayer, updateLayer,
 } from "../../lib/stories/layers.js";
 import { StreakStory, BadgeStory, NowStory, TextStory } from "./StoryCards.jsx";
+import { CloseAudienceSheet, CloseAudienceStep, CloseShareBar } from "../closeFriends/CloseAudience.jsx";
+import { openCloseFriends, readAudienceRaw, useCloseFriends, writeAudience } from "../../lib/closeFriends/store";
+import { rememberedAudience, withAudience } from "../../lib/closeFriends/model";
 import { StreakList, BadgeGrid, NowList } from "./StoryComposerParts.jsx";
 import MediaFrame from "./layers/MediaFrame.jsx";
 import { TextArt } from "./layers/StoryLayers.jsx";
@@ -200,6 +203,12 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
   const [drop, setDrop] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const cropStart = useRef(null);
+  // Yakın arkadaşlar (close-friends draft A): "Kimler görsün?" before sharing, once the list is usable.
+  const closeFriends = useCloseFriends();
+  const audienceOn = closeFriends.ready;
+  const [audienceRaw, setAudienceRaw] = useState(readAudienceRaw);
+  const shareAudience = rememberedAudience(audienceRaw, closeFriends);
+  const [audStep, setAudStep] = useState(false);
 
   const cam = useStoryCamera({
     onRecorded: (file) => {
@@ -489,9 +498,12 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
   const canShare = built.ok;
   const mentionNames = layers.filter((l) => l.kind === "mention" && l.userId && l.name).map((l) => l.name);
 
-  const share = () => {
+  const share = (pick = "all") => {
+    // Buttons hand their click event in: only an audience key counts.
+    const aud = typeof pick === "string" ? pick : "all";
     if (!built.ok) {
       setError(built.error);
+      setAudStep(false);
       return;
     }
     const up = getUpload();
@@ -502,16 +514,44 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
     const ok = startStoryUpload({
       file: mode === "media" ? media.file : null,
       filename: mode === "media" ? media.file.name || `story.${media.kind === "video" ? "mp4" : "jpg"}` : "",
-      meta: built.meta,
+      meta: audienceOn ? withAudience(built.meta, aud) : built.meta,
       mediaKind: mode === "media" ? media.kind : null,
     });
     if (!ok) {
       setError("busy");
       return;
     }
+    if (audienceOn) writeAudience(aud);
     if (saveCopy && mode === "media" && media?.file) downloadBlob(media.file, media.file.name || `descall-story.${media.kind === "video" ? "mp4" : "jpg"}`);
     cam.stop();
     onClose();
+  };
+
+  // Desktop "Paylaş" and the phone arrow open the audience step; the phone pills share at once.
+  const startShare = () => {
+    if (!audienceOn) {
+      share("all");
+      return;
+    }
+    if (!built.ok) {
+      setError(built.error);
+      return;
+    }
+    pruneEmpty();
+    setSel(null);
+    setAudStep(true);
+  };
+  const shareCloseFriends = () => {
+    if (!closeFriends.count) {
+      openCloseFriends({ tab: "suggest" });
+      return;
+    }
+    share("close");
+  };
+  const pickAudience = (a) => setAudienceRaw(a === "close" ? "close" : "all");
+  const backToTool = (k) => {
+    setAudStep(false);
+    railGo(k);
   };
 
   const requestClose = useCallback(() => {
@@ -534,7 +574,8 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
       if (e.defaultPrevented) return;
       if (e.key === "Escape") {
         e.preventDefault();
-        if (confirm) setConfirm(false);
+        if (audStep) setAudStep(false);
+        else if (confirm) setConfirm(false);
         else if (picking) setPicking(null);
         else if (pmode) {
           if (pmode === "crop" && cropStart.current) set((d) => ({ ...d, media: cropStart.current }));
@@ -792,7 +833,7 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
     }
   };
 
-  const canvasTool = tool === "preview" ? "preview" : phone ? (pmode === "draw" ? "draw" : pmode === "crop" ? "crop" : null) : tool;
+  const canvasTool = tool === "preview" || audStep ? "preview" : phone ? (pmode === "draw" ? "draw" : pmode === "crop" ? "crop" : null) : tool;
   const canvas = editable ? (
     <EditorCanvas
       doc={doc}
@@ -888,7 +929,7 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
     panel = (
       <ShareCheck
         mentions={mentionNames}
-        onShare={share}
+        onShare={startShare}
         onBack={() => setTool(null)}
         canShare={canShare}
         saveCopy={saveCopy}
@@ -1260,7 +1301,9 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
               </>
             ) : null}
 
-            {!showCam && !full && !sheetCard && !sheet ? (
+            {!showCam && !full && !sheetCard && !sheet && audienceOn ? (
+              <CloseShareBar me={me} onAll={() => share("all")} onCloseFriends={shareCloseFriends} onMore={startShare} disabled={!canShare} />
+            ) : !showCam && !full && !sheetCard && !sheet ? (
               tool === "preview" ? (
                 <div className="stv-pfoot ste-pfoot pvw">
                   <span className="ste-pill-d big">{t("stov.you")}</span>
@@ -1273,7 +1316,7 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
                 </div>
               )
             ) : null}
-            {tool === "preview" ? <div className="ste-paud-b"><IcUsers size={14} weight="fill" />{t("stov.c.audience")} · {t("stov.c.hours")}{mentionLine}</div> : null}
+            {tool === "preview" && !audienceOn ? <div className="ste-paud-b"><IcUsers size={14} weight="fill" />{t("stov.c.audience")} · {t("stov.c.hours")}{mentionLine}</div> : null}
             {!full && !sheet && tool !== "preview" ? (
               <div className="stv-pmodes" role="tablist">
                 {modes.map((m) => <button key={m.k} type="button" role="tab" aria-selected={m.on} className={m.on ? "on" : ""} onClick={m.go} data-testid={`stv-mode-${m.k}`}>{m.label}</button>)}
@@ -1295,7 +1338,7 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
                   <button type="button" className="stv-cbtn" onClick={() => addText()} data-testid="ste-card-text"><EdIcon name="TextAa" size={15} />{t("stoe.rail.text")}</button>
                   <button type="button" className="stv-cbtn" onClick={() => setPmode("stk")}><EdIcon name="Sticker" size={15} />{t("stoe.rail.stk")}</button>
                   <i className="ste-grow" />
-                  <button type="button" className="stv-share" onClick={share} disabled={!canShare} data-testid="stv-share">{t("stov.c.share")}</button>
+                  <button type="button" className="stv-share" onClick={startShare} disabled={!canShare} data-testid="stv-share">{t("stov.c.share")}</button>
                 </div>
               </div>
             ) : null}
@@ -1303,6 +1346,7 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
             {errText ? <div className="stv-cerr" role="alert" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 170px)" }}>{errText}</div> : null}
             {fileInput}
             {confirmEl}
+            {audStep ? <CloseAudienceSheet audience={shareAudience} setAudience={pickAudience} onCancel={() => setAudStep(false)} onShare={share} canShare={canShare} /> : null}
           </div>
         </div>
       </OverlayPortal>
@@ -1324,7 +1368,7 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
         onDragLeave={onDragLeave}
         onDrop={onDrop}
       >
-        <div className="stv-base" style={{ "--kw": `${lay.kw}px`, "--kh": `${lay.kh}px`, "--kx": `${lay.kx}px`, "--kt": `${lay.kt}px` }}>
+        <div className={`stv-base${audStep ? " clf-hide" : ""}`} style={{ "--kw": `${lay.kw}px`, "--kh": `${lay.kh}px`, "--kx": `${lay.kx}px`, "--kt": `${lay.kt}px` }}>
           <div className="stv-chead">
             <button type="button" className="stv-cx" onClick={requestClose} aria-label={t("stov.c.close")}><IcX size={20} weight="bold" /></button>
             <h2>{t("stov.c.title")}</h2>
@@ -1344,9 +1388,9 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
               className="desk"
             />
           ) : null}
-          <div ref={canvasRef} className={`stv-canvas${drop ? " is-drop" : ""}${tool === "preview" ? " is-preview" : ""}`}>
-            {canvas}
-            {previewChrome}
+          <div ref={audStep ? null : canvasRef} className={`stv-canvas${drop ? " is-drop" : ""}${tool === "preview" ? " is-preview" : ""}`}>
+            {audStep ? null : canvas}
+            {audStep ? null : previewChrome}
           </div>
           <div className="stv-ctools ste-rail" role="toolbar" aria-orientation="vertical">
             {RAIL.map(([k, icon]) => (
@@ -1372,7 +1416,7 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
           ) : null}
           <div className="stv-cshare">
             {audience}
-            <button type="button" className="stv-share" onClick={share} disabled={!canShare} data-testid="stv-share">
+            <button type="button" className="stv-share" onClick={startShare} disabled={!canShare} data-testid="stv-share">
               {t("stov.c.share")}
               <IcRight size={16} weight="bold" />
             </button>
@@ -1382,6 +1426,18 @@ export default function StoryComposer({ detail, me, friends = [], onClose, onNav
           {fileInput}
           {confirmEl}
         </div>
+        {audStep ? (
+          <CloseAudienceStep
+            canvas={canvas}
+            canvasRef={canvasRef}
+            audience={shareAudience}
+            setAudience={pickAudience}
+            onCancel={() => setAudStep(false)}
+            onShare={share}
+            canShare={canShare}
+            onTool={backToTool}
+          />
+        ) : null}
       </div>
     </OverlayPortal>
   );

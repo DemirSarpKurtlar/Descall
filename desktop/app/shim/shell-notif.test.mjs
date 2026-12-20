@@ -415,8 +415,11 @@ const codeOnly = (src) => src.split("\n").filter((l) => !l.trim().startsWith("//
   const trayHook = read("frontend/src/hooks/useDesktopTray.js");
   assert.match(trayHook, /total\(dmUnread\) \+ total\(groupUnread\)/);
   const app = read("frontend/src/App.jsx");
-  assert.match(app, /usePremiumAppSnapshot\(\{ me, friends, onlineUsers, dmUnread, groupUnread,/);
-  assert.match(app, /useDesktopTray\(\{ me, myStatus, dmUnread, groupUnread,/);
+  // Both read the same maps (the ones with "mark unread" applied), so the badge and the dot never disagree.
+  const pair = (re) => { const m = app.match(re); assert.ok(m, String(re)); return `${m[1]}|${m[2]}`; };
+  const snapPair = pair(/usePremiumAppSnapshot\(\{ me, friends, onlineUsers, dmUnread(?:: (\w+))?, groupUnread(?:: (\w+))?,/);
+  const trayPair = pair(/useDesktopTray\(\{ me, myStatus, dmUnread(?:: (\w+))?, groupUnread(?:: (\w+))?,/);
+  assert.equal(snapPair, trayPair, "badge and tray dot read the same unread maps");
   const tm = codeOnly(read("desktop/app/src-tauri/src/tray_menu.rs"));
   assert.match(tm, /let unread = next\.get\("signedIn"\)\.and_then\(Value::as_bool\) == Some\(true\) && next\.get\("unreadMessages"\)/);
 }

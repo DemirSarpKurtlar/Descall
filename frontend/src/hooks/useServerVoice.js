@@ -23,6 +23,9 @@ import { onVoiceWake, playVoiceElement } from "../lib/voicePlayback";
 import { installCriticalTimers } from "../lib/workerTimers";
 import { captureMicWithFallback } from "../lib/micRecovery";
 import { sampleConnectionStats } from "../lib/connectionStats";
+import { connectionBarStore } from "../lib/connectionBar/store.js";
+import { levelFromLiveKit } from "../lib/connectionBar/model.js";
+import { linkReconnecting, startQualityShare } from "../lib/connectionBar/share.js";
 import { applyAdaptiveAudioEncoding, applyAdaptiveJitterBuffer } from "../lib/adaptiveBitrate";
 import {
   clampGain,
@@ -479,16 +482,35 @@ export function useServerVoice(socket) {
     let alive = true;
     const samples = new Map();
     const audioTrackers = new Map();
+    const everConnected = new Set();
     const timer = setInterval(async () => {
-      if (!alive || sfuModeRef.current) return;
+      if (!alive) return;
+      if (sfuModeRef.current) {
+        // LiveKit: my link is the SFU transport (connection bar: my own bars + summary).
+        const pcm = liveKitRoomRef.current?.engine?.pcManager;
+        const transport = pcm?.subscriber || pcm?.publisher;
+        if (!transport || typeof transport.getStats !== "function") return;
+        try {
+          const result = await sampleConnectionStats(transport, samples.get("__sfu") || null);
+          if (!result || !alive) return;
+          samples.set("__sfu", result.sample);
+          connectionBarStore.noteSelf(connectionBarStore.fromStats(result));
+        } catch {
+          /* stats can fail while LiveKit reconnects */
+        }
+        return;
+      }
       const qualityByUser = {};
       for (const [userId, peerData] of pcMapRef.current.entries()) {
         const pc = peerData?.pc;
         if (!pc || pc.connectionState === "closed") continue;
+        if (pc.connectionState === "connected") everConnected.add(String(userId));
+        connectionBarStore.setReconnecting(userId, linkReconnecting(pc, everConnected.has(String(userId))));
         try {
           const result = await sampleConnectionStats(pc, samples.get(userId) || null);
           if (!result?.quality || !alive) continue;
           samples.set(userId, result.sample);
+          connectionBarStore.noteLink(userId, connectionBarStore.fromStats(result));
           const audioSender = pc.getSenders().find(
             (sender) => sender.track?.kind === "audio" && sender !== peerData.screenAudioSender
           );
@@ -530,6 +552,50 @@ export function useServerVoice(socket) {
       clearInterval(timer);
     };
   }, [activeChannelId]);
+
+  // Connection bar (draft A): a session per joined channel, my summary shared with the
+  // call, the others' summaries in, "Bağlantıyı yenile" = ICE restart / LiveKit reconnect.
+  useEffect(() => {
+    if (!activeChannelId) return undefined;
+    const channelId = activeChannelId;
+    connectionBarStore.begin("server", channelId, myIdRef.current);
+    const stop = startQualityShare({
+      store: connectionBarStore,
+      getSocket: () => socketRef.current,
+      emit: (s, q) => s.emit("server:voice:quality", { channelId, q }),
+    });
+    const offRefresh = connectionBarStore.registerRefresh((userId) => {
+      if (sfuModeRef.current) {
+        try {
+          liveKitRoomRef.current?.engine?.attemptReconnect?.();
+        } catch {
+          /* LiveKit retries by itself */
+        }
+        return;
+      }
+      const ids = userId ? [userId] : [...pcMapRef.current.keys()];
+      for (const id of ids) {
+        const key = [...pcMapRef.current.keys()].find((k) => String(k) === String(id));
+        if (key != null) recoverPeerRef.current?.(key, "network");
+      }
+    });
+    return () => {
+      stop();
+      offRefresh();
+      connectionBarStore.end("server", channelId);
+    };
+  }, [activeChannelId]);
+
+  useEffect(() => {
+    if (!socket || !activeChannelId) return undefined;
+    const channelId = activeChannelId;
+    const onQuality = ({ channelId: ch, fromUserId, q } = {}) => {
+      if (ch !== channelId || !fromUserId) return;
+      connectionBarStore.noteReport(fromUserId, q);
+    };
+    socket.on("server:voice:quality", onQuality);
+    return () => socket.off("server:voice:quality", onQuality);
+  }, [socket, activeChannelId]);
 
   useEffect(() => {
     participantsRef.current = participants;
@@ -861,6 +927,7 @@ export function useServerVoice(socket) {
     }
     safeClosePeer(peer?.pc);
     pcMapRef.current.delete(userId);
+    connectionBarStore.forget(userId);
     earlyIceRef.current?.drop(userId);
     meshIceLogRef.current?.drop(userId);
     remoteIceTallyRef.current?.drop(userId);
@@ -901,6 +968,7 @@ export function useServerVoice(socket) {
         const next = String(quality || "").toLowerCase();
         if (!next || next === "unknown") return;
         setLinkQualityByUser((prev) => (prev[userId] === next ? prev : { ...prev, [userId]: next }));
+        if (String(userId) !== String(myIdRef.current)) connectionBarStore.noteLiveKit(userId, levelFromLiveKit(next));
       });
       // 3D world speaking rings (lib/activeSpeakers.js): no React state, no re-render.
       room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
@@ -3481,7 +3549,7 @@ export function useServerVoice(socket) {
       setVoiceStatesByServer((prev) => ({ ...prev, [serverId]: map }));
     };
 
-    const onError = ({ message, code, channelId, phase } = {}) => {
+    const onError = ({ message, messageKey, code, channelId, phase } = {}) => {
       // A refused join (channel full, timed out, no access, channel gone): the server
       // has no seat for us, so leave locally instead of staying "in voice" alone with
       // the mic open on the mesh fallback (server-voice-20). Also covers a refused
@@ -3500,7 +3568,8 @@ export function useServerVoice(socket) {
         voiceJoinEpochRef.current += 1;
         if (code === "RULES_REQUIRED") window.dispatchEvent(new CustomEvent("descall:server-rules-required"));
         cleanupAll({ emitLeave: false, result: "refused", reason: code ? String(code).toLowerCase() : "refused" });
-        const text = message || "Could not join voice channel.";
+        // messageKey: a catalog key the server names (e.g. tvr.err.locked, a locked temporary room).
+        const text = (typeof messageKey === "string" && messageKey) || message || "Could not join voice channel.";
         setError(text);
         if (code !== "RULES_REQUIRED") toastRef.current?.(tRuntime(text), "error");
         return;

@@ -63,6 +63,8 @@ const fake = createFakeSupabase({
     { id: "cB-voice", server_id: "srv-B", name: "Staff Voice", type: "voice", position: 2 },
     { id: "cB-stage", server_id: "srv-B", name: "Staff Stage", type: "stage", position: 3 },
     { id: CH_B_VOICE2, server_id: "srv-B", name: "Open Voice", type: "voice", position: 4 },
+    { id: "cB-maker", server_id: "srv-B", name: "Oda oluştur", type: "voice", position: 5, temp_creator: { template: "{ad}" } },
+    { id: "cB-room", server_id: "srv-B", name: "Bob room", type: "voice", position: 6, temp_room: true, temp_parent_id: "cB-maker", temp_owner_id: "u-bob", temp_invited: [] },
   ],
   server_channel_overrides: [
     { id: "ov-secret", channel_id: "cB-secret", target_type: "role", target_id: "rB-every", allow_permissions: "0", deny_permissions: toPgBigint(Permissions.VIEW_CHANNEL) },
@@ -124,6 +126,8 @@ const { signToken } = require("../config/jwt");
 const serversRouter = require("../routes/servers");
 const reactionsRouter = require("../routes/reactions");
 const translateRouter = require("../routes/translate");
+const unreadMarksRouter = require("../routes/unreadMarks");
+const chatGamesRouter = require("../routes/chatGames");
 // Message translation: a stub provider that counts calls (no network).
 let translateCalls = 0;
 require("../lib/messageTranslate/provider").__setClientForTests({
@@ -157,6 +161,8 @@ async function run() {
   app.use("/servers", serversRouter);
   app.use("/reactions", reactionsRouter);
   app.use("/api/translate", translateRouter);
+  app.use("/api/unread-marks", unreadMarksRouter);
+  app.use("/api/chat-games", chatGamesRouter);
   const server = http.createServer(app);
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -204,6 +210,25 @@ async function run() {
     await check("override GET via foreign server → 404", async () => {
       const r = await call("alice", "GET", "/servers/srv-A/channels/cB-secret/overrides");
       assert.equal(r.status, 404);
+    });
+
+    // ---- Chat games (Sohbet içi mini oyunlar): the channel decides the server.
+    await check("chat game start with B's channel under server A -> 404, nothing stored", async () => {
+      require("../lib/reengage/io").setIo(io);
+      const r = await call("alice", "POST", "/api/chat-games/start", { scope: "server", kind: "xox", serverId: "srv-A", channelId: "cB-text" });
+      assert.equal(r.status, 404, JSON.stringify(r.body));
+      assert.equal(rows("chat_games").length, 0);
+      assert.equal(rows("server_messages").filter((m) => m.media_type === "chat_game").length, 0);
+    });
+    await check("chat game in B's hidden channel -> 404; open / messages leak nothing", async () => {
+      assert.equal((await call("alice", "POST", "/api/chat-games/start", { scope: "server", kind: "xox", serverId: "srv-B", channelId: "cB-secret" })).status, 404);
+      assert.equal((await call("alice", "GET", "/api/chat-games/open?scope=server&serverId=srv-B&channelId=cB-secret")).status, 404);
+      const g = await call("carol", "POST", "/api/chat-games/start", { scope: "server", kind: "xox", serverId: "srv-B", channelId: "cB-secret" });
+      assert.equal(g.status, 201, JSON.stringify(g.body));
+      const seen = await call("alice", "GET", `/api/chat-games/messages?ids=${g.body.game.messageId}`);
+      assert.equal(seen.body.games.length, 0, "Alice cannot see #secret's card");
+      assert.equal((await call("alice", "POST", `/api/chat-games/${g.body.game.id}/accept`)).status, 404);
+      assert.equal(emitted.filter((e) => e.event === "chatgame:update" && e.room !== "server-channel:cB-secret").length, 0, "updates only to the VIEW-checked room");
     });
 
     // ---- Channels
@@ -299,6 +324,15 @@ async function run() {
       const ok = await call("alice", "POST", "/servers/srv-A/invites", { channelId: "cA-text" });
       assert.equal(ok.status, 201);
       assert.equal(ok.body.invite.channelId, "cA-text");
+    });
+    await check("voice link for another server's voice channel → 404, nothing stored", async () => {
+      const before = rows("server_invites").length;
+      const r = await call("alice", "POST", "/servers/srv-A/channels/cB-voice/voice-link", {});
+      assert.equal(r.status, 404, JSON.stringify(r.body));
+      assert.equal(rows("server_invites").length, before);
+      const ok = await call("alice", "POST", "/servers/srv-A/channels/cA-voice/voice-link", {});
+      assert.equal(ok.status, 201, JSON.stringify(ok.body));
+      assert.equal(ok.body.link.channelId, "cA-voice");
     });
 
     // ---- Server settings channel refs
@@ -424,6 +458,38 @@ async function run() {
       assert.ok([400, 404].includes(wrongChannel.status), `message of another channel (${wrongChannel.status})`);
       assert.ok(!JSON.stringify([viaA.body, hidden.body, wrongChannel.body]).includes("B staff only"));
       assert.equal(translateCalls, 0);
+    });
+
+    // ---- "Okunmadı olarak işaretle" (routes/unreadMarks.js): the channel is loaded inside its server
+    await check("mark unread on another server's hidden channel / a foreign message → refused, nothing stored", async () => {
+      const viaA = await call("alice", "PUT", "/api/unread-marks", { kind: "channel", serverId: "srv-A", channelId: "cB-secret", messageId: MSG_SECRET });
+      assert.ok([400, 404].includes(viaA.status), `via A (${viaA.status})`);
+      const hidden = await call("alice", "PUT", "/api/unread-marks", { kind: "channel", serverId: "srv-B", channelId: "cB-secret", messageId: MSG_SECRET });
+      assert.ok([400, 404].includes(hidden.status), `hidden channel (${hidden.status})`);
+      const wrongChannel = await call("alice", "PUT", "/api/unread-marks", { kind: "channel", serverId: "srv-B", channelId: "cB-text", messageId: MSG_SECRET });
+      assert.ok([400, 404].includes(wrongChannel.status), `message of another channel (${wrongChannel.status})`);
+      const crossA = await call("alice", "PUT", "/api/unread-marks", { kind: "channel", serverId: "srv-A", channelId: "cB-text" });
+      assert.ok([400, 404].includes(crossA.status), `B channel through A (${crossA.status})`);
+      assert.ok(!JSON.stringify([viaA.body, hidden.body, wrongChannel.body, crossA.body]).includes("B staff only"));
+      assert.equal(rows("conversation_unread_marks").length, 0, "no mark stored");
+    });
+
+    // ---- Temporary voice rooms (routes/serverTempRooms.js)
+    await check("temp voice rooms: another server's creator / room through own server → 404, untouched", async () => {
+      assert.equal((await call("alice", "GET", "/servers/srv-A/channels/cB-maker/temp-creator")).status, 404);
+      assert.equal((await call("alice", "PUT", "/servers/srv-A/channels/cB-maker/temp-creator", { enabled: false })).status, 404);
+      const before = rows("server_channels").length;
+      assert.equal((await call("alice", "POST", "/servers/srv-A/temp-rooms", { creatorId: "cB-maker" })).status, 404);
+      assert.equal(rows("server_channels").length, before, "no room opened");
+      for (const [m, p, b] of [["PATCH", "", { name: "mine" }], ["POST", "/kick", { userId: "u-bob" }], ["POST", "/transfer", { userId: "u-alice" }], ["POST", "/invite", { userId: "u-alice" }], ["DELETE", "", null]]) {
+        assert.equal((await call("alice", m, `/servers/srv-A/temp-rooms/cB-room${p}`, b)).status, 404, `${m} ${p} via A`);
+      }
+      assert.equal((await call("alice", "PATCH", "/servers/srv-B/temp-rooms/cB-room", { name: "mine" })).status, 403, "member, not the owner");
+      assert.equal((await call("alice", "PUT", "/servers/srv-B/channels/cB-maker/temp-creator", { enabled: false })).status, 403, "no MANAGE_CHANNELS");
+      const room = rows("server_channels").find((c) => c.id === "cB-room");
+      assert.equal(room.name, "Bob room");
+      assert.equal(room.temp_owner_id, "u-bob");
+      assert.ok(rows("server_channels").find((c) => c.id === "cB-maker").temp_creator);
     });
 
     // ---- Permission resolver

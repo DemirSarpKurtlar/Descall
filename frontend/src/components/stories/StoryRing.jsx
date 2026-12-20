@@ -6,6 +6,8 @@
  * - "none" (no visible story, not a friend, stories not ready): renders `children` untouched,
  *   so every list looks exactly like before stories.
  * - "unseen": thick 4-stop gradient ring (#2FC1FF > #587AF5 > #9B5CFF > #FF4FA3) + a soft glow.
+ * - "close": an unseen close-friends story (close-friends draft A "Instagram gibi"): the same ring
+ *   in green (#7CF2A6 > #2FD27A > #17B36A > #0E9C5E) with a slightly stronger glow.
  * - "seen" (also muted people): thin grey ring.
  * - "own": own ring; "own-none": the small brand "+" badge (only where `own` is passed);
  *   "uploading": dashed gradient ring that turns while the upload runs.
@@ -21,7 +23,7 @@
 import { memo, useId } from "react";
 import { Play, Plus } from "../ui/Icon.jsx";
 import { useT } from "../../context/LocaleContext";
-import { RING_STOPS, ringGeometry, ringOpensViewer, unseenCount } from "../../lib/stories/model";
+import { CLOSE_RING_STOPS, RING_STOPS, ringGeometry, ringIsNew, ringOpensViewer, unseenCount } from "../../lib/stories/model";
 import { openStoryComposer, openStoryViewer, useStoryPerson, useStoryRing } from "../../lib/stories/store";
 
 export function RingSvg({ state, size, mode = "outside" }) {
@@ -33,18 +35,20 @@ export function RingSvg({ state, size, mode = "outside" }) {
   const c = S / 2;
   const rr = c - g.w / 2;
   const seen = state === "seen";
+  const close = state === "close";
+  const stops = close ? CLOSE_RING_STOPS : RING_STOPS;
   return (
     <svg className="sto-ring-svg" viewBox={`0 0 ${S} ${S}`} aria-hidden="true" focusable="false">
       {seen ? null : (
         <defs>
           <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
-            {RING_STOPS.map((s, k) => (
-              <stop key={s} offset={k / (RING_STOPS.length - 1)} stopColor={s} />
+            {stops.map((s, k) => (
+              <stop key={s} offset={k / (stops.length - 1)} stopColor={s} />
             ))}
           </linearGradient>
           {g.glow && state !== "uploading" ? (
             <filter id={`${id}b`} x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation={g.w * 1.2} />
+              <feGaussianBlur stdDeviation={close ? g.w : g.w * 1.2} />
             </filter>
           ) : null}
         </defs>
@@ -54,7 +58,7 @@ export function RingSvg({ state, size, mode = "outside" }) {
       ) : (
         <>
           {g.glow && state !== "uploading" ? (
-            <circle className="sto-ring-glow" cx={c} cy={c} r={rr} fill="none" stroke={`url(#${id}g)`} strokeWidth={g.w * 2.2} opacity="0.22" filter={`url(#${id}b)`} />
+            <circle className="sto-ring-glow" cx={c} cy={c} r={rr} fill="none" stroke={`url(#${id}g)`} strokeWidth={close ? g.w : g.w * 2.2} opacity={close ? "0.28" : "0.22"} filter={`url(#${id}b)`} />
           ) : null}
           <circle className={state === "uploading" ? "sto-ring-arc is-loading" : "sto-ring-arc"} cx={c} cy={c} r={rr} fill="none" stroke={`url(#${id}g)`} strokeWidth={g.w} />
         </>
@@ -133,6 +137,7 @@ function StoryRing({ userId, size = 40, mode = "outside", own = false, addOnClic
       data-story-ring={state}
       data-testid={testId}
       title={opens ? t("sto.ring.open") : undefined}
+      data-close={state === "close" ? "" : undefined}
       onClick={opens || (showPlus && addOnClick) ? onClick : undefined}
     >
       {children}
@@ -150,7 +155,8 @@ export function StoryNewTag({ userId, count = false, sep = " · ", className = "
   const t = useT();
   const state = useStoryRing(userId);
   const person = useStoryPerson(userId);
-  if (state !== "unseen") return null;
+  if (!ringIsNew(state)) return null;
+  if (state === "close") return <span className={`${className} is-close`} data-testid="sto-new-tag">{sep}{t("clf.newTag")}</span>;
   const n = unseenCount(person);
   const text = count && n > 0 ? t("sto.newCount", { n }) : t("sto.newStory");
   return <span className={className} data-testid="sto-new-tag">{sep}{text}</span>;

@@ -81,7 +81,12 @@ import {
   Cursor as PCursor,
   Database as PDatabase,
   DeviceMobile as PDeviceMobile,
+  DeviceTablet as PDeviceTablet,
+  AppWindow as PAppWindow,
   Diamond as PDiamond,
+  Percent as PPercent,
+  ShieldStar as PShieldStar,
+  TShirt as PTShirt,
   DiceFive as PDiceFive,
   Dog as PDog,
   DotsSixVertical as PDotsSixVertical,
@@ -95,6 +100,10 @@ import {
   Export as PExport,
   Eye as PEye,
   EyeSlash as PEyeSlash,
+  TextB as PTextB,
+  Scissors as PScissors,
+  TextItalic as PTextItalic,
+  TextStrikethrough as PTextStrikethrough,
   Eyeglasses as PEyeglasses,
   Fan as PFan,
   FileArrowDown as PFileArrowDown,
@@ -128,9 +137,13 @@ import {
   GraduationCap as PGraduationCap,
   GridFour as PGridFour,
   Hammer as PHammer,
+  Hourglass as PHourglass,
   HandPalm as PHandPalm,
   HandWaving as PHandWaving,
   Handshake as PHandshake,
+  HandHeart as PHandHeart,
+  CirclesThree as PCirclesThree,
+  Quotes as PQuotes,
   HardDrive as PHardDrive,
   HardDrives as PHardDrives,
   Hash as PHash,
@@ -184,6 +197,7 @@ import {
   PencilSimple as PPencilSimple,
   PencilSimpleLine as PPencilSimpleLine,
   Phone as PPhone,
+  PhoneCall as PPhoneCall,
   PhoneDisconnect as PPhoneDisconnect,
   PhoneIncoming as PPhoneIncoming,
   PhoneOutgoing as PPhoneOutgoing,
@@ -246,6 +260,8 @@ import {
   Target as PTarget,
   Terminal as PTerminal,
   TextT as PTextT,
+  TextAa as PTextAa,
+  Circle as PCircle,
   ThumbsDown as PThumbsDown,
   ThumbsUp as PThumbsUp,
   Ticket as PTicket,
@@ -293,6 +309,16 @@ import {
   // Eğlence Köşesi (admin overview): pulse heatmap + confetti.
   Heartbeat as PHeartbeat,
   Confetti as PConfetti,
+  // "Okunmadı olarak işaretle" (draft A): menu items, the iPhone swipe action, the unread pill.
+  EnvelopeSimple as PEnvelopeSimple,
+  EnvelopeSimpleOpen as PEnvelopeSimpleOpen,
+  Checks as PChecks,
+  ArrowUp as PArrowUp,
+  Chalkboard as PChalkboard,
+  Highlighter as PHighlighter,
+  Shapes as PShapes,
+  ArrowUpRight as PArrowUpRight,
+  ArrowClockwise as PArrowClockwise,
 } from "@phosphor-icons/react/dist/ssr";
 
 function make(Glyph, name) {
@@ -350,6 +376,10 @@ export const Plus = make(PPlus, "Plus");
 export const MessageSquare = make(PChatCenteredText, "MessageSquare");
 export const Mail = make(PEnvelope, "Mail");
 export const Eye = make(PEye, "Eye");
+export const TextB = make(PTextB, "TextB");
+export const Scissors = make(PScissors, "Scissors");
+export const TextItalic = make(PTextItalic, "TextItalic");
+export const TextStrikethrough = make(PTextStrikethrough, "TextStrikethrough");
 export const ChevronDown = make(PCaretDown, "ChevronDown");
 export const Ban = make(PProhibit, "Ban");
 export const Volume2 = make(PSpeakerHigh, "Volume2");
@@ -444,6 +474,9 @@ export const WifiOff = make(PWifiSlash, "WifiOff");
 export const Wallet = make(PWallet, "Wallet");
 export const Upload = make(PUploadSimple, "Upload");
 export const Type = make(PTextT, "Type");
+// Sohbet içi mini oyunlar (draft A): the O mark / Dört Bağla tile and the word chain tile.
+export const Circle = make(PCircle, "Circle");
+export const TextAa = make(PTextAa, "TextAa");
 export const SmilePlus = make(PSmiley, "SmilePlus");
 export const Share = make(PExport, "Share");
 export const ScrollText = make(PScroll, "ScrollText");
@@ -513,6 +546,9 @@ export const Ellipsis = make(PDotsThree, "Ellipsis");
 export const DollarSign = make(PCurrencyDollar, "DollarSign");
 export const Dice5 = make(PDiceFive, "Dice5");
 export const Diamond = make(PDiamond, "Diamond");
+export const Percent = make(PPercent, "Percent");
+export const ShieldStar = make(PShieldStar, "ShieldStar");
+export const TShirt = make(PTShirt, "TShirt");
 export const Database = make(PDatabase, "Database");
 export const Cpu = make(PCpu, "Cpu");
 export const Compass = make(PCompass, "Compass");
@@ -574,6 +610,9 @@ export const Github = make(PGithubLogo, "Github");
 export const Glasses = make(PEyeglasses, "Glasses");
 export const GraduationCap = make(PGraduationCap, "GraduationCap");
 export const Handshake = make(PHandshake, "Handshake");
+export const HandHeart = make(PHandHeart, "HandHeart");
+export const CirclesThree = make(PCirclesThree, "CirclesThree");
+export const Quotes = make(PQuotes, "Quotes");
 export const HardDrive = make(PHardDrive, "HardDrive");
 export const Hexagon = make(PHexagon, "Hexagon");
 export const Home = make(PHouse, "Home");
@@ -594,6 +633,9 @@ export const Package = make(PPackage, "Package");
 export const PawPrint = make(PPawPrint, "PawPrint");
 export const PenLine = make(PPenNib, "PenLine");
 export const PhoneIncoming = make(PPhoneIncoming, "PhoneIncoming");
+export const PhoneCall = make(PPhoneCall, "PhoneCall");
+export const Tablet = make(PDeviceTablet, "Tablet");
+export const AppWindow = make(PAppWindow, "AppWindow");
 export const PhoneMissed = make(PPhoneX, "PhoneMissed");
 export const PhoneOutgoing = make(PPhoneOutgoing, "PhoneOutgoing");
 export const Pickaxe = make(PHammer, "Pickaxe");
@@ -654,6 +696,10 @@ const BY_NAME = {
   MessageSquare,
   Mail,
   Eye,
+  TextB,
+  Scissors,
+  TextItalic,
+  TextStrikethrough,
   ChevronDown,
   Ban,
   Volume2,
@@ -864,6 +910,9 @@ const BY_NAME = {
   Glasses,
   GraduationCap,
   Handshake,
+  HandHeart,
+  CirclesThree,
+  Quotes,
   HardDrive,
   Hexagon,
   Home,
@@ -932,3 +981,16 @@ export function Icon({ name, ...props }) {
 export default Icon;
 export const Heartbeat = make(PHeartbeat, "Heartbeat");
 export const Confetti = make(PConfetti, "Confetti");
+export const EnvelopeSimple = make(PEnvelopeSimple, "EnvelopeSimple");
+export const EnvelopeSimpleOpen = make(PEnvelopeSimpleOpen, "EnvelopeSimpleOpen");
+export const Checks = make(PChecks, "Checks");
+export const ArrowUp = make(PArrowUp, "ArrowUp");
+export const Hourglass = make(PHourglass, "Hourglass");
+// Ortak beyaz tahta (draft A): board button and tools.
+export const Chalkboard = make(PChalkboard, "Chalkboard");
+export const Highlighter = make(PHighlighter, "Highlighter");
+export const Shapes = make(PShapes, "Shapes");
+export const ArrowUpRight = make(PArrowUpRight, "ArrowUpRight");
+export const Redo2 = make(PArrowClockwise, "Redo2");
+export const RectShape = make(PRectangle, "RectShape");
+export const CircleShape = make(PCircle, "CircleShape");

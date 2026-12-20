@@ -25,15 +25,27 @@ import { FW_TR } from "./fw.tr.js";
 import { ISV_TR } from "./isv.tr.js";
 import { BCEL_TR } from "./bcel.tr.js";
 import { STS_TR } from "./sts.tr.js";
+import { DWH_TR } from "./dwh.tr.js";
+import { CGM_TR } from "./cgm.tr.js";
+import { WB_TR } from "./wb.tr.js";
+import { YEAR_RECAP_TR } from "./dyr.tr.js";
 import { SNF_TR } from "./snf.tr.js";
 import { STO_TR } from "./sto.tr.js";
+import { BDAY_TR } from "./bday.tr.js";
 import { STOV_TR } from "./stov.tr.js";
 import { STOE_TR } from "./stoe.tr.js";
 import { STKP_TR } from "./stkp.tr.js";
 import { STODM_TR } from "./stodm.tr.js";
+import { CLF_TR } from "./clf.tr.js";
 import { SXP_TR } from "./sxp.tr.js";
 import { ADMN_TR } from "./admn.tr.js";
 import { TYA_TR } from "./tya.tr.js";
+import { MKU_TR } from "./mku.tr.js";
+import { SPO_TR } from "./spo.tr.js";
+import { VLK_TR } from "./vlk.tr.js";
+import { CBAR_TR } from "./cbar.tr.js";
+import { FAN_TR } from "./fan.tr.js";
+import { CHD_TR } from "./chd.tr.js";
 import { DSTORE_TR } from "./dstore.tr.js";
 import { KESFET_TR } from "./kesfet.tr.js";
 import { SV3D_TR } from "./sv3d.tr.js";
@@ -94,6 +106,7 @@ import { SEC_CENTER_TR } from "./secCenter.tr.js";
 import { AGENTX_TR } from "./agentx.tr.js";
 import { AGENT_OPS_TR } from "./agentOps.tr.js";
 import { INVL_TR } from "./invl.tr.js";
+import { TVR_TR } from "./tvr.tr.js";
 import { SIGNUP_GROWTH } from "./signupGrowth.i18n.js";
 // Davet Merkezi (growth phase 4, 4A): "dvt.*".
 import { INVITES_I18N } from "./invites.i18n.js";
@@ -171,15 +184,27 @@ export const nested = {
   isv: ISV_TR,
   bcel: BCEL_TR,
   sts: STS_TR,
+  dwh: DWH_TR,
+  cgm: CGM_TR,
+  wb: WB_TR,
+  dyr: YEAR_RECAP_TR,
   snf: SNF_TR,
   sto: STO_TR,
+  bday: BDAY_TR,
   stov: STOV_TR,
   stoe: STOE_TR,
   stkp: STKP_TR,
   stodm: STODM_TR,
+  clf: CLF_TR,
   sxp: SXP_TR,
   admn: ADMN_TR,
   tya: TYA_TR,
+  mku: MKU_TR,
+  spo: SPO_TR,
+  vlk: VLK_TR,
+  cbar: CBAR_TR,
+  fan: FAN_TR,
+  chd: CHD_TR,
   dstore: DSTORE_TR,
   kesfet: KESFET_TR,
   sv3d: SV3D_TR,
@@ -240,6 +265,7 @@ export const nested = {
   agentx: AGENTX_TR,
   agentOps: AGENT_OPS_TR,
   invl: INVL_TR,
+  tvr: TVR_TR,
   sgx: SIGNUP_GROWTH.tr.nested,
   dvt: INVITES_I18N.tr,
   istrip: INVITE_STRIP_I18N.tr,

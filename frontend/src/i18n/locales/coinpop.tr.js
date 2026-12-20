@@ -134,6 +134,7 @@ export const COINPOP_TR = {
       "winback_gift": "Tekrar hoş geldin hediyesi",
       "winback_call": "Yeniden buluşma araması",
       "dm_streak_milestone": "DM serisi ödülü",
+      "daily_wheel": "Günlük çark",
       "dm_streak_restore": "Seri kurtarma",
       "reconcile_adjust": "Bakiye düzeltmesi",
       "other": "Diğer"

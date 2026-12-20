@@ -28,9 +28,12 @@ import {
   REACTIONS, ageOf, barFills, buildSequence, durationOf, faceRow, gestureOf, HOLD_MS, jumpPerson, nearby, startIndex, step, tapZone, upcoming,
 } from "../../lib/stories/viewerModel.js";
 import { StoryBackdrop, StoryContent } from "./StoryCards.jsx";
+import { isCloseStory } from "../../lib/stories/model.js";
+import { ClosePill } from "../closeFriends/CloseFriendBits.jsx";
 import StoryViewersSheet from "./StoryViewersSheet.jsx";
 import StoryLayers from "./layers/StoryLayers.jsx";
 import useStickerAnswers, { prefetchStickers } from "./layers/useStickerAnswers.js";
+import YearYou from "../yearRecap/YearYou.jsx";
 import {
   IcX, IcPause, IcPlay, IcSpeaker, IcSpeakerOff, IcDots, IcDotsV, IcLeft, IcRight, IcHeart, IcSend, IcTrash, IcDownload,
   IcGear, IcUser, IcEyeOff, IcFlag, IcCheck, IcPlus, REACTION_ICONS, StoryMark,
@@ -728,7 +731,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
 
   const header = story ? (
     <div className="stv-top">
-      <div className="stv-prog" aria-hidden="true">
+      <div className={`stv-prog${isCloseStory(story) ? " clf-prog" : ""}`} aria-hidden="true">
         {group.stories.map((x, i) => (
           <span key={x.id} className={i < s ? "done" : ""}>
             <i ref={(el) => { fillRefs.current[i] = el; }} />
@@ -739,6 +742,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
         <span className="stv-who-av"><Avatar user={group.user} name={ownerName} size={30} frame={false} animate="never" /></span>
         <span className="stv-who-n">{own ? t("stov.you") : ownerName}</span>
         <span className="stv-who-t">{ageText(t, story.createdAt)}</span>
+        {isCloseStory(story) ? <ClosePill size={11} className="clf-pill-viewer" /> : null}
         <span className="stv-tools">
           <button type="button" className="stv-tool" onClick={() => setUserPaused((v) => !v)} aria-label={userPaused ? t("stov.play") : t("stov.pause")} aria-pressed={userPaused}>
             {userPaused ? <IcPlay size={22} weight="fill" /> : <IcPause size={22} weight="fill" />}
@@ -959,6 +963,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
           <StoryLayers layers={story.body.layers} story={story} owner={group.user} interact={interact ? { ...interact } : null} live={playing} enter />
         </div>
       ) : null}
+      {story.body?.year && !own ? <YearYou ownerId={group.user.id} me={me} onOpenOwn={onClose} /> : null}
       {!ready && !failed ? <div className="stv-load"><span className="stv-spin" /></div> : null}
       {failed ? (
         <div className="stv-err">

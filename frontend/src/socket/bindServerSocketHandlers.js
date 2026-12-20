@@ -383,6 +383,7 @@ export function bindServerSocketHandlers(socket, ctx) {
       i18n: textI18n(message.i18n),
       timestamp: parseAppDate(message.created_at)?.toISOString() || new Date().toISOString(),
       mediaUrl: message.media_url,
+      mediaSpoiler: message.media_spoiler === true || message.mediaSpoiler === true || undefined,
       mediaType: voice.isVoice ? "voice" : message.media_type,
       duration: voice.duration ?? message.duration ?? null,
       replyTo: message.replyTo || message.reply_to || null,

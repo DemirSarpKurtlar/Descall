@@ -22,6 +22,34 @@ let started = false;
 let job = null;
 let running = false;
 
+/**
+ * Descall Yılın: stories are gone after 24 h, so before expired rows of the recap period go
+ * their view counts are kept (best one per person, lib/yearRecap noteStoryViews). Only rows of
+ * the period cost a read; a failure never blocks the sweep.
+ */
+async function noteYearViews(rows) {
+  try {
+    const YM = require("../yearRecap/model");
+    const from = Date.parse(YM.PERIOD.from);
+    const to = Date.parse(YM.PERIOD.to);
+    const inPeriod = rows.filter((r) => {
+      const t = Date.parse(r.created_at || "");
+      return !r.deleted_at && t >= from && t < to;
+    });
+    if (!inPeriod.length || typeof store.viewsOf !== "function") return;
+    const views = await store.viewsOf(inPeriod.map((r) => r.id));
+    const count = new Map();
+    for (const v of views) count.set(String(v.story_id), (count.get(String(v.story_id)) || 0) + 1);
+    const year = require("../yearRecap");
+    for (const r of inPeriod) {
+      const n = count.get(String(r.id)) || 0;
+      if (n) await year.noteStoryViews(r.user_id, n, Date.parse(r.created_at));
+    }
+  } catch (e) {
+    console.warn("[stories] year view count skipped:", e?.code || e?.message || e);
+  }
+}
+
 /** One pass. Returns { removed, cleaned, full }. */
 async function sweepOnce({ now = Date.now(), batch = BATCH } = {}) {
   if (!store.ready(now)) return { removed: 0, cleaned: 0, full: false, notReady: true };
@@ -30,6 +58,7 @@ async function sweepOnce({ now = Date.now(), batch = BATCH } = {}) {
   let removed = 0;
   let cleaned = 0;
   if (expired.length) {
+    await noteYearViews(expired);
     const paths = expired.flatMap((r) => [r.media_path, r.thumb_path]).filter(Boolean);
     const ok = await store.removeObjects(paths);
     if (ok) {

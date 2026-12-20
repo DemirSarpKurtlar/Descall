@@ -700,7 +700,8 @@ async function main() {
           title: (document.querySelector('#dst-boards-h')?.textContent || '').trim(),
           sub: (document.querySelector('.dst-boards-sub')?.textContent || '').trim(),
           ends: (document.querySelector('[data-store-boards-ends]')?.textContent || '').replace(/\s+/g, ' ').trim(),
-          order: [...document.querySelectorAll('[data-store-view="home"] > *')].map((el) => (el.hasAttribute('data-store-hero') ? 'hero' : el.hasAttribute('data-store-today') ? 'today' : el.hasAttribute('data-store-boards') ? 'boards' : el.hasAttribute('data-store-night-closed') ? 'night' : el.tagName)),
+          // The hero shares its row with the daily wheel card (.dwh-herorow).
+          order: [...document.querySelectorAll('[data-store-view="home"] > *')].map((el) => (el.hasAttribute('data-store-hero') || el.querySelector(':scope > [data-store-hero]') ? 'hero' : el.hasAttribute('data-store-today') ? 'today' : el.hasAttribute('data-store-boards') ? 'boards' : el.hasAttribute('data-store-night-closed') ? 'night' : el.tagName)),
           panel: [...document.querySelectorAll('[data-store-board="derin-isilti"] .dst-board-eye, [data-store-board="derin-isilti"] .dst-board-tx h3, [data-store-board="derin-isilti"] .dst-board-foot')].map((el) => (el.innerText || '').replace(/\s+/g, ' ').trim()),
         }));
         record('fill:section-head', head.title === 'Bu dönemin setleri' && /^2 set · 18 parça, hepsi tek tek de satışta$/.test(head.sub) && /13 gün 6 sa sonra yeni setler/.test(head.ends), JSON.stringify(head));

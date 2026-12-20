@@ -229,21 +229,6 @@ html[data-theme="light"] .uvp-voice-inner {
   place-items: center;
   flex: none;
 }
-.uvp-signal {
-  width: 20px;
-  height: 20px;
-  fill: var(--uvp-green);
-}
-.uvp-signal.tone-warn { fill: var(--uvp-amber); }
-.uvp-signal.tone-bad { fill: var(--uvp-red); }
-.uvp-signal.tone-bad rect:nth-child(n + 2),
-.uvp-signal.tone-warn rect:nth-child(3) { opacity: 0.28; }
-.uvp-signal.is-connecting rect {
-  animation: uvp-pulse 1.1s ease-in-out infinite;
-  opacity: 1;
-}
-.uvp-signal.is-connecting rect:nth-child(2) { animation-delay: 0.15s; }
-.uvp-signal.is-connecting rect:nth-child(3) { animation-delay: 0.3s; }
 @keyframes uvp-pulse {
   0%, 100% { opacity: 0.3; }
   50% { opacity: 1; }

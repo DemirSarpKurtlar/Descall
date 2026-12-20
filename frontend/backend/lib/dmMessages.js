@@ -24,6 +24,7 @@ const { createSingleflight } = require("./singleflight");
 const { parseSince } = require("./messagePage");
 
 const dmLoadFlight = createSingleflight();
+const spoilerLib = require("./spoiler");
 
 const DM_MESSAGE_COLUMNS =
   "id, from_user_id, to_user_id, content, media_url, media_type, mime_type, file_size, original_name, duration, reply_to, delivered_at, read_at, edited_at, edit_history, pinned_at, pinned_by, created_at";
@@ -39,6 +40,9 @@ const POKE_PREVIEW = Object.freeze({ in: "Poked you", out: "You poked", any: "Po
 // In-app stories: a reaction DM has no text (reply_to.story.reaction). Same tokens as the client
 // (src/lib/listPreview.js STORY_REACT_PREVIEW), which translates them.
 const STORY_REACT_PREVIEW = Object.freeze({ in: "Reacted to your story", out: "You reacted to a story" });
+// Doğum günü (lib/birthdays): a "Kutlama kartı" DM (media_type birthday_card). Token translated by
+// the client (src/lib/listPreview.js, bday.preview.card).
+const BIRTHDAY_CARD_PREVIEW = "Birthday card";
 
 function storyReactionOf(msg) {
   let r = msg?.replyTo ?? msg?.reply_to ?? null;
@@ -65,9 +69,11 @@ function formatDmPreview(msg, viewerId = null) {
     if (!viewerId || !from) return POKE_PREVIEW.any;
     return from === String(viewerId) ? POKE_PREVIEW.out : POKE_PREVIEW.in;
   }
+  if (msg.mediaType === "birthday_card" || msg.media_type === "birthday_card") return BIRTHDAY_CARD_PREVIEW;
   const raw = String(msg.text || "").trim();
   if (msg.type === "call_summary" || callSummaryType(raw)) return "📞 Call";
-  if (raw && !raw.startsWith("__voice__:")) return raw;
+  // Spoiler (draft A): the hidden parts never reach a list preview ("[spoiler]").
+  if (raw && !raw.startsWith("__voice__:")) return spoilerLib.maskSpoilers(raw);
   if (!raw) {
     const story = storyReactionOf(msg);
     if (story) {
@@ -156,6 +162,7 @@ function mapDmRow(row, usersById) {
     mimeType: row.mime_type || null,
     size: row.file_size ?? null,
     originalName: row.original_name || null,
+    ...(spoilerLib.isMediaSpoiler(row) ? { mediaSpoiler: true } : {}),
     duration: row.duration ?? null,
     replyTo: row.reply_to || null,
     timestamp: toUtcIso(row.created_at) || row.created_at,
@@ -208,21 +215,22 @@ async function loadDmMessagesUncached(myId, peerId, { before, since, limit = 100
 
   if (sinceIso && !before) {
     const pair = dmPairFilter(myId, peerId);
+    // media_spoiler is read while the column exists (20261219c), else dropped for 10 min.
     const [createdRes, editedRes] = await Promise.all([
-      supabase
+      spoilerLib.selectWithSpoiler("dm_messages", DM_MESSAGE_COLUMNS, (cols) => supabase
         .from("dm_messages")
-        .select(DM_MESSAGE_COLUMNS)
+        .select(cols)
         .or(pair)
         .gt("created_at", sinceIso)
         .order("created_at", { ascending: true })
-        .limit(pageSize),
-      supabase
+        .limit(pageSize)),
+      spoilerLib.selectWithSpoiler("dm_messages", DM_MESSAGE_COLUMNS, (cols) => supabase
         .from("dm_messages")
-        .select(DM_MESSAGE_COLUMNS)
+        .select(cols)
         .or(pair)
         .gt("edited_at", sinceIso)
         .order("edited_at", { ascending: false })
-        .limit(pageSize),
+        .limit(pageSize)),
     ]);
     if (createdRes.error) throw createdRes.error;
     if (editedRes.error) console.warn("[DM] edited-since lookup failed:", editedRes.error.message);
@@ -234,15 +242,17 @@ async function loadDmMessagesUncached(myId, peerId, { before, since, limit = 100
     return { messages, hasMore: false, incremental: true };
   }
 
-  let query = supabase
-    .from("dm_messages")
-    .select(DM_MESSAGE_COLUMNS)
-    .or(dmPairFilter(myId, peerId))
-    .order("created_at", { ascending: false })
-    .limit(pageSize + 1);
-  if (before) query = query.lt("created_at", before);
-
-  const { data: rows, error } = await query;
+  const pairFilter = dmPairFilter(myId, peerId);
+  const { data: rows, error } = await spoilerLib.selectWithSpoiler("dm_messages", DM_MESSAGE_COLUMNS, (cols) => {
+    let query = supabase
+      .from("dm_messages")
+      .select(cols)
+      .or(pairFilter)
+      .order("created_at", { ascending: false })
+      .limit(pageSize + 1);
+    if (before) query = query.lt("created_at", before);
+    return query;
+  });
   if (error) throw error;
 
   const hasMore = (rows || []).length > pageSize;
@@ -475,6 +485,7 @@ module.exports = {
   isSafeFilterId,
   formatDmPreview,
   POKE_PREVIEW,
+  BIRTHDAY_CARD_PREVIEW,
   getLastDmMessage,
   cacheDmMessages,
   messageSender,

@@ -152,7 +152,7 @@ assert.equal(parseTrayAction(null), null);
 {
   const src = (p) => readFileSync(join(here, "..", p), "utf8");
   const app = src("App.jsx");
-  assert.match(app, /useDesktopTray\(\{ me, myStatus, dmUnread, groupUnread, friendRequests, navigate, setStatus: handleStatusChange \}\)/, "status goes through handleStatusChange (status:set)");
+  assert.match(app, /useDesktopTray\(\{ me, myStatus, dmUnread(?:: \w+)?, groupUnread(?:: \w+)?, friendRequests, navigate, setStatus: handleStatusChange \}\)/, "status goes through handleStatusChange (status:set)");
   const hook = src("hooks/useDesktopTray.js");
   assert.match(hook, /setTrayHandler\("openDms", \(\) => go\("\/direct"\)\)/);
   assert.match(hook, /setTrayHandler\("openRequests", \(\) => go\("\/friends"\)\)/);

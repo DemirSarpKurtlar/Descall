@@ -29,15 +29,27 @@ import { FW_PT_BR } from "./fw.pt-BR.js";
 import { ISV_PT_BR } from "./isv.pt-BR.js";
 import { BCEL_PT_BR } from "./bcel.pt-BR.js";
 import { STS_PT_BR } from "./sts.pt-BR.js";
+import { DWH_PT_BR } from "./dwh.pt-BR.js";
+import { CGM_PT_BR } from "./cgm.pt-BR.js";
+import { WB_PT_BR } from "./wb.pt-BR.js";
+import { YEAR_RECAP_PT_BR } from "./dyr.pt-BR.js";
 import { SNF_PT_BR } from "./snf.pt-BR.js";
 import { STO_PT_BR } from "./sto.pt-BR.js";
+import { BDAY_PT_BR } from "./bday.pt-BR.js";
 import { STOV_PT_BR } from "./stov.pt-BR.js";
 import { STOE_PT_BR } from "./stoe.pt-BR.js";
 import { STKP_PT_BR } from "./stkp.pt-BR.js";
 import { STODM_PT_BR } from "./stodm.pt-BR.js";
+import { CLF_PT_BR } from "./clf.pt-BR.js";
 import { SXP_PT_BR } from "./sxp.pt-BR.js";
 import { ADMN_PT_BR } from "./admn.pt-BR.js";
 import { TYA_PT_BR } from "./tya.pt-BR.js";
+import { MKU_PT_BR } from "./mku.pt-BR.js";
+import { SPO_PT_BR } from "./spo.pt-BR.js";
+import { VLK_PT_BR } from "./vlk.pt-BR.js";
+import { CBAR_PT_BR } from "./cbar.pt-BR.js";
+import { FAN_PT_BR } from "./fan.pt-BR.js";
+import { CHD_PT_BR } from "./chd.pt-BR.js";
 import { DSTORE_PT_BR } from "./dstore.pt-BR.js";
 import { KESFET_PT_BR } from "./kesfet.pt-BR.js";
 import { SV3D_PT_BR } from "./sv3d.pt-BR.js";
@@ -98,6 +110,7 @@ import { SEC_CENTER_PT_BR } from "./secCenter.pt-BR.js";
 import { AGENTX_PT_BR } from "./agentx.pt-BR.js";
 import { AGENT_OPS_PT_BR } from "./agentOps.pt-BR.js";
 import { INVL_PT_BR } from "./invl.pt-BR.js";
+import { TVR_PT_BR } from "./tvr.pt-BR.js";
 import { SIGNUP_GROWTH } from "./signupGrowth.i18n.js";
 // Davet Merkezi (growth phase 4, 4A): "dvt.*".
 import { INVITES_I18N } from "./invites.i18n.js";
@@ -144,15 +157,27 @@ export const nested = {
   "isv": ISV_PT_BR,
   "bcel": BCEL_PT_BR,
   "sts": STS_PT_BR,
+  "dwh": DWH_PT_BR,
+  "cgm": CGM_PT_BR,
+  "wb": WB_PT_BR,
+  "dyr": YEAR_RECAP_PT_BR,
   "snf": SNF_PT_BR,
   "sto": STO_PT_BR,
+  "bday": BDAY_PT_BR,
   "stov": STOV_PT_BR,
   "stoe": STOE_PT_BR,
   "stkp": STKP_PT_BR,
   "stodm": STODM_PT_BR,
+  "clf": CLF_PT_BR,
   "sxp": SXP_PT_BR,
   "admn": ADMN_PT_BR,
   "tya": TYA_PT_BR,
+  "mku": MKU_PT_BR,
+  "spo": SPO_PT_BR,
+  "vlk": VLK_PT_BR,
+  "cbar": CBAR_PT_BR,
+  "fan": FAN_PT_BR,
+  "chd": CHD_PT_BR,
   "dstore": DSTORE_PT_BR,
   "kesfet": KESFET_PT_BR,
   "sv3d": SV3D_PT_BR,
@@ -213,6 +238,7 @@ export const nested = {
   "agentx": AGENTX_PT_BR,
   "agentOps": AGENT_OPS_PT_BR,
   "invl": INVL_PT_BR,
+  "tvr": TVR_PT_BR,
   "sgx": SIGNUP_GROWTH["pt-BR"].nested,
   "dvt": INVITES_I18N["pt-BR"],
   "istrip": INVITE_STRIP_I18N["pt-BR"],

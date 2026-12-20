@@ -20,6 +20,7 @@ const { toUtcIso } = require("../lib/datetime");
 const clock = require("../lib/callClock");
 const { markGroupParticipantJoined } = require("../lib/callSummary");
 const callCoinSessions = require("../lib/callCoinSessions");
+const netq = require("../lib/connectionBar/model");
 const {
   executeSlashCommand,
   emitAppMessage,
@@ -50,14 +51,16 @@ async function pushGroupMessageToIos({ groupId, groupName, fromId, from, message
     const memberIds = (members || []).map((r) => r.user_id).filter(Boolean);
     if (!memberIds.length) return;
     const { sendGroupMessagePush, sendIosGroupMentionPush } = require("../lib/webPush");
-    const content = String(message?.content || "");
+    // Spoiler parts masked before the cut; a spoiler picture is a label, never a thumbnail.
+    const content = require("../lib/spoiler").maskSpoilers(String(message?.content || ""));
+    const spoilerKind = message?.media_spoiler ? (message?.media_type === "video" ? "spoiler-video" : "spoiler") : null;
     const payload = {
       groupId,
       groupName: groupRow?.data?.name || null,
       fromId,
       from,
       text: isVoice ? "" : content.slice(0, 160),
-      previewKind: isVoice ? "voice" : message?.media_url ? "media" : "text",
+      previewKind: isVoice ? "voice" : spoilerKind || (message?.media_url ? "media" : "text"),
       messageId: message?.id || null,
     };
     // Messaging phase 4: each member's options for this group (all / mentions / none, timed mute).
@@ -266,7 +269,7 @@ function registerGroupHandlers(io, socket, state) {
   });
 
   // Group message — persist to DB then broadcast
-  socket.on("group:message", async ({ groupId, tempId, content, mediaUrl, mediaType, duration, replyTo, forwarded, poll: pollInput, silent } = {}) => {
+  socket.on("group:message", async ({ groupId, tempId, content, mediaUrl, mediaType, duration, replyTo, forwarded, poll: pollInput, silent, spoiler: spoilerFlag, mediaSpoiler: mediaSpoilerFlag } = {}) => {
     // "Sessiz gönder" (share sheet): delivered and counted, but no push and no sound.
     const silentSend = silent === true;
     // Types first (polish messaging-22): a number / object used to throw on .trim()
@@ -305,7 +308,7 @@ function registerGroupHandlers(io, socket, state) {
       mediaUrl = null;
       mediaType = "poll_v2";
       replyTo = null;
-    } else if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card") {
+    } else if (mediaType === "poll_v2" || mediaType === "poll_end" || mediaType === "app_card" || mediaType === "chat_game") {
       mediaType = null;
     }
     try {
@@ -426,14 +429,18 @@ function registerGroupHandlers(io, socket, state) {
     // Reply quote / forward mark (messaging phase 4): stored in reply_to so history keeps it.
     // The quote is read from the database (same group only), never taken from the client.
     const replyMeta = forwardedReplyMeta(forwarded) || await resolveGroupReplyMeta(supabase, replyTo, groupId).catch(() => null);
-    const baseRow = {
+    // Spoiler picture / video (draft A): media_spoiler (migration 20261219c, retried without it).
+    const spoilerLib = require("../lib/spoiler");
+    const mediaSpoiler = !isVoice && Boolean(mediaUrl) && spoilerLib.canSpoilerMedia(mediaType)
+      && spoilerLib.mediaSpoilerFlag({ spoiler: spoilerFlag, mediaSpoiler: mediaSpoilerFlag });
+    const baseRow = spoilerLib.withSpoilerColumn("group_messages", {
       group_id: groupId,
       sender_id: myId,
       content: trimmedContent,
       media_url: mediaUrl || null,
       media_type: isVoice ? "voice" : (mediaType || null),
       message_type: "text",
-    };
+    }, mediaSpoiler);
     // `lang` for the translate button (lib/messageTranslate/lang.js; works before its migration).
     const { insertMessage } = require("../lib/messageTranslate/lang");
     let { data: row, error } = await insertMessage(supabase, "group_messages", replyMeta ? { ...baseRow, reply_to: replyMeta } : baseRow);
@@ -491,6 +498,7 @@ function registerGroupHandlers(io, socket, state) {
       created_at: toUtcIso(row?.created_at) || new Date().toISOString(),
       reply_to: replyMeta,
       replyTo: replyMeta,
+      ...(mediaSpoiler ? { media_spoiler: true, mediaSpoiler: true } : {}),
       ...(pollSnapshot ? { poll: pollSnapshot } : {}),
       ...(silentSend ? { silent: true } : {}),
       sender: (() => {
@@ -567,7 +575,7 @@ function registerGroupHandlers(io, socket, state) {
             groupName: groupMeta?.name || "Grup",
             from: socket.user.username,
             fromId: myId,
-            text: trimmedContent,
+            text: spoilerLib.maskSpoilers(trimmedContent),
           });
         }
       }
@@ -1052,6 +1060,22 @@ function registerGroupHandlers(io, socket, state) {
       // Late joiners ask everyone to re-send their state once.
       requestState: Boolean(requestState),
     });
+  });
+
+  // Connection bar (draft A): this member's own link summary (lib/connectionBar/model.js,
+  // numbers only). Only the people seated in the same group call get it (not the whole
+  // group room); the seat is the proof, no membership lookup per report.
+  socket.on("group:call:quality", ({ groupId, q } = {}) => {
+    if (!groupId || typeof groupId !== "string") return;
+    if (!require("./serverChannelHandlers").allowSocketEvent(socket, "netq", netq.RATE_MAX, netq.RATE_WINDOW_MS)) return;
+    const next = netq.sanitizeQuality(q);
+    if (!next) return;
+    const activeCall = activeGroupCalls.get(groupId);
+    if (!activeCall?.participants?.has(myId)) return;
+    for (const uid of activeCall.participants) {
+      if (String(uid) === String(myId)) continue;
+      io.to(`user:${uid}`).emit("group:call:quality", { groupId, fromUserId: myId, q: next });
+    }
   });
 
   // Screen share started — persist session

@@ -214,6 +214,11 @@ async function buildExport(userId, { requestedBy = "self", now = new Date(), lan
   put("analyticsEvents", await readAll("analytics_events", "event, occurred_at, props", eq("user_id"), { order: "occurred_at" }));
   put("activitySettings", await readAll("user_activity_settings", "privacy, show_game_activity, show_app_activity, show_browser, show_descall_time, updated_at", eq("user_id"), { order: null }));
   put("appearanceSettings", await readAll("user_appearance_settings", "settings, updated_at", eq("user_id"), { order: null }));
+  // Descall Yılın (lib/yearRecap): your yearly summary (numbers, times, ids and emoji only, never
+  // message text), its story counter and your "do not show me in friends' Yılın" choice.
+  put("yearRecap", await readAll("user_year_recap", "year, status, data, computed_at, notify_at, notified_at, seen_at, dismissed_at, shared_at", eq("user_id"), { order: "year" }));
+  put("yearRecapStories", await readAll("story_year_counts", "year, stories, best_views, best_at, updated_at", eq("user_id"), { order: "year" }));
+  put("yearRecapPrefs", await readAll("year_recap_prefs", "hide_me, updated_at", eq("user_id"), { order: null }));
   // "Deneyimini kişiselleştir" answers (lib/interestServers): only used to suggest servers.
   put("interestAnswers", await readAll("user_interest_answers", "answers, status, joined_at, created_at, updated_at", eq("user_id"), { order: null }));
   // Stories (lib/stories): what you posted (24 h, text and card details; photos / videos are
@@ -240,8 +245,32 @@ async function buildExport(userId, { requestedBy = "self", now = new Date(), lan
     hiddenFrom: (Array.isArray(r.hide_from) ? r.hide_from : []).map((id) => storyPeople[id] || null),
     replies: r.replies, notifyReplies: r.notify_replies, notifyNew: r.notify_new, updatedAt: r.updated_at,
   }));
+  // Doğum günü (lib/birthdays): who sees it, muted reminders, celebrations sent and received.
+  const bdaySettings = await readAll("birthday_settings", "visibility, show_year, asked_at, muted_ids, updated_at", eq("user_id"), { order: null });
+  const bdaySent = await readAll("birthday_wishes", "owner_id, day, kind, item_id, note, created_at", (q) => q.eq("from_user_id", userId));
+  const bdayReceived = await readAll("birthday_wishes", "from_user_id, day, kind, item_id, note, created_at", (q) => q.eq("owner_id", userId));
+  const bdayPeople = await namesById("users", [
+    ...bdaySettings.rows.flatMap((r) => (Array.isArray(r.muted_ids) ? r.muted_ids : [])),
+    ...bdaySent.rows.map((r) => r.owner_id),
+    ...bdayReceived.rows.map((r) => r.from_user_id),
+  ], "username");
+  put("birthdaySettings", bdaySettings, (r) => ({
+    visibility: r.visibility, showYear: r.show_year, answeredAt: r.asked_at || null,
+    remindersMutedFor: (Array.isArray(r.muted_ids) ? r.muted_ids : []).map((id) => bdayPeople[id] || null), updatedAt: r.updated_at,
+  }));
+  put("birthdayCelebrationsSent", bdaySent, (r) => ({ to: bdayPeople[r.owner_id] || null, day: r.day, kind: r.kind, item: r.item_id || null, note: r.note || null, at: r.created_at }));
+  put("birthdayCelebrationsReceived", bdayReceived, (r) => ({ from: bdayPeople[r.from_user_id] || null, day: r.day, kind: r.kind, item: r.item_id || null, note: r.note || null, at: r.created_at }));
+  // Yakın arkadaşlar (lib/closeFriends): the people on your own list. Only you ever see it;
+  // lists that other people put you on are their data and are left out. Your close-friends
+  // stories are marked by the audience below (read apart so the section above keeps working
+  // before the stories.audience column exists).
+  const closeFriends = await readAll("close_friends", "friend_id, created_at", eq("owner_id"));
+  const closePeople = await namesById("users", closeFriends.rows.map((r) => r.friend_id), "username");
+  put("closeFriends", closeFriends, (r) => ({ user: closePeople[r.friend_id] || null, at: r.created_at }));
+  put("closeFriendsStories", await readAll("stories", "id, audience, created_at", (q) => eq("user_id")(q).eq("audience", "close")), (r) => ({ story: r.id, audience: "close", at: r.created_at }));
   put("notificationPreferences", await readAll("notification_preferences", "dm, groups, calls, mentions, friend_requests", eq("user_id"), { order: null }));
   put("conversationPreferences", await readAll("dm_conversation_prefs", "peer_id, pinned, muted, hidden, updated_at", eq("user_id"), { order: null }));
+  put("friendAnniversarySettings", await readAll("friend_anniversary_settings", "cards, which, notify, show_stats, show_first, profile_line, updated_at", eq("user_id"), { order: null }));
   put("devices", await readAll("push_devices", "platform, created_at, last_seen", eq("user_id")));
 
   // Feedback, reports, moderation.

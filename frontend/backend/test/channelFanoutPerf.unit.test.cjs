@@ -307,7 +307,8 @@ const unread = (uid, ch) => reads().find((r) => r.user_id === uid && r.channel_i
   const end = groupsSrc.indexOf('router.get("/:groupId/messages"');
   const { isMissingColumn } = require("../lib/forwardedMessage");
   const make = (supabase) =>
-    new Function("supabase", "isMissingColumn", `${groupsSrc.slice(start, end)}; return { withGroupReplyMeta, selectGroupHistory };`)(supabase, isMissingColumn);
+    // `require` is passed in: selectGroupHistory loads lib/spoiler lazily (same relative path from test/ and routes/).
+    new Function("supabase", "isMissingColumn", "require", `${groupsSrc.slice(start, end)}; return { withGroupReplyMeta, selectGroupHistory };`)(supabase, isMissingColumn, require);
   let extra = 0;
   const h = make({ from: () => ({ select: () => ({ in: async () => { extra += 1; return { data: [], error: null }; } }) }) });
   const withCol = await h.withGroupReplyMeta([{ id: "a", reply_to: null }, { id: "b", reply_to: { id: "a" } }]);

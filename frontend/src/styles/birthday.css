@@ -1,0 +1,999 @@
+/* Doğum günü, draft B "Kutlama kartı" (docs/design/birthday/draft-b.html). Prefix bday-.
+   Sizes, colours and radii are copied from the draft; the palette lives in --bd-* tokens so the
+   light theme and the opaque fallbacks (a11y-solid / gd-lite / reduced transparency) only swap
+   tokens. No looping animation anywhere: the art is static SVG, the only motion is the sheet's
+   one-shot rise (off under Reduce Motion). */
+
+:root {
+  --bd-brand: #587af6;
+  --bd-brand2: #7d97ff;
+  --bd-brand-rgb: 88, 122, 246;
+  --bd-ink: #eef1fb;
+  --bd-mut: #a2aac2;
+  --bd-dim: #6f7792;
+  --bd-body: #dfe3f2;
+  --bd-card-sub: #d6d9ec;
+  --bd-hair: rgba(255, 255, 255, 0.075);
+  --bd-hair2: rgba(255, 255, 255, 0.12);
+  --bd-soft2: rgba(255, 255, 255, 0.08);
+  --bd-card: rgba(255, 255, 255, 0.04);
+  --bd-gold-ink: #ffd28a;
+  --bd-gold-tile: #ffc874;
+  --bd-coin: #ffd27a;
+  --bd-link: #c7d3ff;
+  --bd-ring-bg: #151826;
+  --bd-stk-ring: #2c2462;
+  --bd-festive-bg: rgba(24, 27, 42, 0.86);
+  --bd-avw-bg: #1c1f30;
+  --bd-today: linear-gradient(120deg, rgba(255, 182, 72, 0.14), rgba(255, 111, 168, 0.1));
+  --bd-today-edge: inset 0 0 0 1px rgba(255, 182, 72, 0.28);
+  --bd-card-bg: linear-gradient(150deg, rgba(76, 58, 170, 0.55), rgba(40, 30, 92, 0.55) 55%, rgba(120, 46, 98, 0.45));
+  --bd-card-edge: inset 0 0 0 1px rgba(255, 200, 120, 0.25), 0 20px 50px rgba(0, 0, 0, 0.35);
+  --bd-gift-bg: rgba(10, 10, 24, 0.38);
+  --bd-gift-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --bd-radio: rgba(255, 255, 255, 0.3);
+  --bd-tog: rgba(255, 255, 255, 0.14);
+}
+html:is([data-theme="light"], .theme-light) {
+  --bd-ink: #161a2c;
+  --bd-mut: #586079;
+  --bd-dim: #6a7290;
+  --bd-body: #2a3046;
+  --bd-card-sub: #3e4560;
+  --bd-hair: rgba(20, 24, 40, 0.08);
+  --bd-hair2: rgba(20, 24, 40, 0.12);
+  --bd-soft2: rgba(20, 24, 40, 0.06);
+  --bd-card: rgba(255, 255, 255, 0.7);
+  --bd-gold-ink: #9a5800;
+  --bd-gold-tile: #b46a00;
+  --bd-coin: #9a5c00;
+  --bd-link: #3b5bd9;
+  --bd-brand2: #3b5bd9;
+  --bd-ring-bg: #f4f6fb;
+  --bd-stk-ring: #f1ecff;
+  --bd-festive-bg: rgba(255, 255, 255, 0.9);
+  --bd-avw-bg: #ffffff;
+  --bd-today: linear-gradient(120deg, rgba(255, 170, 50, 0.2), rgba(255, 111, 168, 0.14));
+  --bd-today-edge: inset 0 0 0 1px rgba(220, 140, 30, 0.38);
+  --bd-card-bg: linear-gradient(150deg, rgba(140, 120, 255, 0.24), rgba(232, 226, 255, 0.78) 55%, rgba(255, 186, 214, 0.5));
+  --bd-card-edge: inset 0 0 0 1px rgba(230, 150, 60, 0.38), 0 18px 44px rgba(40, 30, 90, 0.16);
+  --bd-gift-bg: rgba(255, 255, 255, 0.72);
+  --bd-gift-edge: inset 0 0 0 1px rgba(20, 24, 40, 0.1);
+  --bd-radio: rgba(20, 24, 40, 0.3);
+  --bd-tog: rgba(20, 24, 40, 0.16);
+}
+
+/* ---- shared pieces --------------------------------------------------------------------------- */
+.bday-cf {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.bday-card > .bday-cf,
+.bday-sent > .bday-cf {
+  -webkit-mask-image: linear-gradient(100deg, transparent 0 48%, rgba(0, 0, 0, 0.5) 66%, #000 88%);
+  mask-image: linear-gradient(100deg, transparent 0 48%, rgba(0, 0, 0, 0.5) 66%, #000 88%);
+}
+.bday-bl {
+  position: absolute;
+  pointer-events: none;
+}
+.bday-avr {
+  position: relative;
+  width: var(--bday-o);
+  height: var(--bday-o);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.bday-avr > .bday-rg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.bday-avr > :not(.bday-rg) {
+  position: relative;
+}
+.bday-cbadge {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  width: 44%;
+  height: 44%;
+  min-width: 16px;
+  min-height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, #ffc85c, #ff7a6b);
+  color: #3a1600;
+  box-shadow: 0 0 0 2.5px var(--bd-ring-bg);
+  z-index: 2;
+  pointer-events: none;
+}
+.bday-cbadge-ic {
+  width: 62% !important;
+  height: 62% !important;
+}
+.bday-t {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.bday-t > b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bday-t > small {
+  display: block;
+  color: var(--bd-mut);
+}
+.bday-tile {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgba(var(--bd-brand-rgb), 0.16);
+  color: var(--bd-brand2);
+}
+.bday-tile.is-gold {
+  background: rgba(255, 182, 72, 0.16);
+  color: var(--bd-gold-tile);
+}
+.bday-tile.is-xl {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+}
+.bday-caret {
+  color: var(--bd-mut);
+  flex: none;
+}
+.bday-coin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--bd-coin);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bday-coin > i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe9a8, #e7a531);
+  box-shadow: inset 0 0 0 1.5px rgba(120, 70, 0, 0.35);
+  flex: none;
+}
+
+/* Buttons: the draft's .btn (brand), .ghost, .gold, .sm, .lg. */
+.bday-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.84375rem;
+  font-weight: 650;
+  color: #fff;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  background: linear-gradient(180deg, #6b89ff, #4f6ff0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px -8px rgba(var(--bd-brand-rgb), 0.7);
+  transition: transform 0.12s ease, filter 0.12s ease;
+  flex: none;
+}
+.bday-btn:active:not(:disabled) { transform: scale(0.97); }
+.bday-btn:hover:not(:disabled) { filter: brightness(1.06); }
+.bday-btn:disabled { cursor: default; }
+.bday-btn.is-ghost {
+  background: var(--bd-soft2);
+  box-shadow: inset 0 0 0 1px var(--bd-hair2);
+  color: var(--bd-ink);
+}
+.bday-btn.is-gold {
+  background: linear-gradient(180deg, #ffc660, #f09a2e);
+  color: #3b1e00;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 6px 18px -8px rgba(240, 154, 46, 0.8);
+}
+.bday-btn.is-gold.is-done {
+  opacity: 0.78;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.bday-btn.is-sm {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 0.78125rem;
+  border-radius: 9px;
+}
+.bday-btn.is-lg {
+  height: 46px;
+  padding: 0 22px;
+  font-size: var(--fs-15);
+  border-radius: 14px;
+}
+.bday-btn.is-block { width: 100%; }
+.bday-btn:focus-visible,
+.bday-bell:focus-visible,
+.bday-all:focus-visible,
+.bday-row-main:focus-visible,
+.bday-today:focus-visible,
+.bday-gift:focus-visible,
+.bday-opt:focus-visible,
+.bday-tog:focus-visible,
+.bday-link:focus-visible,
+.bday-it.is-row:focus-visible,
+.bday-x:focus-visible,
+.bday-owner-back:focus-visible {
+  outline: 2px solid var(--bd-brand2);
+  outline-offset: 2px;
+}
+
+/* ---- desktop home column: "Doğum günleri" ---------------------------------------------------- */
+.bday-sec {
+  flex: none;
+  color: var(--bd-ink);
+}
+/* Desk nav column: rows sit on the same 8 px inset as the DM rows, the header on 18 px. */
+.dnav .bday-sec { padding: 0 8px; }
+.dnav .bday-shd { padding: 14px 4px 6px 10px; }
+.dnav .bday-today { width: calc(100% - 16px); margin: 6px 8px 2px; }
+.bday-shd {
+  font-size: var(--fs-11);
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--bd-dim);
+  padding: 14px 11px 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bday-all {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--bd-brand2);
+  cursor: pointer;
+}
+.bday-all.is-static { cursor: default; opacity: 0.55; }
+.bday-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bday-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 12px;
+}
+.bday-row.is-today {
+  background: var(--bd-today);
+  box-shadow: var(--bd-today-edge);
+}
+.bday-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.bday-av {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+}
+.bday-row .bday-t > b {
+  font-size: 0.84375rem;
+  font-weight: 650;
+}
+.bday-row .bday-t > small {
+  font-size: var(--fs-12);
+  margin-top: 1px;
+}
+.bday-bell {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--bd-dim);
+  cursor: pointer;
+}
+.bday-bell:hover { background: var(--bd-soft2); color: var(--bd-mut); }
+.bday-bell.is-off { color: var(--bd-dim); opacity: 0.7; }
+.bday-today {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: calc(100% - 4px);
+  margin: 6px 2px 2px;
+  padding: 10px 10px 10px 11px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--bd-today);
+  box-shadow: var(--bd-today-edge);
+  font: inherit;
+  color: var(--bd-ink);
+  cursor: pointer;
+  flex: none;
+}
+.bday-today .bday-t > b { font-size: 0.84375rem; font-weight: 680; }
+.bday-today .bday-t > small { font-size: var(--fs-12); margin-top: 2px; }
+
+/* DM list: the gold "Bugün doğum günü" preview, the cake badge sits on the avatar box. */
+.bday-dms {
+  color: var(--bd-gold-ink) !important;
+  font-weight: 600;
+}
+:is(.dm-avatar, .dnav-av, .dnav-row-av):has(> .bday-cbadge) { position: relative; }
+
+/* ---- chat header ----------------------------------------------------------------------------- */
+.header-avatar:has(> .bday-hring) { position: relative; }
+.bday-hring {
+  position: absolute;
+  inset: -3px;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  pointer-events: none;
+  overflow: visible;
+  z-index: 1;
+}
+.bday-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  margin-left: 10px;
+  border-radius: 99px;
+  font-size: var(--fs-12);
+  font-weight: 650;
+  white-space: nowrap;
+  flex: none;
+  background: rgba(255, 182, 72, 0.16);
+  color: var(--bd-gold-ink);
+  box-shadow: inset 0 0 0 1px rgba(255, 182, 72, 0.35);
+  align-self: center;
+}
+.bday-chip.is-icon {
+  width: 34px;
+  padding: 0;
+  justify-content: center;
+  margin-left: auto;
+}
+.bday-composer-gift { color: inherit; }
+
+/* ---- the card in the DM ---------------------------------------------------------------------- */
+.bday-card {
+  position: relative;
+  margin: 6px 0 10px var(--bday-card-inset, 52px);
+  width: 560px;
+  max-width: calc(100% - var(--bday-card-inset, 52px) - 12px);
+  border-radius: 24px;
+  overflow: hidden;
+  padding: 22px 22px 18px;
+  background: var(--bd-card-bg);
+  box-shadow: var(--bd-card-edge);
+  color: var(--bd-ink);
+  isolation: isolate;
+}
+/* Desktop glass: the message text column starts 67 px in from the card's row. */
+html.glass-desktop .bday-card:not(.is-phone) { --bday-card-inset: 67px; }
+.bday-card-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+}
+.bday-card-tx { min-width: 0; }
+.bday-card h3 {
+  margin: 0;
+  font-size: 1.3125rem;
+  font-weight: 780;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--bd-ink);
+}
+.bday-card-s {
+  font-size: 0.84375rem;
+  color: var(--bd-card-sub);
+  margin-top: 4px;
+}
+.bday-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  position: relative;
+  font-size: var(--fs-13);
+  color: var(--bd-card-sub);
+}
+.bday-stk { display: flex; }
+.bday-stk > * {
+  margin-left: -6px;
+  box-shadow: 0 0 0 2.5px var(--bd-stk-ring);
+  border-radius: 50%;
+}
+.bday-stk > *:first-child { margin-left: 0; }
+.bday-ac {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  position: relative;
+}
+.bday-gifts {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  position: relative;
+}
+.bday-gift {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: 15px;
+  padding: 10px;
+  background: var(--bd-gift-bg);
+  box-shadow: var(--bd-gift-edge);
+  font: inherit;
+  color: var(--bd-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.bday-gift:hover { box-shadow: inset 0 0 0 1px rgba(255, 200, 120, 0.45); }
+.bday-gift:active { transform: scale(0.98); }
+.bday-gift-art {
+  display: block;
+  height: 58px;
+  border-radius: 10px;
+  position: relative;
+  overflow: hidden;
+  background: #141728;
+}
+.bday-gift-art > * {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+.bday-gift > b {
+  font-size: 0.78125rem;
+  display: block;
+  margin-top: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bday-gift-pr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 0.71875rem;
+  color: var(--bd-mut);
+}
+.bday-gift-pr > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bday-card-ft {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  position: relative;
+  font-size: 0.78125rem;
+  color: var(--bd-mut);
+}
+.bday-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.78125rem;
+  color: var(--bd-mut);
+  min-width: 0;
+}
+.bday-note > svg { flex: none; }
+.bday-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.78125rem;
+  font-weight: 650;
+  color: var(--bd-link);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* phone: the same card, stacked buttons (draft: padding 16, radius 22, title 17). */
+.bday-card.is-phone {
+  width: auto;
+  max-width: none;
+  margin: 4px 0 8px;
+  padding: 16px;
+  border-radius: 22px;
+}
+.bday-card.is-phone .bday-card-top { gap: 12px; }
+.bday-card.is-phone h3 { font-size: var(--fs-17); max-width: 10em; }
+.bday-card.is-phone .bday-who { margin-top: 12px; }
+.bday-card.is-phone .bday-ac { flex-direction: column; gap: 8px; }
+.bday-card.is-phone .bday-ac .bday-btn { width: 100%; }
+
+/* ---- the sent card (a DM row) ---------------------------------------------------------------- */
+.message-bubble.has-bday-card {
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+.bday-sent {
+  width: 300px;
+  max-width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+  padding: 18px;
+  background: linear-gradient(150deg, #ffb648, #ff7a8a 60%, #b86bff);
+  color: #2b0b2e;
+}
+.bday-sent > b {
+  font-size: var(--fs-20);
+  font-weight: 800;
+  display: block;
+  position: relative;
+  letter-spacing: -0.01em;
+  color: #2b0b2e;
+}
+.bday-sent > small {
+  font-size: 0.78125rem;
+  display: block;
+  margin-top: 4px;
+  position: relative;
+  opacity: 0.85;
+  font-weight: 600;
+  color: #2b0b2e;
+}
+.bday-sent-short { display: none !important; }
+@media (max-width: 768px), (max-device-width: 599px), (max-device-height: 599px) {
+  .bday-sent { width: 240px; padding: 14px; }
+  .bday-sent > b { font-size: var(--fs-17); }
+  .bday-sent-by { display: none !important; }
+  .bday-sent-short { display: block !important; }
+}
+
+/* ---- sheets (gift sheet, privacy question) --------------------------------------------------- */
+.bday-scrim {
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--electron-titlebar-h, 0px) + 16px) 16px 16px;
+}
+.bday-scrim.is-phone,
+.bday-scrim:has(> .bday-gift-sheet) {
+  place-items: end stretch;
+  padding: 0;
+}
+@media (min-width: 769px) and (min-device-width: 600px) and (min-device-height: 600px) {
+  .bday-scrim:has(> .bday-gift-sheet) { place-items: center; padding: 16px; }
+}
+.bday-sheet {
+  position: relative;
+  width: 420px;
+  max-width: 100%;
+  max-height: calc(100vh - var(--electron-titlebar-h, 0px) - 32px);
+  overflow: auto;
+  padding: 24px 22px 22px;
+  border-radius: 28px;
+  color: var(--bd-ink);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 80px rgba(0, 0, 0, 0.5);
+  outline: none;
+  font-family: var(--font-ui, Inter, system-ui, sans-serif);
+}
+.bday-scrim.is-phone > .bday-sheet,
+.bday-scrim:has(> .bday-gift-sheet) > .bday-sheet {
+  width: 100%;
+  border-radius: 34px 34px 0 0;
+  padding: 10px 18px calc(34px + env(safe-area-inset-bottom, 0px));
+  max-height: 92vh;
+}
+@media (min-width: 769px) and (min-device-width: 600px) and (min-device-height: 600px) {
+  .bday-scrim:has(> .bday-gift-sheet) > .bday-sheet { width: 520px; border-radius: 28px; padding: 18px 20px 20px; }
+  .bday-scrim:has(> .bday-gift-sheet) .bday-grab { display: none; }
+}
+.bday-grab {
+  width: 38px;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.28);
+  margin: 0 auto 14px;
+}
+html:is([data-theme="light"], .theme-light) .bday-grab { background: rgba(20, 24, 40, 0.22); }
+.bday-sheet-hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.bday-sheet-hd > b { flex: 1; min-width: 0; font-size: var(--fs-17); font-weight: 720; }
+.bday-x {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bd-soft2);
+  color: var(--bd-mut);
+  cursor: pointer;
+  flex: none;
+}
+.bday-gifts.is-sheet .bday-gift { background: var(--bd-card); box-shadow: inset 0 0 0 1px var(--bd-hair2); }
+.bday-gift-sheet .bday-note { margin-top: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .bday-scrim.is-phone > .bday-sheet,
+  html:not(.reduce-motion) .bday-scrim:has(> .bday-gift-sheet) > .bday-sheet {
+    animation: bday-rise 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  }
+  html:not(.reduce-motion) .bday-sheet.is-desk {
+    animation: bday-pop 0.26s cubic-bezier(0.2, 0.9, 0.25, 1.06) both;
+  }
+}
+@keyframes bday-rise { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes bday-pop { from { transform: scale(0.96); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* The privacy question ("Doğum gününü kimler görsün?"). */
+.bday-ask-hero {
+  position: relative;
+  height: 84px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.bday-cf-ask { inset: 0 auto auto 50%; transform: translateX(-50%); }
+.bday-ask-hero .bday-tile { position: relative; }
+.bday-ask h2 {
+  margin: 8px 0 0;
+  font-size: 1.375rem;
+  font-weight: 760;
+  text-align: center;
+  color: var(--bd-ink);
+}
+.bday-ask-sub {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--bd-mut);
+  text-align: center;
+}
+.bday-opt {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--bd-card);
+  box-shadow: inset 0 0 0 1px var(--bd-hair2);
+  font: inherit;
+  color: var(--bd-ink);
+  cursor: pointer;
+}
+.bday-ask [role="radiogroup"] { margin-top: 10px; }
+.bday-opt.is-on {
+  background: rgba(var(--bd-brand-rgb), 0.14);
+  box-shadow: inset 0 0 0 1.5px rgba(var(--bd-brand-rgb), 0.6);
+}
+.bday-opt .bday-t > b { font-size: var(--fs-15); }
+.bday-opt .bday-t > small { font-size: 0.78125rem; margin-top: 2px; white-space: normal; }
+.bday-radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--bd-radio);
+  flex: none;
+}
+.bday-radio.is-on { box-shadow: inset 0 0 0 7px var(--bd-brand); }
+.bday-lrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 4px 6px;
+}
+.bday-lrow .bday-t > b { font-size: 0.875rem; font-weight: 650; }
+.bday-lrow .bday-t > small { font-size: 0.78125rem; margin-top: 3px; line-height: 1.4; }
+.bday-tog {
+  width: 42px;
+  height: 25px;
+  border: 0;
+  padding: 0;
+  border-radius: 99px;
+  background: var(--bd-tog);
+  position: relative;
+  flex: none;
+  cursor: pointer;
+}
+.bday-tog::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  transition: left 0.16s ease;
+}
+.bday-tog.is-on { background: var(--bd-brand); }
+.bday-tog.is-on::after { left: 20px; }
+.bday-tog:disabled { opacity: 0.45; cursor: default; }
+.bday-ask .bday-btn.is-lg { margin-top: 10px; }
+.bday-ask-later {
+  margin: 10px 0 0;
+  font-size: var(--fs-12);
+  color: var(--bd-dim);
+  text-align: center;
+}
+
+/* ---- the birthday person's page -------------------------------------------------------------- */
+.bday-owner {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--bd-ink);
+}
+.bday-stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.bday-owner-in {
+  position: relative;
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  margin: auto;
+}
+.bday-festive {
+  width: 420px;
+  flex: none;
+  border-radius: 24px;
+  overflow: hidden;
+  position: relative;
+  background: var(--bd-festive-bg);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  backdrop-filter: blur(30px) saturate(150%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+html:is([data-theme="light"], .theme-light) .bday-festive {
+  box-shadow: inset 0 0 0 1px rgba(20, 24, 40, 0.08), 0 24px 60px rgba(40, 30, 90, 0.18);
+}
+.bday-bn {
+  height: 150px;
+  position: relative;
+  background: linear-gradient(120deg, #4a3fc4, #8b5be6 50%, #d5679a);
+  overflow: hidden;
+}
+.bday-bo {
+  padding: 0 22px 22px;
+  position: relative;
+}
+.bday-avw {
+  margin-top: -58px;
+  display: inline-block;
+  border-radius: 50%;
+  padding: 4px;
+  background: var(--bd-avw-bg);
+  position: relative;
+}
+.bday-ribbon {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #ffd57a, #f29a2e);
+  color: #3b1e00;
+  font-size: 0.65625rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  box-shadow: 0 0 0 3px var(--bd-avw-bg);
+  z-index: 2;
+}
+.bday-festive h2 {
+  margin: 12px 0 0;
+  font-size: 1.375rem;
+  font-weight: 760;
+  color: var(--bd-ink);
+}
+.bday-hn {
+  font-size: 0.84375rem;
+  color: var(--bd-mut);
+  margin-top: 2px;
+}
+.bday-wish {
+  margin-top: 14px;
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: var(--bd-today);
+  box-shadow: var(--bd-today-edge);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bday-wish .bday-t > b { font-size: 0.875rem; }
+.bday-wish .bday-t > small { font-size: 0.78125rem; margin-top: 2px; }
+.bday-bx {
+  margin-top: 12px;
+  border-radius: 16px;
+  padding: 12px 14px;
+  background: var(--bd-card);
+  box-shadow: inset 0 0 0 1px var(--bd-hair2);
+}
+.bday-bx > p {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  color: var(--bd-body);
+  line-height: 1.5;
+}
+.bday-sect {
+  font-size: var(--fs-11);
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--bd-dim);
+  text-transform: uppercase;
+}
+.bday-recv {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 440px;
+  flex: none;
+  position: relative;
+}
+.bday-recv > .bday-sect { padding: 0 4px; }
+.bday-recv-empty { margin: 0; padding: 0 4px; font-size: var(--fs-13); color: var(--bd-mut); }
+.bday-it {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--bd-card);
+  box-shadow: inset 0 0 0 1px var(--bd-hair2);
+  font: inherit;
+  color: var(--bd-ink);
+  text-align: left;
+}
+.bday-it.is-row { cursor: pointer; width: 100%; }
+.bday-it .bday-t > b { font-size: 0.875rem; }
+.bday-it .bday-t > small { font-size: 0.78125rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1180px) {
+  .bday-owner { align-items: flex-start; }
+  .bday-owner-in { flex-direction: column; align-items: stretch; }
+  .bday-festive, .bday-recv { width: min(440px, 100%); }
+}
+
+/* phone layer: the owner page full screen above the app */
+.bday-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  display: flex;
+  background:
+    radial-gradient(600px 420px at 12% 8%, rgba(88, 122, 246, 0.3), transparent 62%),
+    radial-gradient(520px 480px at 88% 92%, rgba(132, 84, 230, 0.26), transparent 62%),
+    linear-gradient(160deg, #0c0e1c, #0a0b16 55%, #0e0b1d);
+}
+html:is([data-theme="light"], .theme-light) .bday-layer {
+  background: radial-gradient(600px 420px at 12% 8%, rgba(88, 122, 246, 0.16), transparent 62%), linear-gradient(160deg, #f4f5fb, #eceefa);
+}
+.bday-owner.is-phone {
+  display: block;
+  padding: calc(env(safe-area-inset-top, 0px) + 56px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px);
+}
+.bday-owner.is-phone .bday-owner-in { flex-direction: column; align-items: stretch; gap: 18px; }
+.bday-owner.is-phone .bday-festive,
+.bday-owner.is-phone .bday-recv { width: 100%; }
+.bday-owner.is-phone .bday-it .bday-t > :is(b, small) { white-space: normal; }
+.bday-owner-back {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 12px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bd-soft2);
+  box-shadow: inset 0 0 0 1px var(--bd-hair2);
+  color: var(--bd-ink);
+  cursor: pointer;
+  z-index: 3;
+}
+
+/* Settings card (Ayarlar › Gizlilik › Doğum günü) uses the s4g kit; nothing extra but spacing. */
+.bday-set .s4g-row + .s4g-row { border-top: 1px solid var(--bd-hair); }
+
+/* ---- the toast's leading tile ---------------------------------------------------------------- */
+.t2.is-bday .t2-lead .bday-tile { width: 36px; height: 36px; }
+
+/* ---- opaque fallbacks ------------------------------------------------------------------------ */
+:root:is(.a11y-solid, .gd-lite) .bday-festive {
+  background: #1c1f30;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root:is(.a11y-solid, .gd-lite) .bday-card {
+  background: linear-gradient(150deg, #3a2f86, #261d5c 55%, #4f2443);
+}
+html:is([data-theme="light"], .theme-light):is(.a11y-solid, .gd-lite) .bday-festive { background: #ffffff; }
+html:is([data-theme="light"], .theme-light):is(.a11y-solid, .gd-lite) .bday-card { background: linear-gradient(150deg, #e4ddff, #f2eeff 55%, #ffe0ec); }
+@media (prefers-reduced-transparency: reduce) {
+  .bday-festive { background: #1c1f30; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .bday-card { background: linear-gradient(150deg, #3a2f86, #261d5c 55%, #4f2443); }
+  html:is([data-theme="light"], .theme-light) .bday-festive { background: #ffffff; }
+  html:is([data-theme="light"], .theme-light) .bday-card { background: linear-gradient(150deg, #e4ddff, #f2eeff 55%, #ffe0ec); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bday-btn, .bday-gift, .bday-tog::after { transition: none; }
+}
+html.reduce-motion :is(.bday-btn, .bday-gift),
+html.reduce-motion .bday-tog::after { transition: none; }
+.bday-layer:focus { outline: none; }

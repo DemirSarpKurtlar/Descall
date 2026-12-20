@@ -2,7 +2,7 @@
 // Run: node src/lib/trSuffix.selftest.mjs
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { trDative, trGenitive, trAccusative, trLocative, trLocativeTime } from "./trSuffix.js";
+import { trDative, trGenitive, trAccusative, trLocative, trLocativeTime, trAblative } from "./trSuffix.js";
 
 const require = createRequire(import.meta.url);
 const backend = require("../../backend/lib/trSuffix.js");
@@ -49,3 +49,7 @@ assert.equal(trAccusative(""), "");
 assert.equal(trDative(""), "");
 assert.equal(trGenitive("  "), "");
 console.log("trSuffix selftest ok");
+
+// Ablative (voice link: "Demir'den yeni bir bağlantı iste").
+const ablative = { Demir: "Demir'den", "Ayşe": "Ayşe'den", Burak: "Burak'tan", "Doğa": "Doğa'dan", Kerem: "Kerem'den", "Sunucu 3": "Sunucu 3'ten", Ece: "Ece'den" };
+for (const [name, want] of Object.entries(ablative)) assert.equal(trAblative(name), want, `ablative ${name}`);

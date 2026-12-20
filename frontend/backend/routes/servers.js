@@ -85,10 +85,31 @@ router.use(require("./serverExpressions"));
 router.use(require("./serverEvents"));
 // Rules screening (draft A "Kapıda kabul"): /:id/rules, /:id/accept-rules, /:id/rules/acceptance.
 router.use(require("./serverRules"));
+// Doğrudan ses linki (draft A "Davet kartı"): /:id/channels/:channelId/voice-link,
+// /voice-links/:code (public preview), /voice-links/:code/join (routes/voiceLinks.js).
+// Function declarations of this file are handed over (hoisted, used at request time).
+router.use(
+  require("./voiceLinks").createVoiceLinkRouter({
+    optionalAuth: (...a) => optionalAuth(...a),
+    rejectJoinRate: (...a) => rejectJoinRate(...a),
+    rejectInviteCreate: (...a) => rejectInviteCreate(...a),
+    requireServerPermission: (...a) => requireServerPermission(...a),
+    redeemInviteForUser: (...a) => redeemInviteForUser(...a),
+    getMembership: (...a) => getMembership(...a),
+    isViewerBanned: (...a) => isViewerBanned(...a),
+    isInviteExpired: (...a) => isInviteExpired(...a),
+    generateInviteCode: (...a) => generateInviteCode(...a),
+    joinsPaused: (...a) => joinsPaused(...a),
+    writeAudit: (...a) => writeAudit(...a),
+    memberRulesFields: (...a) => memberRulesFields(...a),
+  })
+);
+router.use(require("./serverTempRooms"));
 const rulesScreening = require("../lib/rulesScreening");
 
 const MAX_OWNED_SERVERS = 10;
 const { acquireCapLock } = require("../lib/capLock");
+const tempRoomModel = require("../lib/tempVoiceRooms/model");
 const { apiError, apiText, templatedError, errorFields } = require("../lib/apiError");
 const { recordJoinedViaInvite } = require("../lib/inviteAttribution");
 const MAX_CHANNELS_PER_SERVER = 500;
@@ -659,6 +680,8 @@ function publicChannel(row) {
     slowmodeSeconds: row.slowmode_seconds ?? 0,
     nsfw: Boolean(row.nsfw),
     ...(row.type === "voice" || row.type === "stage" ? { userLimit: Number(row.user_limit) || 0 } : {}),
+    // Geçici sesli odalar: tempCreator on an "Oda oluştur" channel, temp on a room.
+    ...tempRoomModel.publicTempFields(row),
     createdAt: row.created_at,
     ...(topicKey ? { i18n: { topic: { key: topicKey, source: row.topic } } } : {}),
   };
@@ -2240,6 +2263,25 @@ function joinsPausedRefusal(res) {
   return res.status(403).json(apiError("Joining this server is paused right now.", null, { code: "JOINS_PAUSED" }));
 }
 
+/** The refusal for an insertJoinMembership result as { status, body } (redeemInviteForUser). */
+function joinRefusalResult(result) {
+  if (result.full) {
+    return { status: 403, body: { ...apiError("This server is full ({max} members).", { max: maxServerMembers() }), code: "SERVER_FULL" } };
+  }
+  if (result.banned) return { status: 403, body: { error: "You are banned from this server.", code: "BANNED" } };
+  if (result.capped) {
+    return {
+      status: 400,
+      body: {
+        ...apiError("You can be in at most {max} servers.", { max: MAX_JOINED_SERVERS }),
+        code: "MAX_JOINED_SERVERS",
+        maxJoined: MAX_JOINED_SERVERS,
+      },
+    };
+  }
+  return { status: 403, body: { error: "Failed to join server.", code: "JOIN_REFUSED" } };
+}
+
 function joinRefusal(res, result) {
   if (result.full) {
     return res.status(403).json({
@@ -2551,6 +2593,120 @@ async function releaseInviteUse(code) {
   }
 }
 
+
+/**
+ * Redeem a loaded, unexpired invite for userId (bans, paused joins, verification level,
+ * atomic use claim, member cap, audit, live join events). Shared by POST /invites/:code/join
+ * and the voice link join (routes/voiceLinks.js). Resolves { status, body, newMember? }.
+ */
+async function redeemInviteForUser(req, invite, userId, { via = "invite" } = {}) {
+  const code = invite.code;
+  const { data: ban } = await supabase
+    .from("server_bans")
+    .select("user_id")
+    .eq("server_id", invite.server_id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (ban) {
+    return { status: 403, body: { error: "You are banned from this server.", code: "BANNED" } };
+  }
+
+  const existing = await getMembership(invite.server_id, userId);
+  if (existing) return { status: 200, body: withInviteChannel(await alreadyMemberPayload(invite.server_id, userId, existing), invite) };
+
+  // "*": invites_paused_at only exists once its migration ran.
+  const { data: inviteServer, error: inviteServerErr } = await supabase
+    .from("servers")
+    .select("*")
+    .eq("id", invite.server_id)
+    .maybeSingle();
+  if (inviteServerErr) throw inviteServerErr;
+  if (joinsPaused(inviteServer)) return { status: 403, body: apiError("Joining this server is paused right now.", null, { code: "JOINS_PAUSED" }) };
+  try {
+    await assertJoinVerification(inviteServer, userId);
+  } catch (vErr) {
+    return {
+      status: vErr.status || 403,
+      body: {
+        error: vErr.message,
+        code: vErr.code || "VERIFICATION_REQUIRED",
+        requirements: vErr.requirements || [],
+        verificationLevel: vErr.verificationLevel || inviteServer?.verification_level || "none",
+      },
+    };
+  }
+
+  const { count: existingPos } = await supabase
+    .from("server_members")
+    .select("server_id", { count: "exact", head: true })
+    .eq("user_id", userId);
+  const listPosition = existingPos || 0;
+
+  // Claim a use atomically before adding the member (compare-and-swap on `uses`):
+  // parallel joins used to all pass the max_uses check and all get in.
+  const claimed = await claimInviteUse(code);
+  if (!claimed) {
+    return { status: 410, body: { error: "Invite invalid or expired.", code: "INVITE_EXPIRED" } };
+  }
+
+  if (listPosition >= MAX_JOINED_SERVERS) {
+    await releaseInviteUse(code);
+    return joinRefusalResult({ capped: true });
+  }
+  let joined;
+  try {
+    joined = await insertJoinMembership(invite.server_id, userId, {
+      listPosition,
+      temporary: invite.temporary,
+    });
+  } catch (joinErr) {
+    await releaseInviteUse(code);
+    throw joinErr;
+  }
+  if (!joined.ok) {
+    await releaseInviteUse(code);
+    if (joined.alreadyMember) return { status: 200, body: withInviteChannel(await alreadyMemberPayload(invite.server_id, userId), invite) };
+    return joinRefusalResult(joined);
+  }
+
+  await writeAudit({
+    serverId: invite.server_id,
+    actorId: userId,
+    action: "MEMBER_JOIN",
+    targetType: "member",
+    targetId: userId,
+    changes: { via, code },
+  });
+  // A fresh account that came in through this invite (Kayıt İstatistikleri).
+  void recordJoinedViaInvite(userId, `server:${code}`);
+
+  const { bundle, myPermissions } = await afterMemberJoined(
+    req,
+    null,
+    userId,
+    invite.server_id
+  );
+  const channels = await publicVisibleChannels(invite.server_id, userId, bundle.channels);
+
+  return {
+    status: 201,
+    newMember: true,
+    body: {
+      alreadyMember: false,
+      channelId: inviteLandingChannelId(invite, channels),
+      server: publicServer(bundle.server, {
+        isOwner: false,
+        memberCount: bundle.memberCount,
+        nickname: null,
+        listPosition,
+        channels,
+        roles: bundle.roles.map(publicRole),
+        myPermissions,
+      }),
+    },
+  };
+}
+
 /**
  * POST /servers/invites/:code/join — redeem invite
  */
@@ -2573,103 +2729,8 @@ router.post("/invites/:code/join", requireAuth, async (req, res) => {
       return res.status(410).json({ error: "Invite invalid or expired.", code: "INVITE_EXPIRED" });
     }
 
-    const { data: ban } = await supabase
-      .from("server_bans")
-      .select("user_id")
-      .eq("server_id", invite.server_id)
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (ban) {
-      return res.status(403).json({ error: "You are banned from this server.", code: "BANNED" });
-    }
-
-    const existing = await getMembership(invite.server_id, userId);
-    if (existing) return res.json(withInviteChannel(await alreadyMemberPayload(invite.server_id, userId, existing), invite));
-
-    // "*": invites_paused_at only exists once its migration ran.
-    const { data: inviteServer, error: inviteServerErr } = await supabase
-      .from("servers")
-      .select("*")
-      .eq("id", invite.server_id)
-      .maybeSingle();
-    if (inviteServerErr) throw inviteServerErr;
-    if (joinsPaused(inviteServer)) return joinsPausedRefusal(res);
-    try {
-      await assertJoinVerification(inviteServer, userId);
-    } catch (vErr) {
-      return res.status(vErr.status || 403).json({
-        error: vErr.message,
-        code: vErr.code || "VERIFICATION_REQUIRED",
-        requirements: vErr.requirements || [],
-        verificationLevel: vErr.verificationLevel || inviteServer?.verification_level || "none",
-      });
-    }
-
-    const { count: existingPos } = await supabase
-      .from("server_members")
-      .select("server_id", { count: "exact", head: true })
-      .eq("user_id", userId);
-    const listPosition = existingPos || 0;
-
-    // Claim a use atomically before adding the member (compare-and-swap on `uses`):
-    // parallel joins used to all pass the max_uses check and all get in.
-    const claimed = await claimInviteUse(code);
-    if (!claimed) {
-      return res.status(410).json({ error: "Invite invalid or expired.", code: "INVITE_EXPIRED" });
-    }
-
-    if (listPosition >= MAX_JOINED_SERVERS) {
-      await releaseInviteUse(code);
-      return joinRefusal(res, { capped: true });
-    }
-    let joined;
-    try {
-      joined = await insertJoinMembership(invite.server_id, userId, {
-        listPosition,
-        temporary: invite.temporary,
-      });
-    } catch (joinErr) {
-      await releaseInviteUse(code);
-      throw joinErr;
-    }
-    if (!joined.ok) {
-      await releaseInviteUse(code);
-      if (joined.alreadyMember) return res.json(withInviteChannel(await alreadyMemberPayload(invite.server_id, userId), invite));
-      return joinRefusal(res, joined);
-    }
-
-    await writeAudit({
-      serverId: invite.server_id,
-      actorId: userId,
-      action: "MEMBER_JOIN",
-      targetType: "member",
-      targetId: userId,
-      changes: { via: "invite", code },
-    });
-    // A fresh account that came in through this invite (Kayıt İstatistikleri).
-    void recordJoinedViaInvite(userId, `server:${code}`);
-
-    const { bundle, myPermissions } = await afterMemberJoined(
-      req,
-      null,
-      userId,
-      invite.server_id
-    );
-    const channels = await publicVisibleChannels(invite.server_id, userId, bundle.channels);
-
-    return res.status(201).json({
-      alreadyMember: false,
-      channelId: inviteLandingChannelId(invite, channels),
-      server: publicServer(bundle.server, {
-        isOwner: false,
-        memberCount: bundle.memberCount,
-        nickname: null,
-        listPosition,
-        channels,
-        roles: bundle.roles.map(publicRole),
-        myPermissions,
-      }),
-    });
+    const out = await redeemInviteForUser(req, invite, userId);
+    return res.status(out.status).json(out.body);
   } catch (err) {
     const status = err.status || 500;
     if (status >= 500) console.error("[SERVERS] POST /invites/:code/join error:", err);
@@ -3365,40 +3426,38 @@ router.get("/:id/channels/:channelId/messages", requireAuth, async (req, res) =>
       `;
     let messages;
     let incremental = false;
+    // media_spoiler (spoiler pictures, 20261219c) is read while the column exists.
+    const spoilerLib = require("../lib/spoiler");
     if (sinceIso && !before) {
       incremental = true;
+      const pick = (cols, field) => supabase
+        .from("server_messages")
+        .select(cols)
+        .eq("channel_id", channelId)
+        .eq("server_id", serverId)
+        .gt(field, sinceIso)
+        .order(field, { ascending: field === "created_at" })
+        .limit(pageSize);
       const [createdRes, editedRes] = await Promise.all([
-        supabase
-          .from("server_messages")
-          .select(messageSelect)
-          .eq("channel_id", channelId)
-          .eq("server_id", serverId)
-          .gt("created_at", sinceIso)
-          .order("created_at", { ascending: true })
-          .limit(pageSize),
-        supabase
-          .from("server_messages")
-          .select(messageSelect)
-          .eq("channel_id", channelId)
-          .eq("server_id", serverId)
-          .gt("edited_at", sinceIso)
-          .order("edited_at", { ascending: false })
-          .limit(pageSize),
+        spoilerLib.selectWithSpoiler("server_messages", messageSelect, (cols) => pick(cols, "created_at")),
+        spoilerLib.selectWithSpoiler("server_messages", messageSelect, (cols) => pick(cols, "edited_at")),
       ]);
       if (createdRes.error) throw createdRes.error;
       const byId = new Map();
       for (const row of [...(editedRes.data || []), ...(createdRes.data || [])]) byId.set(row.id, row);
       messages = [...byId.values()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
     } else {
-      let query = supabase
-        .from("server_messages")
-        .select(messageSelect)
-        .eq("channel_id", channelId)
-        .eq("server_id", serverId)
-        .order("created_at", { ascending: false })
-        .limit(pageSize);
-      if (before) query = query.lt("created_at", before);
-      const { data, error } = await query;
+      const { data, error } = await spoilerLib.selectWithSpoiler("server_messages", messageSelect, (cols) => {
+        let query = supabase
+          .from("server_messages")
+          .select(cols)
+          .eq("channel_id", channelId)
+          .eq("server_id", serverId)
+          .order("created_at", { ascending: false })
+          .limit(pageSize);
+        if (before) query = query.lt("created_at", before);
+        return query;
+      });
       if (error) throw error;
       messages = data;
     }
@@ -5959,6 +6018,31 @@ router.patch("/:id", requireAuth, async (req, res) => {
 });
 
 /**
+ * Invite create budget (per member, 20 per 10 min) and caps (per server / per member), shared
+ * with the voice link (routes/voiceLinks.js). Answers the request and returns true when refused.
+ */
+async function rejectInviteCreate(req, res, serverId) {
+  const { recordFailure, rejectIfLimited } = require("../lib/rateLimit");
+  if (rejectIfLimited(res, [recordFailure(`server-invite-create:user:${req.user.id}`, INVITE_CREATE_LIMIT)])) return true;
+  const [{ count: serverLive }, { count: mine }] = await Promise.all([
+    supabase.from("server_invites").select("code", { count: "exact", head: true }).eq("server_id", serverId),
+    supabase
+      .from("server_invites")
+      .select("code", { count: "exact", head: true })
+      .eq("server_id", serverId)
+      .eq("creator_id", req.user.id),
+  ]);
+  if ((serverLive || 0) >= MAX_INVITES_PER_SERVER || (mine || 0) >= MAX_INVITES_PER_MEMBER) {
+    res.status(400).json({
+      ...apiError("Too many invites. Revoke some first (at most {max} per member).", { max: MAX_INVITES_PER_MEMBER }),
+      code: "MAX_INVITES",
+    });
+    return true;
+  }
+  return false;
+}
+
+/**
  * POST /servers/:id/invites — create invite (CREATE_INSTANT_INVITE)
  */
 router.post("/:id/invites", requireAuth, async (req, res) => {
@@ -5968,24 +6052,7 @@ router.post("/:id/invites", requireAuth, async (req, res) => {
     if (joinsPaused(inviteServer)) return joinsPausedRefusal(res);
 
     // Rate limit and caps: invites were unlimited for every member (IM-12).
-    {
-      const { recordFailure, rejectIfLimited } = require("../lib/rateLimit");
-      if (rejectIfLimited(res, [recordFailure(`server-invite-create:user:${req.user.id}`, INVITE_CREATE_LIMIT)])) return;
-      const [{ count: serverLive }, { count: mine }] = await Promise.all([
-        supabase.from("server_invites").select("code", { count: "exact", head: true }).eq("server_id", serverId),
-        supabase
-          .from("server_invites")
-          .select("code", { count: "exact", head: true })
-          .eq("server_id", serverId)
-          .eq("creator_id", req.user.id),
-      ]);
-      if ((serverLive || 0) >= MAX_INVITES_PER_SERVER || (mine || 0) >= MAX_INVITES_PER_MEMBER) {
-        return res.status(400).json({
-          ...apiError("Too many invites. Revoke some first (at most {max} per member).", { max: MAX_INVITES_PER_MEMBER }),
-          code: "MAX_INVITES",
-        });
-      }
-    }
+    if (await rejectInviteCreate(req, res, serverId)) return;
 
     // Invalid numbers are a 400, not a silently permanent unlimited invite (IM-11).
     const numOrNull = (v) => (v == null || v === "" ? null : Number(v));
@@ -6188,3 +6255,4 @@ function joinRateStamp(req) {
   return results.find((r) => r && r.ok === false) || { ok: true };
 }
 module.exports.joinRateStamp = joinRateStamp;
+module.exports.publicChannel = publicChannel;

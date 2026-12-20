@@ -102,7 +102,7 @@ async function produce(key, job) {
 
   const p = model.protect(job.text);
   if (!p) throw err(422, "NOT_TRANSLATABLE");
-  const cut = model.cutProtected(p.text);
+  const cut = model.cutProtected(p.text, undefined, p.tokens);
   const used = model.keepUsed(cut.text, p.tokens);
   if (budgetLeft(cfg) < used.text.length) throw err(503, "TRANSLATE_BUDGET");
 

@@ -26,6 +26,13 @@ const ve = require("../lib/serverVoiceEnforce");
 const callCoinSessions = require("../lib/callCoinSessions");
 const { createKeyedSerialQueue, waitForSeat } = require("../lib/signalSerial");
 const { serverVoiceSeatChanged } = require("../lib/callSeatSync");
+const netq = require("../lib/connectionBar/model");
+/** `${channelId}|${userId}` -> the level the channel list last got for that seat (+ when). */
+const seatNetShown = new Map();
+// Geçici sesli odalar: seat hooks (lazy: the service requires this module back).
+const tempRooms = () => require("../lib/tempVoiceRooms");
+// English fallback for clients without the tvr.err.creatorJoin key.
+const TEMP_CREATOR_TEXT = "Open your room from the channel list.";
 
 /** Channel / user ids are lowercase UUIDs; spelling variants must not open parallel calls (V11). */
 const normId = (v) => ve.normalizeId(v);
@@ -95,7 +102,7 @@ function emitChannelState(io, serverId, channelId) {
 async function assertVoiceAccess(userId, channelId, { bypassConnectView = false } = {}) {
   const { data: channel, error } = await supabase
     .from("server_channels")
-    .select("id, server_id, type, name")
+    .select("*")
     .eq("id", normId(channelId))
     .maybeSingle();
   if (error) throw error;
@@ -129,8 +136,11 @@ async function assertVoiceAccess(userId, channelId, { bypassConnectView = false 
       throw err;
     }
     if (!canConnect) {
-      const err = new Error("Missing CONNECT permission.");
-      err.code = "MISSING_PERMISSION";
+      // A locked temp room says so (the owner locked it), not "missing permission".
+      const locked = channel.temp_room === true && channel.temp_locked === true;
+      const err = new Error(locked ? "This room is locked." : "Missing CONNECT permission.");
+      err.code = locked ? "ROOM_LOCKED" : "MISSING_PERMISSION";
+      if (locked) err.i18n = { errorKey: "tvr.err.locked" };
       throw err;
     }
   }
@@ -278,6 +288,23 @@ function removeFromVoice(io, channelId, userId, { originSocketId = null, keepCoi
   if (call.participants.has(uid)) call.participants.delete(uid);
   if (call.participants.has(userId)) call.participants.delete(userId);
   if (call.participants.size > 0) serverVoiceSeatChanged(channelId);
+  // Geçici oda: last seat gone = the room starts closing; the owner leaving hands it on.
+  {
+    const remaining = Array.from(call.participants.values());
+    const sid = call.serverId;
+    try {
+      void tempRooms().onSeatLeft(io, sid, channelId, uid, remaining);
+    } catch {
+      /* service not loaded */
+    }
+  }
+  try {
+    const wb = require("./whiteboardHandlers");
+    if (call.participants.size === 0) wb.endForKey(io, wb.serverKey(channelId), "call_ended");
+    else wb.leftCall(io, wb.serverKey(channelId), uid);
+  } catch {
+    /* whiteboard cleanup is best effort */
+  }
   const leavePayload = {
     serverId: call.serverId,
     channelId,
@@ -394,6 +421,12 @@ function endServerVoiceChannel(io, channelId, reason = "channel_deleted") {
     io?.to?.(`user:${uid}`).emit("server:voice:force-disconnected", { serverId, channelId, reason });
   }
   activeServerVoiceCalls.delete(channelId);
+  try {
+    const wb = require("./whiteboardHandlers");
+    wb.endForKey(io, wb.serverKey(channelId), reason);
+  } catch {
+    /* best effort */
+  }
   try {
     io?.in?.(`server-voice:${channelId}`).socketsLeave(`server-voice:${channelId}`);
   } catch {
@@ -666,6 +699,19 @@ function registerServerVoiceHandlers(io, socket) {
         return;
       }
 
+      // "Oda oluştur": nobody sits in a creator; the client opens a room first
+      // (POST /servers/:id/temp-rooms) and joins that.
+      if (tempRooms().model.configOf(channel)) {
+        socket.emit("server:voice:error", {
+          phase: "join",
+          channelId,
+          message: TEMP_CREATOR_TEXT,
+          messageKey: "tvr.err.creatorJoin",
+          code: "TEMP_CREATOR",
+        });
+        return;
+      }
+
       if (
         await needsRulesAcceptance(supabase, channel.server_id, myId, { resolved })
       ) {
@@ -763,6 +809,7 @@ function registerServerVoiceHandlers(io, socket) {
         : null;
       setParticipant(call, myUid, mePublic);
       serverVoiceSeatChanged(channelId); // the other node sees the seat now (signal relays)
+      tempRooms().onSeatJoined(io, channel, myUid);
       // Same seat taken from another device of this user: that device leaves voice (S-03).
       const heldBySameSeat = seatOwnerOf(channelId, myUid);
       if (heldBySameSeat && socket.id && heldBySameSeat !== socket.id) {
@@ -967,6 +1014,10 @@ function registerServerVoiceHandlers(io, socket) {
           socket.emit("server:voice:error", { message: "Target channel is on another server." });
           return;
         }
+        if (tempRooms().model.configOf(dest)) {
+          socket.emit("server:voice:error", { message: TEMP_CREATOR_TEXT, messageKey: "tvr.err.creatorJoin", code: "TEMP_CREATOR" });
+          return;
+        }
         // Prefer the stated source channel, but fall back if the client id is stale.
         const found =
           (fromChannelId && findUserInChannel(fromChannelId, targetId)) ||
@@ -1024,6 +1075,7 @@ function registerServerVoiceHandlers(io, socket) {
         snapshot.afkIdleSince = snapshot.muted ? Date.now() : null;
         setParticipant(destCall, targetId, snapshot);
         serverVoiceSeatChanged(destId);
+        tempRooms().onSeatJoined(io, dest, targetId);
 
         // Put every socket for the user into the destination voice room immediately
         // so signaling works even before the client finishes media rejoin.
@@ -1429,6 +1481,39 @@ function registerServerVoiceHandlers(io, socket) {
     emitChannelState(io, call.serverId, channelId);
   });
 
+  // Connection bar (draft A): this member's own link summary (lib/connectionBar/model.js,
+  // numbers only, never an address). Relayed to the call; the seat keeps it so the
+  // channel list of people outside the call shows the bars too (channel-state, viewers
+  // only, at most one extra state per seat per 15 s and only on a level change).
+  socket.on("server:voice:quality", ({ channelId, q } = {}) => {
+    if (!channelId) return;
+    if (!allow("netq", netq.RATE_MAX, netq.RATE_WINDOW_MS)) return;
+    const next = netq.sanitizeQuality(q);
+    if (!next) return;
+    channelId = normId(channelId);
+    const call = activeServerVoiceCalls.get(channelId);
+    const self = getParticipantEntry(call, myId);
+    const me = self?.member;
+    if (!me) return;
+    const now = Date.now();
+    const shownKey = `${channelId}|${myId}`;
+    const shown = seatNetShown.get(shownKey);
+    // A fresh seat (join / rejoin) has no summary yet: its first one always goes out.
+    const due = !me.net || netq.seatStateDue(shown?.l, next, shown?.at, now);
+    if (due) {
+      if (seatNetShown.size >= 5000) seatNetShown.clear();
+      seatNetShown.set(shownKey, { l: next.l, at: now });
+    }
+    me.net = next;
+    setParticipant(call, myId, me);
+    socket.to(`server-voice:${channelId}`).emit("server:voice:quality", {
+      channelId,
+      fromUserId: String(myId),
+      q: next,
+    });
+    if (due) emitChannelState(io, call.serverId, channelId);
+  });
+
   socket.on("server:voice:media-state", ({ channelId, muted, cameraOn, deafened, ptt } = {}) => {
     if (!channelId) return;
     if (!allow("media", 20, 5000)) return;
@@ -1583,6 +1668,7 @@ async function moveParticipantToChannel(io, serverId, userId, fromChannelId, toC
   ve.recomputeSeatLocks(snapshot);
   setParticipant(destCall, targetId, snapshot);
   serverVoiceSeatChanged(destId);
+  tempRooms().onSeatJoined(io, dest, targetId);
 
   try {
     io.in(moveTarget).socketsJoin(`server-voice:${destId}`);

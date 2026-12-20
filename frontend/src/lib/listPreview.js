@@ -1,6 +1,7 @@
 import { localizeMemberEventPreview } from "./groupMemberEvents.js";
 import { plainText } from "./messageMarkdown.js";
 import { stickerPreviewText } from "./descallStickers.js";
+import { gamePreviewText } from "./chatGames/store.js";
 
 /** English system previews the API stores on DM and group rows. */
 const LIST_PREVIEW_KEYS = ["📞 Call", "📷 Photo", "🎤 Voice message", "📎 Attachment"];
@@ -57,12 +58,19 @@ export function storyReactPreviewToken(msg, meId = null) {
   return meId != null && from === String(meId) ? STORY_REACT_PREVIEW.out : STORY_REACT_PREVIEW.in;
 }
 
+/** Doğum günü: a "Kutlama kartı" DM (backend lib/dmMessages.js BIRTHDAY_CARD_PREVIEW). */
+export const BIRTHDAY_CARD_PREVIEW = "Birthday card";
+
 function localizePreviewBody(body, t) {
   if (LIST_PREVIEW_KEYS.includes(body)) return t(body);
+  if (body === BIRTHDAY_CARD_PREVIEW) return t("bday.preview.card");
+  // A chat game card ("__game__:xox:<id>"): the live line, "XOX · sıra sende" (lib/chatGames).
+  const game = gamePreviewText(body, t);
+  if (game) return game;
   if (Object.prototype.hasOwnProperty.call(POKE_KEYS, body)) return t(POKE_KEYS[body]);
   if (Object.prototype.hasOwnProperty.call(STORY_KEYS, body)) return t(STORY_KEYS[body]);
   // Descall stickers / logo emoji (messaging phase 4) read as words, not tokens.
-  return stripPreviewMarkdown(stickerPreviewText(body, t));
+  return stripPreviewMarkdown(stickerPreviewText(body, t), t);
 }
 
 /**
@@ -71,10 +79,14 @@ function localizePreviewBody(body, t) {
  * as the message renderer (lib/messageMarkdown.js), so the preview strips
  * exactly the syntax a sent message would format, then folds lines.
  */
-export function stripPreviewMarkdown(text) {
+export function stripPreviewMarkdown(text, t = null) {
   const s = String(text ?? "");
   if (!s) return s;
-  return plainText(s).replace(/\s*\n+\s*/g, " ").trim();
+  // Spoiler parts (draft A) read "[spoiler]": the server already sends the token for
+  // stored previews (backend lib/spoiler.js), live ones are masked here.
+  const mask = typeof t === "function" ? t("spo.mask") : "[spoiler]";
+  const out = plainText(s, { mask }).replace(/\s*\n+\s*/g, " ").trim();
+  return mask === "[spoiler]" ? out : out.split("[spoiler]").join(mask);
 }
 
 /**

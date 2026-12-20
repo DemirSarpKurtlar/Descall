@@ -52,6 +52,7 @@ const ALLOWED = {
   "premium/gaming/instantClip.js": "Descall+ instant clip (desktop capture)",
   "premium/ui/PremiumAudioKit.jsx": "Descall+ noise gate test button (useMicTestStream)",
   "components/stories/useStoryCamera.js": "story composer: the Kamerayı aç / shutter / flip tap (the mic only when Video recording starts)",
+  "components/servers/voiceLink/VoiceLinkLanding.jsx": "voice link card: the mic test row's tap (startMicTest)",
 };
 
 const files = walk(src);
@@ -137,6 +138,15 @@ assert.match(iosCi, /App\/App\/DescallMediaCaptureLogic\.swift selftest\/mediaca
 const display = readFileSync(join(ios, "App", "App", "DescallDisplayPlugin.swift"), "utf8");
 for (const m of ["getMicrophonePermission", "openAppSettings"]) {
   assert.match(display, new RegExp(`CAPPluginMethod\\(name: "${m}"`), `DescallDisplay.${m} is exposed`);
+}
+
+{
+  // Voice link card (voice-link draft A): one capture, inside startMicTest, which only the row's onClick calls.
+  const landing = code(join(src, "components/servers/voiceLink/VoiceLinkLanding.jsx"));
+  assert.equal((landing.match(/getUserMedia\s*\(/g) || []).length, 1, "voice link card: one capture");
+  assert.match(landing, /const startMicTest = useCallback\(async \(\) => \{[\s\S]*?getUserMedia\(/, "voice link card: getUserMedia lives in startMicTest");
+  assert.match(landing, /onClick=\{mic\.startMicTest\}/, "voice link card: the mic test starts from a tap");
+  assert.doesNotMatch(landing, /useEffect\([^)]*startMicTest\(\)/, "voice link card: never captures from an effect");
 }
 
 console.log(`micStartup.selftest.mjs: ok (${callers.length} capture sites, ${STARTUP.length} start-up files)`);

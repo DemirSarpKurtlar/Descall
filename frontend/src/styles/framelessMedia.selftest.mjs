@@ -57,7 +57,7 @@ const deskHome = read("desk-nav-home.css");
 
 // 3. MessageList: which rows are frameless, caption after the media, ticks placement.
 {
-  assert.match(list, /const frameless = storyReactOnly \|\| storyCaption \|\| isPoke \|\| Boolean\(sticker\) \|\| Boolean\(serverSticker\) \|\| isVisualMedia \|\| isVideoMedia \|\| isVoiceMedia;/, "every non-text kind is frameless");
+  assert.match(list, /const frameless = storyReactOnly \|\| storyCaption \|\| isGameCard \|\| isPoke \|\| isBirthdayCard \|\| Boolean\(sticker\) \|\| Boolean\(serverSticker\) \|\| isVisualMedia \|\| isVideoMedia \|\| isVoiceMedia;/, "every non-text kind is frameless");
   // A story reply under a catalog skin: the card frameless, the text in its own skinned caption.
   assert.match(list, /const storyCaption = Boolean\(storyMarkOf\) && Boolean\(chatBubbleKey\) && !storyCardText/, "story card never inside a cosmetic skin");
   assert.match(list, /\{mediaCaption \|\| storyCaption \? \(/, "story reply text goes to the caption bubble");

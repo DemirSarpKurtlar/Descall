@@ -64,6 +64,8 @@ function isAppBootPath(path) {
   if (path.startsWith("/r/")) return true;
   // İlk gün planı: team link /d/<handle>-<code>.
   if (path.startsWith("/d/")) return true;
+  // Doğrudan ses linki: /v/<code>.
+  if (path.startsWith("/v/")) return true;
   return false;
 }
 

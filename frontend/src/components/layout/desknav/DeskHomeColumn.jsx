@@ -20,7 +20,11 @@ import { useOnboarding } from "../../onboarding/OnboardingContext";
 import { DmContextMenu, GroupContextMenu, ConfirmDialog, useGroupActions } from "../ServerSidebar.jsx";
 import StoryRing from "../../stories/StoryRing.jsx";
 import StoryStrip from "../../stories/StoryStrip.jsx";
+import DeskBirthdaySection from "../../birthdays/DeskBirthdaySection.jsx";
+import { BirthdayAvatarBadge, BirthdayRowPreview } from "../../birthdays/BirthdayBits.jsx";
+import { YearBanner } from "../../yearRecap/YearEntry.jsx";
 import { DeskInviteMini, DeskInviteRow } from "../../invites/ladder/DeskInviteNav.jsx";
+import { DailyWheelNavRow } from "../../store/wheel/DailyWheelEntries.jsx";
 import ReportUserModal from "../../social/ReportUserModal";
 import { StreakFlame } from "../../streaks/StreakIcons.jsx";
 import useConversationDraft from "../../../hooks/useConversationDraft";
@@ -29,6 +33,7 @@ import { useDmStreak } from "../../../lib/dmStreakStore";
 import { rowBadge } from "../../../lib/dmStreakModel";
 import { draftPreview } from "../../../lib/messageDrafts";
 import { displayText } from "../../../lib/profanity";
+import { useGamesVersion } from "../../chat/games/useChatGame";
 import { localizeListPreview } from "../../../lib/listPreview";
 import { resolveDisplayName } from "../../../lib/userProfile";
 import { getPresenceStatus } from "../../../lib/presence";
@@ -52,6 +57,9 @@ import {
   visibleLimit,
 } from "../../../lib/deskConversations.js";
 import { attachDeskLive, useDeskGroupCall, useDeskTyping } from "../../../lib/deskLive.js";
+import AnniversaryRowChip from "../../anniversary/AnniversaryRowChip.jsx";
+import { useHandoffAway } from "../../../lib/callHandoffStore";
+import { HandoffRowLine } from "../../calls/handoff/HandoffAwayStrip.jsx";
 
 const SHOP_SEEN_KEY = "descall:dnav:shop-seen";
 
@@ -109,9 +117,19 @@ function Dots() {
 
 /** Second line: call > typing > draft > last message (media kinds with an icon). */
 function RowPreview({ kind, item, draftKey, typingKey, inCall, typingNames }) {
+  useGamesVersion();
   const t = useT();
   const draft = useConversationDraft(draftKey);
   const typers = useDeskTyping(typingKey);
+  // Aramayı devret: this DM's call runs on another device of mine ("iPhone'da aramada · 12:31").
+  const away = useHandoffAway(kind === "dm" ? item.id : "\u0000");
+  if (away) {
+    return (
+      <span className="dnav-pv">
+        <HandoffRowLine peerId={item.id} />
+      </span>
+    );
+  }
   if (inCall) {
     return (
       <span className="dnav-pv">
@@ -235,22 +253,26 @@ const ConvRow = memo(function ConvRow({ row, active, status, unread, callPeople,
             <Avatar key={item.id} name={name} size={32} user={item} />
           </StoryRing>
           <StatusDot status={status} />
+          <BirthdayAvatarBadge userId={item.id} />
         </span>
       )}
       <span className="dnav-tx">
         <span className="dnav-nm">
           <span className="dnav-nm-t">{name}</span>
+          {!isGroup ? <AnniversaryRowChip userId={item.id} /> : null}
           {item.pinned ? <Pin size={12} className="dnav-flag" data-flag="pin" aria-hidden="true" /> : null}
           {muted ? <BellOff size={12} className="dnav-flag" data-flag="mute" aria-hidden="true" /> : null}
         </span>
-        <RowPreview
-          kind={kind}
-          item={item}
-          draftKey={active ? null : `${kind}:${item.id}`}
-          typingKey={isGroup ? `group:${item.id}` : `dm:${item.id}`}
-          inCall={inCall}
-          typingNames={typingNames}
-        />
+        <BirthdayRowPreview userId={!isGroup && !inCall ? item.id : null} className="dnav-pv">
+          <RowPreview
+            kind={kind}
+            item={item}
+            draftKey={active ? null : `${kind}:${item.id}`}
+            typingKey={isGroup ? `group:${item.id}` : `dm:${item.id}`}
+            inCall={inCall}
+            typingNames={typingNames}
+          />
+        </BirthdayRowPreview>
       </span>
       <span className="dnav-meta">
         {cc ? <span className="dnav-cn" role={cc.m ? "img" : undefined} aria-label={cc.m ? t("dnav.callCountAria", { n: cc.n, m: cc.m }) : undefined}>{cc.m ? `${cc.n}/${cc.m}` : cc.n}</span> : null}
@@ -676,6 +698,7 @@ export default function DeskHomeColumn({
               <span className="dnav-lb">{t("dnav.nav.shop")}</span>
               {!shopSeen ? <span className="dnav-new">{t("dnav.nav.new")}</span> : null}
             </button>
+            <DailyWheelNavRow />
             <DeskInviteRow active={row === "invite"} onOpen={() => deskHome?.onOpenInvite?.()} />
             {announcementUnread > 0 ? (
               <button type="button" className="dnav-nv" onClick={() => onOpenAnnouncements?.()} data-testid="dnav-announcements">
@@ -686,7 +709,10 @@ export default function DeskHomeColumn({
             ) : null}
           </nav>
 
+          <YearBanner variant="desk" />
           <StoryStrip variant="desk" me={me} />
+
+          <DeskBirthdaySection />
 
           <div className="dnav-lsec">
             <span className="dnav-sec" id="dnav-sec-messages">{t("dnav.sec.messages")}</span>
@@ -763,6 +789,7 @@ export default function DeskHomeColumn({
             onRemovePhoto={() => runGroupAction(menuRow.item, "remove-photo")}
             onAddMember={() => runGroupAction(menuRow.item, "add")}
             onInvite={() => runGroupAction(menuRow.item, "invite")}
+            onToggleUnread={() => runGroupAction(menuRow.item, "unread")}
             anchorRef={menuAnchor}
             anchorPoint={menu.point}
             fromKeyboard={Boolean(menu.keyboard)}

@@ -15,8 +15,13 @@ const NOT_READY_PAUSE_MS = 10 * 60000;
 const CHUNK = 150;
 
 const STORY_COLS = "id, user_id, kind, media_path, thumb_path, media_type, width, height, duration_ms, body, created_at, expires_at, deleted_at";
+// Yakın arkadaşlar (20261219i_close_friends.sql) adds stories.audience. Before that migration a
+// read with the column fails (42703): the store reads without it for 10 minutes (every row then
+// reads "all") and a "close" story cannot be stored (not_ready).
+const STORY_COLS_AUDIENCE = `${STORY_COLS}, audience`;
 
 let notReadyUntil = 0;
+let audienceMissingUntil = 0;
 let stickersNotReadyUntil = 0;
 let dbOverride = null;
 
@@ -60,6 +65,29 @@ function check(res) {
   throw e;
 }
 
+function audienceReady(now = Date.now()) {
+  return now >= audienceMissingUntil;
+}
+
+function isMissingAudience(error) {
+  const code = String(error?.code || "");
+  return (code === "42703" || code === "PGRST204") && /audience/i.test(String(error?.message || ""));
+}
+
+function storyCols() {
+  return audienceReady() ? STORY_COLS_AUDIENCE : STORY_COLS;
+}
+
+/** Runs a stories read with the audience column; once without it when the column is missing. */
+async function readStories(build) {
+  const res = await build(storyCols());
+  if (res?.error && isMissingAudience(res.error)) {
+    audienceMissingUntil = Date.now() + NOT_READY_PAUSE_MS;
+    return build(STORY_COLS);
+  }
+  return res;
+}
+
 function assertReady() {
   if (!ready()) throw storeError("not_ready", 503);
 }
@@ -78,7 +106,7 @@ async function activeByUsers(userIds, nowIso) {
   const out = [];
   for (const part of chunks(ids)) {
     const res = check(
-      await db().from("stories").select(STORY_COLS).in("user_id", part).gt("expires_at", nowIso).is("deleted_at", null).order("created_at", { ascending: true }).limit(2000)
+      await readStories((cols) => db().from("stories").select(cols).in("user_id", part).gt("expires_at", nowIso).is("deleted_at", null).order("created_at", { ascending: true }).limit(2000))
     );
     out.push(...(res.data || []));
   }
@@ -86,7 +114,7 @@ async function activeByUsers(userIds, nowIso) {
 }
 
 async function getStory(id) {
-  const res = check(await db().from("stories").select(STORY_COLS).eq("id", id).maybeSingle());
+  const res = check(await readStories((cols) => db().from("stories").select(cols).eq("id", id).maybeSingle()));
   return res.data || null;
 }
 
@@ -101,8 +129,17 @@ async function countCreatedSince(userId, sinceIso) {
   return (res.data || []).length;
 }
 
-async function insertStory(row) {
-  const res = await db().from("stories").insert(row).select(STORY_COLS).single();
+async function insertStory(input) {
+  // "all" is the column default: leave it out so a database without the column still takes it.
+  const row = { ...input };
+  if (row.audience !== "close") delete row.audience;
+  if (row.audience === "close" && !audienceReady()) throw storeError("not_ready", 503);
+  let res = await db().from("stories").insert(row).select(row.audience ? STORY_COLS_AUDIENCE : storyCols()).single();
+  if (res?.error && isMissingAudience(res.error)) {
+    audienceMissingUntil = Date.now() + NOT_READY_PAUSE_MS;
+    if (row.audience === "close") throw storeError("not_ready", 503);
+    res = await db().from("stories").insert(row).select(STORY_COLS).single();
+  }
   // stories.body is capped by a check (8 KB before 20261216a_story_stickers.sql, 64 KB after).
   if (res?.error && String(res.error.code || "") === "23514") throw storeError("too_complex", 413);
   return check(res).data;
@@ -116,8 +153,8 @@ async function markDeleted(id, nowIso) {
 /** Stories whose media object is this path (media safety take-down). */
 async function byMediaPath(path) {
   const [a, b] = await Promise.all([
-    db().from("stories").select(STORY_COLS).eq("media_path", path).limit(20),
-    db().from("stories").select(STORY_COLS).eq("thumb_path", path).limit(20),
+    readStories((cols) => db().from("stories").select(cols).eq("media_path", path).limit(20)),
+    readStories((cols) => db().from("stories").select(cols).eq("thumb_path", path).limit(20)),
   ]);
   check(a);
   check(b);
@@ -128,8 +165,8 @@ async function byMediaPath(path) {
 /** Rows due for the sweeper: expired, or deleted with media still set. */
 async function dueForSweep(nowIso, limit = 200) {
   const [expired, deleted] = await Promise.all([
-    db().from("stories").select("id, user_id, media_path, thumb_path, expires_at, deleted_at").lte("expires_at", nowIso).order("expires_at", { ascending: true }).limit(limit),
-    db().from("stories").select("id, user_id, media_path, thumb_path, expires_at, deleted_at").not("deleted_at", "is", null).not("media_path", "is", null).limit(limit),
+    db().from("stories").select("id, user_id, media_path, thumb_path, created_at, expires_at, deleted_at").lte("expires_at", nowIso).order("expires_at", { ascending: true }).limit(limit),
+    db().from("stories").select("id, user_id, media_path, thumb_path, created_at, expires_at, deleted_at").not("deleted_at", "is", null).not("media_path", "is", null).limit(limit),
   ]);
   check(expired);
   check(deleted);
@@ -315,6 +352,7 @@ function __setDbForTests(client) {
 
 function __resetForTests() {
   notReadyUntil = 0;
+  audienceMissingUntil = 0;
   stickersNotReadyUntil = 0;
   dbOverride = null;
 }
@@ -326,6 +364,7 @@ module.exports = {
   ready,
   markNotReady,
   assertReady,
+  audienceReady,
   storeError,
   activeByUsers,
   getStory,

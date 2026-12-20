@@ -5,7 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Send, Check, Mic, Smile,
   Plus, ImagePlus, Paperclip, Image, FileText, X, Loader2, Reply,
-  Pencil, Timer, CircleHelp, Clock, AlertCircle,
+  Pencil, Timer, CircleHelp, Clock, AlertCircle, Gamepad2,
 } from "../ui/Icon.jsx";
 import { SLASH_ICONS } from "../polls/slashIconsMap";
 import PollCreateSheet from "../polls/PollCreateSheet";
@@ -29,6 +29,9 @@ import {
   slashArgState, slashNameOf, findSlashCommand, foldTr, TIMEOUT_DURATIONS, PURGE_COUNTS,
 } from "../../lib/slashCommands";
 import SlashCommandMenu, { SLASH_CATEGORIES, UserPicker, DurationPicker, CountPicker, optionId } from "./SlashCommandMenu";
+import { GameSlashMenu, GamePicker, gameChatOf, useGameStarter } from "./games/GameMenus";
+import { useChatGamesReady } from "./games/useChatGame";
+import { COMMAND_WORDS as GAME_COMMAND_WORDS, parseCommand as parseGameCommand, slashQuery as gameSlashQuery, commandsFor as gameCommandsFor } from "../../lib/chatGames/model";
 import { hapticWarning } from "../../lib/fluid/haptics";
 import { PERM_BITS } from "../../lib/serverPermissions";
 import { useChannelPerms, channelHasPermission, channelPermsKnown } from "../../lib/channelPermissions";
@@ -45,6 +48,8 @@ import { DESCALL_EMOJI, DESCALL_STICKERS, HELLO_STICKER_TOKEN } from "../../lib/
 
 const waveSticker = DESCALL_STICKERS.find((st) => st.token === HELLO_STICKER_TOKEN) || null;
 import { draftKeyFor, readDraft, writeDraft, setDraftOwner } from "../../lib/messageDrafts";
+import useComposerFormat from "./spoiler/ComposerFormat.jsx";
+import { canSpoilerMedia, isSpoilerName } from "../../lib/spoiler.js";
 import { channelDisplayName, serverDisplayName } from "../../lib/serverL10n.js";
 import { CHAT_UPLOAD_MAX_MB, checkChatFile, uploadChatFile, uploadErrorKey } from "../../lib/chatUpload";
 import { decodeRoleMentions, encodeRoleMentions, registerRoles, roleSuggestions } from "../../lib/roleMentions";
@@ -125,6 +130,7 @@ function MessageComposer({
   recentMessages = [],
   // Emoji panel "Dürt" quick button: (onSent) => element, only for a 1:1 friend DM (ChatPanel).
   pokeQuick = null,
+  giftAction = null,
 }) {
   const { t, locale } = useLocale();
   const { toast } = useToast();
@@ -303,7 +309,7 @@ function MessageComposer({
     const isNew = mode === "new";
     // Messaging phase 5: an attachment already staged here goes with the schedule (image or file, not voice).
     const staged = isNew && pendingAttach?.mediaUrl && ["image", "video", "document", "file"].includes(pendingAttach.mediaType)
-      ? { url: pendingAttach.mediaUrl, name: pendingAttach.originalName || "", size: pendingAttach.size || 0, mediaType: pendingAttach.mediaType, previewUrl: pendingAttach.previewUrl || null }
+      ? { url: pendingAttach.mediaUrl, name: pendingAttach.originalName || "", size: pendingAttach.size || 0, mediaType: pendingAttach.mediaType, previewUrl: pendingAttach.previewUrl || null, ...(pendingAttach.mediaSpoiler ? { spoiler: true } : {}) }
       : null;
     openScheduleSheet({
       mode,
@@ -397,10 +403,14 @@ function MessageComposer({
   const keyDownRef = useRef(null);
   const lastEnterRef = useRef(null);
   const lineBreakCleanupRef = useRef(null);
+  // Spoiler (draft A): format bar / keys / right-click menu need the element itself.
+  const [formatEl, setFormatEl] = useState(null);
+  const composerFormat = useComposerFormat({ inputEl: formatEl, setMessage, disabled: Boolean(disabled) });
   const setInputEl = useCallback((el) => {
     lineBreakCleanupRef.current?.();
     lineBreakCleanupRef.current = null;
     inputRef.current = el;
+    setFormatEl(el);
     if (!el) return;
     registerComposerInput(el);
     // Samsung Keyboard / composing Gboard commit the send key as "\n" text
@@ -685,11 +695,45 @@ function MessageComposer({
     [activeChannel, activeGroup, activeDmUser, activeServer?.isOwner, activeServer?.myPermissions?.flags, channelFlagsKnown, chanPerms]
   );
 
+  // Chat mini games (draft A "Sohbet kartı"): "/oyun" opens the game list instead of the
+  // command menu; Enter starts the highlighted game. Hidden until the feature is live.
+  const gamesOn = useChatGamesReady() === true;
+  const gameChat = useMemo(
+    () => gameChatOf({ activeDmUser, activeGroup, activeChannel, activeServer }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeDmUser?.id, activeGroup?.id, activeChannel?.id, activeServer?.id, activeChannel?.serverId]
+  );
+  const startGame = useGameStarter(gameChat);
+  const [gameIndex, setGameIndex] = useState(0);
+  const [gameDismissedFor, setGameDismissedFor] = useState(null);
+  const [showGamePicker, setShowGamePicker] = useState(false);
+  const gameQ = useMemo(() => {
+    if (!gamesOn || !gameChat || (glass && editingMessage) || !message.startsWith("/")) return null;
+    if (gameDismissedFor !== null && gameDismissedFor === message) return null;
+    const head = String(message.slice(1).split(/\s/)[0] || "").toLocaleLowerCase("tr-TR");
+    if (!GAME_COMMAND_WORDS.includes(head)) return null;
+    const q = gameSlashQuery(message);
+    return q && q.kinds.length ? q : null;
+  }, [gamesOn, gameChat, glass, editingMessage, message, gameDismissedFor]);
+  const gameMenuOpen = Boolean(gameQ);
+  useEffect(() => {
+    setGameIndex(0);
+  }, [gameQ?.kinds?.length]);
+  const runGameStart = useCallback(
+    async (kind, username = null) => {
+      setMessage("");
+      await startGame(kind, { username });
+      inputRef.current?.focus?.({ preventScroll: true });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [startGame]
+  );
+
   // Esc closes the menu for the text typed so far; typing again reopens it.
   const [slashDismissedFor, setSlashDismissedFor] = useState(null);
   const [slashCategory, setSlashCategory] = useState("all");
   const slashQuery = slashDismissedFor !== null && slashDismissedFor === message ? null : slashQueryOf(message);
-  const slashMenuOpen = slashQuery !== null && slashCommands.length > 0;
+  const slashMenuOpen = !gameMenuOpen && slashQuery !== null && slashCommands.length > 0;
   const slashSearch = useMemo(
     () => (slashMenuOpen ? searchSlashCommands(slashCommands, slashQuery) : []),
     [slashMenuOpen, slashCommands, slashQuery]
@@ -895,11 +939,11 @@ function MessageComposer({
 
   const pickerCount = pickerKind === "user" ? pickerUsers.length : pickerKind === "duration" ? TIMEOUT_DURATIONS.length : pickerKind === "count" ? PURGE_COUNTS.length : 0;
   // The textarea is the combobox of the mention / slash suggestion list (WCAG 4.1.2).
-  const suggestOpen = slashMenuOpen
+  const suggestOpen = gameMenuOpen || slashMenuOpen
     || (pickerKind === "user" && Boolean(argState || pickerUsers.length > 0))
     || pickerKind === "duration"
     || pickerKind === "count";
-  const suggestActive = !suggestOpen ? -1 : slashMenuOpen ? (slashMatches.length > 0 ? slashIndex : -1) : (pickerCount > 0 ? pickerIndex : -1);
+  const suggestActive = !suggestOpen ? -1 : gameMenuOpen ? gameIndex : slashMenuOpen ? (slashMatches.length > 0 ? slashIndex : -1) : (pickerCount > 0 ? pickerIndex : -1);
   useEffect(() => {
     if (pickerKind === "duration") setPickerIndex(1);
     else setPickerIndex(0);
@@ -1035,6 +1079,12 @@ function MessageComposer({
 
     if (!message.trim()) return;
     const text = message.trim();
+    // "/oyun xox @ayse": starts the game, never sent as text.
+    const gameCmd = gamesOn && gameChat ? parseGameCommand(text) : null;
+    if (gameCmd) {
+      if (gameCmd.kind) runGameStart(gameCmd.kind, gameCmd.mention || null);
+      return;
+    }
     const typedName = slashNameOf(text);
     const typedCmd = typedName ? findSlashCommand(typedName) : null;
     // "/poll" alone opens the create sheet; "/poll Soru | A | B" stays the quick path.
@@ -1079,8 +1129,41 @@ function MessageComposer({
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter") lastEnterRef.current = { shift: Boolean(e.shiftKey), at: Date.now() };
+    // Spoiler / bold / italic keys (draft A): Ctrl Shift S, Ctrl B, Ctrl I.
+    if (!composingRef.current && composerFormat.onKeyDown(e)) return;
     // Enter inside an IME composition commits the candidate; never send.
     if (e.key === "Enter" && (composingRef.current || isImeEnter(e))) return;
+    if (gameMenuOpen) {
+      const n = gameQ.kinds.length;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setGameDismissedFor(message);
+        return;
+      }
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setGameIndex((i) => (i + 1) % n);
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setGameIndex((i) => (i - 1 + n) % n);
+        return;
+      }
+      if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey)) {
+        e.preventDefault();
+        const kind = gameQ.kinds[Math.min(gameIndex, n - 1)];
+        if (e.key === "Tab") {
+          const c = gameCommandsFor(t);
+          const next = `/${c.cmd} ${c[kind]} `;
+          setMessage(next);
+          focusInputAt(next.length);
+          return;
+        }
+        runGameStart(kind, gameQ.mention || null);
+        return;
+      }
+    }
     if (slashMenuOpen) {
       if ((e.metaKey || e.ctrlKey) && /^[1-5]$/.test(e.key)) {
         e.preventDefault();
@@ -1228,6 +1311,8 @@ function MessageComposer({
         mimeType: data.mimeType || file.type,
         size: data.size || file.size,
         previewUrl,
+        // A SPOILER_ file name marks it by itself (draft A; Discord habit).
+        ...(canSpoilerMedia(data.mediaType) && isSpoilerName(file.name) ? { mediaSpoiler: true } : {}),
       });
     } catch (err) {
       if (err?.code === "ABORTED" || ctrl.signal.aborted || draftKeyRef.current !== key) return;
@@ -1481,11 +1566,12 @@ function MessageComposer({
 
   return (
     <div
-      className={`message-composer${dragOver ? " is-dragover" : ""}${sendFlash ? " is-sending" : ""}${voiceOn ? " is-voice" : ""}`}
+      className={`message-composer${pendingAttach?.mediaSpoiler ? " has-spoiler-attach" : ""}${dragOver ? " is-dragover" : ""}${sendFlash ? " is-sending" : ""}${voiceOn ? " is-voice" : ""}`}
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={onDrop}
     >
+      {composerFormat.layer}
       {panelDrop && typeof document !== "undefined" && createPortal(
         <div
           className="chat-drop-overlay"
@@ -1692,7 +1778,7 @@ function MessageComposer({
             exit={{ opacity: 0, y: 6 }}
           >
             {pendingAttach.previewUrl ? (
-              <img src={pendingAttach.previewUrl} alt="" className="composer-attach-thumb" />
+              <img src={pendingAttach.previewUrl} alt="" className={`composer-attach-thumb${pendingAttach.mediaSpoiler ? " is-spoiler" : ""}`} />
             ) : (
               <div className="composer-attach-file">
                 <FileText size={18} />
@@ -1702,6 +1788,23 @@ function MessageComposer({
               <strong>{pendingAttach.originalName || t("Attachment")}</strong>
               <span>{pendingAttach.mediaType}</span>
             </div>
+            {canSpoilerMedia(pendingAttach.mediaType) ? (
+              <label className="spo-attach" data-testid="spoiler-attach-switch">
+                <span>{t("spo.sendAs")}</span>
+                <button
+                  type="button"
+                  role="switch"
+                  className={`spo-switch${pendingAttach.mediaSpoiler === true ? " is-on" : ""}`}
+                  aria-checked={pendingAttach.mediaSpoiler === true}
+                  aria-label={t("spo.sendAs")}
+                  onClick={() => {
+                    setPendingAttach((cur) => (cur ? { ...cur, mediaSpoiler: cur.mediaSpoiler !== true } : cur));
+                  }}
+                  onPointerDown={keepComposerFocus}
+                  onMouseDown={keepComposerFocus}
+                />
+              </label>
+            ) : null}
             <button
               type="button"
               className="composer-reply-clear"
@@ -1720,7 +1823,18 @@ function MessageComposer({
       </AnimatePresence>
 
       <AnimatePresence>
-        {slashMenuOpen ? (
+        {gameMenuOpen ? (
+          <GameSlashMenu
+            key="game-menu"
+            menuRef={slashMenuRef}
+            listId={suggestId}
+            kinds={gameQ.kinds}
+            activeIndex={gameIndex}
+            onHover={setGameIndex}
+            onPick={(kind) => runGameStart(kind, gameQ.mention || null)}
+            compact={compactUi}
+          />
+        ) : slashMenuOpen ? (
           <SlashCommandMenu
             key="slash-menu"
             menuRef={slashMenuRef}
@@ -1862,6 +1976,12 @@ function MessageComposer({
               <div className="attachment-icon"><span className="attachment-gif-badge" aria-hidden="true">GIF</span></div>
               <span className="attachment-label">{t("Send GIF")}</span>
             </button>
+            {gamesOn && gameChat && !editing ? (
+              <button type="button" role="menuitem" className="attachment-item" data-testid="attach-game" onClick={() => { hapticImpactLight(); setShowAttachmentMenu(false); setShowGamePicker(true); }}>
+                <div className="attachment-icon"><Gamepad2 size={22} /></div>
+                <span className="attachment-label">{t("cgm.start")}</span>
+              </button>
+            ) : null}
             {schedTarget && !editing ? (
               <button type="button" role="menuitem" className="attachment-item" data-testid="attach-schedule" onClick={() => openSchedule("new")}>
                 <div className="attachment-icon"><Clock size={22} /></div>
@@ -1874,6 +1994,26 @@ function MessageComposer({
         );
         return glass || typeof document === "undefined" ? attachMenu : createPortal(attachMenu, document.body);
       })()}
+
+      {showGamePicker && gameChat ? (
+        <GamePicker
+          anchorRef={attachBtnRef}
+          scope={gameChat.scope}
+          glass={glass}
+          onClose={() => setShowGamePicker(false)}
+          onStart={(kind) => {
+            setShowGamePicker(false);
+            runGameStart(kind, null);
+          }}
+          onPickPerson={(kind) => {
+            setShowGamePicker(false);
+            const c = gameCommandsFor(t);
+            const next = `/${c.cmd} ${c[kind]} @`;
+            setMessage(next);
+            focusInputAt(next.length);
+          }}
+        />
+      ) : null}
 
       <AnimatePresence>
         {showEmojiPicker && (
@@ -2031,6 +2171,7 @@ function MessageComposer({
             onCompositionStart={() => { composingRef.current = true; }}
             onCompositionEnd={() => { composingRef.current = false; }}
             onKeyDown={handleKeyDown}
+            onContextMenu={composerFormat.onContextMenu}
             role="combobox"
             aria-autocomplete="list"
             aria-haspopup="listbox"
@@ -2047,6 +2188,7 @@ function MessageComposer({
       </div>
 
       <div className="composer-right">
+        {giftAction}
         <motion.button ref={emojiBtnRef} className="composer-action-btn" onClick={(e) => {
           if (!showEmojiPicker) {
             hapticImpactLight();

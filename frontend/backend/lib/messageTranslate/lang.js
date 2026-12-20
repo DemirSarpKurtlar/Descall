@@ -10,6 +10,7 @@
  */
 
 const { detectLang } = require("./langDetect");
+const spoiler = require("../spoiler");
 
 const RETRY_MS = 10 * 60_000;
 const missingUntil = new Map(); // table -> ms
@@ -28,13 +29,25 @@ function withLang(table, row) {
   return { ...row, lang: detectLang(text) };
 }
 
-/** insert(row).select(cols).single() with `lang`, falling back to the row without it. */
+/**
+ * insert(row).select(cols).single() with `lang`, falling back to the row without it. A row
+ * carrying `media_spoiler` (spoiler pictures, migration 20261219c_spoiler.sql) is retried
+ * without that column the same way while the migration is not in.
+ */
 async function insertMessage(supabase, table, row, cols = "id, created_at") {
-  const full = withLang(table, row);
+  let base = row;
+  let full = withLang(table, base);
   let res = await supabase.from(table).insert(full).select(cols).single();
-  if (res.error && full !== row && isMissingLang(res.error)) {
-    missingUntil.set(table, Date.now() + RETRY_MS);
-    res = await supabase.from(table).insert(row).select(cols).single();
+  for (let i = 0; i < 2 && res.error; i += 1) {
+    if (Object.prototype.hasOwnProperty.call(full, "media_spoiler") && spoiler.isMissingSpoilerColumn(res.error)) {
+      spoiler.noteMissing(table);
+      base = spoiler.withoutSpoilerColumn(base);
+      full = spoiler.withoutSpoilerColumn(full);
+    } else if (full.lang !== undefined && base.lang === undefined && isMissingLang(res.error)) {
+      missingUntil.set(table, Date.now() + RETRY_MS);
+      full = base;
+    } else break;
+    res = await supabase.from(table).insert(full).select(cols).single();
   }
   return res;
 }

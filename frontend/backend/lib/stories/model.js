@@ -169,7 +169,10 @@ function normalizeBase(kind, b) {
     case "photo":
     case "video": {
       const caption = normalizeCaption(b.caption);
-      return { ok: true, body: caption ? { caption } : {} };
+      const body = caption ? { caption } : {};
+      // Descall Yılın card posted as a story (the service checks the owner has a ready recap).
+      if (b.year === true) body.year = true;
+      return { ok: true, body };
     }
     case "text": {
       const text = cleanText(b.text, LIMITS.textMax, { multiline: true });
@@ -366,6 +369,8 @@ function storyJson(row, { urls = () => null, view = null, own = false, viewCount
     expiresAt: new Date(ms(row.expires_at)).toISOString(),
     seen: own ? true : Boolean(view),
     reaction: view?.reaction || null,
+    // Yakın arkadaşlar: "close" = only the friends on the owner's list see it (green ring).
+    audience: row.audience === "close" ? "close" : "all",
   };
   if (own) out.viewCount = Number(viewCount) || 0;
   return out;

@@ -5,7 +5,7 @@
  *
  *   getStoryFeed()                         GET  /feed            -> { ready, me: { stories }, people: [...] }
  *   getUserStories(userId)                 GET  /user/:userId    -> { ready, stories } (404 when not visible)
- *   createStory({ kind, body, file }, { onProgress, signal })
+ *   createStory({ kind, body, file, audience }, { onProgress, signal })   audience "all" | "close" (yakın arkadaşlar)
  *                                          POST /  multipart (file + meta JSON) -> Story
  *   deleteStory(id)                        DELETE /:id
  *   viewStory(id)                          POST /:id/view
@@ -56,7 +56,7 @@ function storyError(status, body) {
  * onProgress(0..1) follows the upload bytes. Rejects with an Error whose `.code` is the
  * server code (too_many, nothing_playing, not_ready, media_blocked, ...) or "aborted".
  */
-export function createStory({ kind, body = {}, file = null, filename } = {}, { onProgress, signal } = {}) {
+export function createStory({ kind, body = {}, file = null, filename, audience } = {}, { onProgress, signal } = {}) {
   if (signal?.aborted) {
     const e = new Error("aborted");
     e.code = "aborted";
@@ -64,7 +64,7 @@ export function createStory({ kind, body = {}, file = null, filename } = {}, { o
   }
   return new Promise((resolve, reject) => {
     const form = new FormData();
-    form.append("meta", JSON.stringify({ kind, body }));
+    form.append("meta", JSON.stringify(audience === "close" ? { kind, body, audience } : { kind, body }));
     if (file) {
       if (filename) form.append("file", file, filename);
       else form.append("file", file);

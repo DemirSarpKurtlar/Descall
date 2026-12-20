@@ -87,9 +87,15 @@
 @import './styles/android-motion.css';
 @import './styles/desktop-opaque.css';
 @import './styles/typing-strip.css';
+/* "Okunmadı olarak işaretle" (draft A): moved red line, marked pill, swipe action. */
+@import './styles/mark-unread.css';
+@import './styles/whiteboard.css';
 @import './styles/stories.css';
+@import './styles/chat-games.css';
+@import './styles/descall-year.css';
 @import './styles/interest-servers.css';
 @import './styles/motion-content.css';
+@import './styles/connection-bar.css';
 /* Themed menu material (Dec 2026): every right-click / row / "⋯" menu. */
 @import './styles/menu-theme.css';
 @import './styles/surface-theme.css';

@@ -12,6 +12,13 @@
 import { FINAL_T, RECORDER_MP4_TYPES, RECORDER_WEBM_TYPES, STORY, frameTime, qrMatrix } from "./storyShare.js";
 import { createStoryRenderer, makeCanvas } from "./storyRender.js";
 import { loadStoryFonts } from "./storyFonts.js";
+import { CARD as YEAR_CARD, createYearCardRenderer } from "./yearRecap/cardCanvas.js";
+import { loadYearFonts } from "./yearRecap/yearFonts.js";
+
+/** Descall Yılın cards (scene.kind "year") have their own renderer and last 6 s. */
+const rendererFor = (scene, canvas, assets) => (scene.kind === "year" ? createYearCardRenderer(scene, canvas, assets) : createStoryRenderer(scene, canvas, assets));
+const framesOf = (scene) => (scene.kind === "year" ? Math.round(YEAR_CARD.SECONDS * STORY.FPS) : STORY.FRAMES);
+const finalOf = (scene) => (scene.kind === "year" ? YEAR_CARD.SECONDS : FINAL_T);
 
 const nextTick = () => new Promise((r) => setTimeout(r, 0));
 const aborted = (signal) => {
@@ -59,6 +66,14 @@ export function loadStoryImage(url, timeoutMs = 6000) {
 
 /** Everything the renderer needs besides the scene: fonts, the QR and the photos (or initials). */
 export async function prepareStoryAssets(scene) {
+  if (scene.kind === "year") {
+    await loadYearFonts();
+    const people = {};
+    await Promise.all((scene.friends || []).map(async (f, i) => {
+      people[`f${i}`] = { initial: f.initial || "?", image: f.avatarUrl ? await loadStoryImage(f.avatarUrl) : null };
+    }));
+    return { qr: qrMatrix(scene.invite?.url || "https://descall.com"), people };
+  }
   await loadStoryFonts();
   const people = {};
   const list = scene.kind === "badge" ? [["who", scene.who]] : [["a", scene.a], ["b", scene.b]];
@@ -114,24 +129,25 @@ async function canvasPng(canvas) {
 /** The PNG of the final frame (the "Görsel" file). */
 export async function renderStoryPng(scene, assets) {
   const canvas = storyCanvas();
-  createStoryRenderer(scene, canvas, assets).draw(FINAL_T);
+  rendererFor(scene, canvas, assets).draw(finalOf(scene));
   return canvasPng(canvas);
 }
 
 async function encodeWebCodecs(scene, assets, { onProgress, signal }) {
   const mb = await import("mediabunny");
   const canvas = storyCanvas();
-  const renderer = createStoryRenderer(scene, canvas, assets);
+  const renderer = rendererFor(scene, canvas, assets);
+  const FRAMES = framesOf(scene);
   const output = new mb.Output({ format: new mb.Mp4OutputFormat({ fastStart: "in-memory" }), target: new mb.BufferTarget() });
   const source = new mb.CanvasSource(canvas, { codec: "avc", bitrate: STORY.BITRATE, keyFrameInterval: STORY.KEYFRAME_S, latencyMode: "quality" });
   output.addVideoTrack(source, { frameRate: STORY.FPS });
   await output.start();
   try {
-    for (let i = 0; i < STORY.FRAMES; i += 1) {
+    for (let i = 0; i < FRAMES; i += 1) {
       aborted(signal);
       renderer.draw(frameTime(i));
       await source.add(frameTime(i), 1 / STORY.FPS);
-      onProgress?.((i + 1) / STORY.FRAMES);
+      onProgress?.((i + 1) / FRAMES);
       await nextTick();
     }
     await output.finalize();
@@ -153,7 +169,8 @@ async function encodeRecorder(scene, assets, { type, onProgress, signal }) {
   canvas.setAttribute("aria-hidden", "true");
   Object.assign(canvas.style, { position: "fixed", left: "-20000px", top: "0", width: "2px", height: "2px", opacity: "0", pointerEvents: "none" });
   document.body.appendChild(canvas);
-  const renderer = createStoryRenderer(scene, canvas, assets);
+  const renderer = rendererFor(scene, canvas, assets);
+  const FRAMES = framesOf(scene);
   renderer.draw(0);
   const stream = canvas.captureStream(0);
   const track = stream.getVideoTracks()[0];
@@ -168,14 +185,14 @@ async function encodeRecorder(scene, assets, { type, onProgress, signal }) {
   try {
     rec.start(500);
     const t0 = performance.now();
-    for (let i = 0; i < STORY.FRAMES; i += 1) {
+    for (let i = 0; i < FRAMES; i += 1) {
       aborted(signal);
       const due = t0 + (i * 1000) / STORY.FPS;
       const wait = due - performance.now();
       if (wait > 1) await new Promise((r) => setTimeout(r, wait));
       renderer.draw(frameTime(i));
       track.requestFrame?.();
-      onProgress?.((i + 1) / STORY.FRAMES);
+      onProgress?.((i + 1) / FRAMES);
     }
     await new Promise((r) => setTimeout(r, 1000 / STORY.FPS + 60));
   } finally {

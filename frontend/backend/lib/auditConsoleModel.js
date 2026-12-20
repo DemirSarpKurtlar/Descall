@@ -213,6 +213,7 @@ const CATALOG = {
   special_badge_release: ["economy", "low"],
   server_owner_delete: ["content", "medium"],
   premium_plus_config: ["economy", "high"],
+  year_recap_run: ["system", "medium"],
   premium_plus_config_undo: ["economy", "high"],
   error_log_delete: ["system", "medium"],
   error_log_archive: ["system", "low"],

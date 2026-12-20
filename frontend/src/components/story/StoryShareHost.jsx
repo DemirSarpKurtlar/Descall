@@ -10,7 +10,8 @@ import { useDmStreaks, dismissCelebration } from "../../lib/dmStreakStore";
 import { resolveAvatarUrl, resolveDisplayName } from "../../lib/userProfile";
 import { showToast } from "../../lib/toastBus.js";
 import { STORY_SHARE_EVENT, markPrompted, promptKey, readPrompted } from "../../lib/storyShare.js";
-import { buildStreakStory } from "./storyScenes.js";
+import { buildAnniversaryStory, buildStreakStory } from "./storyScenes.js";
+import { elapsed, elapsedLabel } from "../../lib/friendAnniversary.js";
 
 const StoryShareWindow = lazy(() => import("./StoryShareWindow.jsx"));
 
@@ -99,6 +100,7 @@ export default function StoryShareHost({ friends = [], me = null }) {
   useEffect(() => {
     const onEvent = (e) => {
       const d = e?.detail || {};
+      if (d.kind === "anniversary" && d.peerId && d.since) setOpen({ kind: "anniversary", peerId: String(d.peerId), since: String(d.since), day: String(d.day || "") });
       if (d.kind === "streak" && d.peerId) setOpen({ kind: "streak", peerId: String(d.peerId), milestone: Number(d.milestone) || null, count: Number(d.count) || Number(d.milestone) || 0 });
     };
     window.addEventListener(STORY_SHARE_EVENT, onEvent);
@@ -106,6 +108,13 @@ export default function StoryShareHost({ friends = [], me = null }) {
   }, []);
 
   const story = useMemo(() => {
+    if (open?.kind === "anniversary" && me) {
+      const peer = person(friendOf(open.peerId));
+      if (!peer) return null;
+      const el = elapsed(open.since, open.day);
+      const lab = elapsedLabel(el);
+      return buildAnniversaryStory({ t, locale, me: person(me), peer, since: open.since, day: open.day, elapsedText: t(lab.key, lab.vars) });
+    }
     if (!open || open.kind !== "streak" || !me) return null;
     const view = byPeer?.[String(open.peerId)] || null;
     const peer = person(friendOf(open.peerId));

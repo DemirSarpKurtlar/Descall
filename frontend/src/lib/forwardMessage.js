@@ -12,7 +12,7 @@ export const FORWARD_STAGGER_MS = 260;
 export const OPEN_FORWARD_EVENT = "descall:forward-message";
 
 const NOT_FORWARDABLE_TYPES = new Set(["call_summary", "active_call", "member_removed", "member_left"]);
-const NOT_FORWARDABLE_MEDIA = new Set(["poll_v2", "poll_end", "app_card"]);
+const NOT_FORWARDABLE_MEDIA = new Set(["poll_v2", "poll_end", "app_card", "chat_game"]);
 
 /** The forward mark the server stores in reply_to (never a real quote: no id). */
 export function isForwardedMeta(meta) {
@@ -49,6 +49,8 @@ export function forwardPayload(message) {
     if (message.size ?? message.file_size) out.size = message.size ?? message.file_size;
     if (message.originalName || message.original_name) out.originalName = message.originalName || message.original_name;
     if (message.duration != null) out.duration = message.duration;
+    // A spoiler picture stays a spoiler when forwarded (draft A).
+    if (message.mediaSpoiler === true || message.media_spoiler === true) out.spoiler = true;
   }
   return out;
 }
@@ -64,7 +66,7 @@ export function forwardEmit(target, payload, tempId) {
   const content = isVoice ? `${VOICE_PREFIX}${Math.max(1, Math.round(Number(payload.duration) || 1))}` : payload.text || "";
   const mark = payload.plain ? {} : { forwarded: true };
   const media = payload.mediaUrl
-    ? { mediaUrl: payload.mediaUrl, mediaType: isVoice ? "voice" : payload.mediaType, duration: payload.duration }
+    ? { mediaUrl: payload.mediaUrl, mediaType: isVoice ? "voice" : payload.mediaType, duration: payload.duration, ...(payload.spoiler && !isVoice ? { spoiler: true } : {}) }
     : {};
   if (target.kind === "dm") {
     return ["dm:send", {

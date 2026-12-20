@@ -1,14 +1,17 @@
 import { Fragment, Suspense, lazy, memo, useState, useMemo, useEffect, useRef, useLayoutEffect } from "react";
 import { rowMenuMotion, rowMenuOrigin } from "../../lib/rowMenuMotion";
+import { maskSpoilers } from "../../lib/spoiler.js";
 import { createPortal } from "react-dom";
 import PopMotion from "../ui/PopMotion.jsx";
 import { useStableHandler } from "../../hooks/useStableHandler";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Hash, Phone, MessageSquare, ChevronDown, Bell, UserPlus, X, User, Users, MoreHorizontal, LogOut, Edit3, Check, UserRoundPlus, Link2, Loader2, UsersRound, Pin, PinOff, BellOff, Mail, MailOpen, CircleSlash, Flag, ImagePlus, ImageOff } from "../ui/Icon.jsx";
+import { Hash, Phone, MessageSquare, ChevronDown, Bell, UserPlus, X, User, Users, MoreHorizontal, LogOut, Edit3, Check, UserRoundPlus, Link2, Loader2, UsersRound, Pin, PinOff, BellOff, Mail, MailOpen, CircleSlash, EnvelopeSimple, EnvelopeSimpleOpen, Checks, Flag, ImagePlus, ImageOff } from "../ui/Icon.jsx";
 import EmptyState from "../ui/EmptyState";
 import { useOnboarding } from "../onboarding/OnboardingContext";
 import { OnbListSlot, OnbFriendsSlot } from "../onboarding/slots";
 import GroupIcon from "../groups/GroupIcon";
+import { MARK_UNREAD_EVENT } from "../../lib/unreadMarks";
+import { LEAD_SWIPE_WIDTH } from "../../lib/swipeReveal";
 import { useGroupPhotoChanger } from "../groups/useGroupPhotoChanger";
 import { groupAvatarUrl } from "../../lib/avatarFile";
 import { MagnifyingGlass as Search, Megaphone, Chat as MessageSquarePlus, Plus } from "./phosphorInline.jsx";
@@ -36,6 +39,7 @@ import "../groups/GroupMenu.css";
 import { openFeedbackModal } from "../../lib/feedbackNudge";
 import { useLocale, useT } from "../../context/LocaleContext";
 import { displayText } from "../../lib/profanity";
+import { useGamesVersion } from "../chat/games/useChatGame";
 import { localizeListPreview } from "../../lib/listPreview";
 import StreakCapsule from "../streaks/StreakCapsule.jsx";
 import useConversationDraft from "../../hooks/useConversationDraft";
@@ -58,7 +62,9 @@ import StoryMenuItems, { storyContextItems } from "../stories/StoryMenuItems.jsx
 import GlassActionMenu from "../ui/GlassActionMenu";
 import { useStoryRing } from "../../lib/stories/store";
 import StoryRing, { StoryNewTag } from "../stories/StoryRing.jsx";
+import { BirthdayAvatarBadge, BirthdayRowPreview } from "../birthdays/BirthdayBits.jsx";
 import StoryStrip from "../stories/StoryStrip.jsx";
+import { YearBanner } from "../yearRecap/YearEntry.jsx";
 import { framerSpring, SPRINGS } from "../../lib/fluid/springs";
 import { hapticImpactMedium } from "../../lib/fluid/haptics";
 import { readVisibleArea } from "../../hooks/useMobileKeyboard";
@@ -75,6 +81,7 @@ import TabKeepAlive from "./TabKeepAlive";
 
 // Draft A home column (desktop navigation, Tauri first): its own chunk, never in the old layout.
 import { attachDeskLive } from "../../lib/deskLive.js";
+import AnniversaryRowChip from "../anniversary/AnniversaryRowChip.jsx";
 const DeskHomeColumn = lazy(() => import("./desknav/DeskHomeColumn.jsx"));
 
 
@@ -568,7 +575,9 @@ export default function ServerSidebar({
             if (section === "chat") {
               content = (
                 <>
+                {sectionView === "chat" && !isMobile ? <YearBanner variant="desk" /> : null}
                 {sectionView === "chat" ? <StoryStrip variant={isMobile ? "phone" : "desk"} me={me} /> : null}
+                {sectionView === "chat" && isMobile ? <YearBanner variant="phone" /> : null}
                 {(sectionView === "chat" || sectionView === "dms") && <OnbListSlot isMobile={isMobile} homeActive={!activeDmUser && !activeGroup} onHome={() => onDmSelect?.(null)} />}
                 {/* Growth 3B "Arkadaştan çağrı": nothing unless a friend has been away a week. */}
                 {sectionView === "chat" && <WinbackCallCard compact={!isMobile} />}
@@ -1071,7 +1080,7 @@ const DmListRow = memo(function DmListRow({ dm, isActive, unread, presence, isOn
   // Phone list: holding a row of someone with a story opens the story menu (draft B screen 6,
   // iPhone long press). Rows without a story keep the swipe actions only, as before.
   const storyState = useStoryRing(dm.id);
-  const phoneStoryMenu = isMobile && (storyState === "unseen" || storyState === "seen");
+  const phoneStoryMenu = isMobile && (storyState === "unseen" || storyState === "close" || storyState === "seen");
   const [lpOpen, setLpOpen] = useState(false);
   const lpAnchor = useRef(null);
   const press = isMobile
@@ -1207,6 +1216,7 @@ function DraftPreview({ text }) {
 }
 
 function DmRowContent({ dm, unread, timeLabel, presence: rawPresence = null, isOnline, isActive = false }) {
+  useGamesVersion();
   const t = useT();
   const glass = useGlassUi();
   const presence = rawPresence || (isOnline ? "online" : "offline");
@@ -1229,10 +1239,12 @@ function DmRowContent({ dm, unread, timeLabel, presence: rawPresence = null, isO
         {glass && (presence === "offline" || presence === "invisible") ? (
           <span className="status-badge g-st-off" aria-hidden />
         ) : null}
+        <BirthdayAvatarBadge userId={dm.id} />
       </div>
       <div className="dm-info conv-row-body">
         <div className="conv-row-top">
           <span className={`dm-name ${unread > 0 ? "unread" : ""}`}>{resolveDisplayName(dm)}</span>
+          <AnniversaryRowChip userId={dm.id} />
           <span className="conv-row-meta">
             {timeLabel ? (
               <span className={`conv-time ${unread > 0 ? "unread" : ""}`}>{timeLabel}</span>
@@ -1244,14 +1256,28 @@ function DmRowContent({ dm, unread, timeLabel, presence: rawPresence = null, isO
           </span>
         </div>
         <div className="conv-row-bottom">
-          <span className={`dm-preview ${unread > 0 ? "unread" : ""}${typing ? " is-typing" : ""}${draft && !typing ? " has-draft" : ""}`}>
-            {draft && !typing ? <DraftPreview text={draft} /> : preview}
-          </span>
+          <BirthdayRowPreview userId={typing ? null : dm.id} className="dm-preview">
+            <span className={`dm-preview ${unread > 0 ? "unread" : ""}${typing ? " is-typing" : ""}${draft && !typing ? " has-draft" : ""}`}>
+              {draft && !typing ? <DraftPreview text={draft} /> : preview}
+            </span>
+          </BirthdayRowPreview>
           {dm.id ? <StreakCapsule peerId={dm.id} variant="dm" size={glass ? "lg" : "md"} /> : null}
           <UnreadBadge count={unread} />
         </div>
       </div>
     </>
+  );
+}
+
+/** Leading swipe action of a chat row (draft A): "Okunmadı", or "Okundu" on an unread row. */
+function MarkUnreadSwipeAction({ unread }) {
+  const t = useT();
+  const read = Number(unread) > 0;
+  return (
+    <button type="button" className="mku-swipe-btn" data-testid="mku-swipe" tabIndex={-1}>
+      {read ? <EnvelopeSimpleOpen size={24} weight="fill" /> : <EnvelopeSimple size={24} weight="fill" />}
+      <span>{read ? t("mku.swipeRead") : t("mku.swipeUnread")}</span>
+    </button>
   );
 }
 
@@ -1276,6 +1302,9 @@ function SwipeableDmRow({
       width={glass ? GLASS_SWIPE_WIDTH : DM_SWIPE_WIDTH}
       onOpenChange={onSwipeOpenChange}
       onCloseOthers={onCloseOthers}
+      lead={<MarkUnreadSwipeAction unread={unread} />}
+      leadWidth={LEAD_SWIPE_WIDTH}
+      onLead={() => onAction?.("unread")}
       front={
         <button
           type="button"
@@ -1290,7 +1319,7 @@ function SwipeableDmRow({
         >
           <DmRowContent
             dm={dm}
-            unread={isActive ? 0 : unread}
+            unread={isActive && !dm.unreadMarked ? 0 : unread}
             timeLabel={timeLabel}
             presence={presence}
             isOnline={isOnline}
@@ -1352,7 +1381,7 @@ function DmRowFront({
     >
       <DmRowContent
         dm={dm}
-        unread={isActive ? 0 : unread}
+        unread={isActive && !dm.unreadMarked ? 0 : unread}
         timeLabel={timeLabel}
         presence={presence}
         isOnline={isOnline}
@@ -1461,13 +1490,15 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
     >
       {/* In-app stories: "Hikâyeyi aç" + "Hikâyelerini sessize al" only while this friend has a story. */}
       <StoryMenuItems user={dm} onClose={onClose} itemStyle={itemStyle} />
+      {/* Draft A "Çizgi taşınır": first row of the chat group, Okunmadı / Okundu olarak işaretle. */}
       <button
         type="button"
-        onClick={() => { onAction?.("pin"); onClose(); }}
+        data-testid="dm-menu-unread"
+        onClick={() => { onAction?.("unread"); onClose(); }}
         style={itemStyle}
       >
-        {dm.pinned ? <PinOff size={14} style={{ color: "var(--primary)" }} /> : <Pin size={14} style={{ color: "var(--primary)" }} />}
-        {dm.pinned ? t("Unpin chat") : t("Pin")}
+        {unread > 0 ? <Checks size={14} style={{ color: "var(--text-muted)" }} /> : <EnvelopeSimple size={14} style={{ color: "var(--text-muted)" }} />}
+        {unread > 0 ? t("mku.read") : t("mku.unread")}
       </button>
       <button
         type="button"
@@ -1479,20 +1510,20 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
       </button>
       <button
         type="button"
+        onClick={() => { onAction?.("pin"); onClose(); }}
+        style={itemStyle}
+      >
+        {dm.pinned ? <PinOff size={14} style={{ color: "var(--primary)" }} /> : <Pin size={14} style={{ color: "var(--primary)" }} />}
+        {dm.pinned ? t("Unpin chat") : t("Pin")}
+      </button>
+      <button
+        type="button"
         data-testid="dm-menu-notify"
         onClick={() => { openNotifyOptions({ convType: "dm", convId: dm.id, name: resolveDisplayName(dm) }); onClose(); }}
         style={itemStyle}
       >
         <Bell size={14} style={{ color: "var(--text-muted)" }} />
         {t("msg4.notify.menu")}
-      </button>
-      <button
-        type="button"
-        onClick={() => { onAction?.("unread"); onClose(); }}
-        style={itemStyle}
-      >
-        {unread > 0 ? <MailOpen size={14} style={{ color: "var(--text-muted)" }} /> : <Mail size={14} style={{ color: "var(--text-muted)" }} />}
-        {unread > 0 ? t("Mark read") : t("Mark unread")}
       </button>
       <div style={{ height: 1, background: "var(--border-2)", margin: "4px 6px" }} />
       <button
@@ -1525,7 +1556,7 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
   );
 }
 
-export function GroupContextMenu({ group, onClose, onLeave, onRename, onAddMember, onInvite, anchorRef, anchorPoint = null, onChangePhoto, onRemovePhoto, fromKeyboard = false }) {
+export function GroupContextMenu({ group, onClose, onLeave, onRename, onAddMember, onInvite, anchorRef, anchorPoint = null, onChangePhoto, onRemovePhoto, fromKeyboard = false, onToggleUnread = null }) {
   const t = useT();
   const reduceMotion = useReducedMotion();
   const menuRef = useRef(null);
@@ -1657,6 +1688,13 @@ export function GroupContextMenu({ group, onClose, onLeave, onRename, onAddMembe
         }}
         onClick={(e) => e.stopPropagation()}
       >
+        {onToggleUnread ? (
+          <div className="grp-menu-section">
+            {(Number(group?.unreadCount) || 0) > 0
+              ? item(t("mku.read"), Checks, onToggleUnread, { testId: "group-menu-unread" })
+              : item(t("mku.unread"), EnvelopeSimple, onToggleUnread, { testId: "group-menu-unread" })}
+          </div>
+        ) : null}
         <div className="grp-menu-section">
           {item(t("Invite People"), Link2, onInvite, { testId: "group-menu-invite" })}
           {item(t("Add Member"), UserRoundPlus, onAddMember, { testId: "group-menu-add" })}
@@ -1741,6 +1779,12 @@ export function useGroupActions({ friends, onGroupLeft, onGroupRenamed, onGroupA
     else if (action === "photo") groupPhoto.pick(group);
     else if (action === "remove-photo") groupPhoto.remove(group);
     else if (action === "leave") setConfirmLeave(group);
+    // "Okunmadı olarak işaretle" (draft A): App.jsx marks / reads the whole group chat.
+    else if (action === "unread") {
+      window.dispatchEvent(new CustomEvent(MARK_UNREAD_EVENT, {
+        detail: { kind: "group", id: group.id, read: (Number(group.unreadCount) || 0) > 0 },
+      }));
+    }
   };
 
   const element = (
@@ -1864,7 +1908,8 @@ function GroupList({ groups, friends, activeGroup, expanded, onToggle, onGroupSe
                   const isActive = activeGroup?.id === group.id;
                   const unread = group.unreadCount || unreadById[group.id] || 0;
                   const timeLabel = formatConversationTime(group.lastActivity, t, locale);
-                  const preview = group.lastMessage || (group.removed ? t("gk.previewRemovedMe") : t("No messages yet"));
+                  // Spoiler parts never show in the list (draft A); the server already masks stored ones.
+                  const preview = (group.lastMessage ? maskSpoilers(group.lastMessage, t("spo.mask")) : "") || (group.removed ? t("gk.previewRemovedMe") : t("No messages yet"));
                   const swipeOpen = isMobile && swipeOpenId === group.id;
 
                   return (
@@ -1959,6 +2004,7 @@ function GroupList({ groups, friends, activeGroup, expanded, onToggle, onGroupSe
                             onRemovePhoto={() => openAction(group, "remove-photo")}
                             onAddMember={() => openAction(group, "add")}
                             onInvite={() => openAction(group, "invite")}
+                            onToggleUnread={() => openAction(group, "unread")}
                             anchorRef={{ current: isMobile ? null : dotBtnRefs.current[group.id] }}
                             anchorPoint={menuPoint?.id === group.id ? menuPoint : null}
                             fromKeyboard={kbdMenuRef.current.id === group.id}
@@ -1987,6 +2033,7 @@ function glassGroupInitials(name, locale) {
 }
 
 function GroupRowContent({ group, unread, timeLabel, preview, isActive = false }) {
+  useGamesVersion();
   const { t, locale } = useLocale();
   const draft = useConversationDraft(isActive || !group.id ? null : `group:${group.id}`);
   const silenced = useNotifyLevel("group", group.id) === "none";
@@ -2057,6 +2104,9 @@ function SwipeableGroupRow({
       open={swipeOpen}
       width={glass ? GLASS_SWIPE_WIDTH : GROUP_SWIPE_WIDTH}
       onFullSwipe={() => onAction?.("leave")}
+      lead={<MarkUnreadSwipeAction unread={unread} />}
+      leadWidth={LEAD_SWIPE_WIDTH}
+      onLead={() => onAction?.("unread")}
       onOpenChange={onSwipeOpenChange}
       onCloseOthers={onCloseOthers}
       front={
@@ -2094,7 +2144,7 @@ function SwipeableGroupRow({
             onOpen?.();
           }}
         >
-          <GroupRowContent group={group} unread={isActive ? 0 : unread} timeLabel={timeLabel} preview={preview} isActive={isActive} />
+          <GroupRowContent group={group} unread={isActive && !group.unreadMarked ? 0 : unread} timeLabel={timeLabel} preview={preview} isActive={isActive} />
         </button>
       }
       actions={
@@ -2158,7 +2208,7 @@ function GroupRowFront({
     >
       <GroupRowContent
         group={group}
-        unread={isActive ? 0 : unread}
+        unread={isActive && !group.unreadMarked ? 0 : unread}
         timeLabel={timeLabel}
         preview={preview}
         isActive={isActive}

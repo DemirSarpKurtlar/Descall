@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, useCallback, useSyncExternalStore } from "react";
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import TransientTopHint from "./ui/TransientTopHint.jsx";
 import "../styles/call-people.css";
@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Phone, PhoneOff, Mic, MicOff, Video, VideoOff, Monitor, Headphones, HeadphoneOff, SwitchCamera,
   Minus, Maximize2, Eye, Users, MessageSquare, MoreVertical, Check, X as XIcon,
-  Volume2, ChevronUp, ChevronDown, Mic2, SlidersHorizontal,
+  Volume2, ChevronUp, ChevronDown, Mic2, SlidersHorizontal, ArrowRightLeft,
 } from "./ui/Icon.jsx";
 import { Avatar } from "./ui/Avatar";
 import MiniCallCard from "./call/MiniCallCard";
@@ -22,8 +22,10 @@ import DmRemoteParticipantSlot from "./voice/DmRemoteParticipantSlot";
 import { useDmRemoteParticipant } from "../hooks/useDmRemoteParticipant";
 import { resolveAvatarUrl } from "../lib/avatar";
 import { resolveDisplayName } from "../lib/userProfile";
-import ScreenShareQualityPanel from "./voice/ScreenShareQualityPanel";
+import { NetChip, NetTileExtras } from "./connectionBar/ConnectionBar.jsx";
+import { connectionBarStore } from "../hooks/useConnectionBar.js";
 import { formatScreenStats } from "../lib/screenShareCodec";
+import ScreenShareQualityPanel from "./voice/ScreenShareQualityPanel";
 import { screenShareUnavailableOnIos } from "../lib/webrtcScreenShare";
 import { setPhoneLandscapeAllowed } from "../lib/glassDisplay.js";
 import IncomingCallCard from "./voice/IncomingCallCard";
@@ -32,8 +34,11 @@ import useHeldSpeaking from "../hooks/useHeldSpeaking";
 import SpeakingRings from "./voice/SpeakingRings";
 import ParticipantStateIcons from "./voice/ParticipantStateIcons";
 import useVoiceActivity from "../hooks/useVoiceActivity";
-import { networkQualityTooltipKey, participantVolumePercent, readParticipantGain } from "../lib/voiceProfile";
+import { participantVolumePercent, readParticipantGain } from "../lib/voiceProfile";
 import RemoteScreenAudioSink from "./call/RemoteScreenAudioSink";
+import WhiteboardStage, { WhiteboardDockButton, WhiteboardPersonTile } from "./whiteboard/WhiteboardStage.jsx";
+import { useWhiteboard, useWhiteboardScope } from "../lib/whiteboard/session.js";
+import { shareTargets } from "../lib/whiteboard/share.js";
 import { nextShareSelection } from "../lib/screenShareTracks";
 import ShareFilmstrip, { ShareGridVideo } from "./voice/ShareFilmstrip";
 import { VoiceTileSkin, voiceTileHostClass, voiceTileHostStyle } from "./voice/VoiceCosmetics.jsx";
@@ -71,7 +76,8 @@ import { useAdaEnv } from "../hooks/useAdaEnv";
 import { contextMenuPoint } from "../lib/contextMenuPlacement";
 
 // Layers left usable while the full-screen call is open: the Electron title bar and the cookie bar.
-const CALL_INERT_KEEP = ".titlebar, .dc-consent";
+// Aramayı devret layers (capsule, ask, device menu, phone sheet) stay live over the call.
+const CALL_INERT_KEEP = ".titlebar, .dc-consent, .chd-received, .chd-ask, .chd-pop, .chd-sheet, .chd-sheet-scrim";
 
 /*
  * Google Meet-style call overlay
@@ -93,6 +99,7 @@ const MINI_DEFAULTS = Object.freeze({ enabled: true });
 
 import SpatialRoom from "./voice/spatial/SpatialRoom.jsx";
 import SpatialDockButton from "./voice/spatial/SpatialDockButton.jsx";
+import { HandoffDockButton, HandoffMoveSheet, HandoffMovingCard, HandoffPeerMark, handoffSubtitleText } from "./calls/handoff/CallHandoff.jsx";
 import { getSpatialState, setSpatialEnabled, spatialSupported } from "../lib/spatialVoice.js";
 
 export default function CallOverlay({ call, groupCall, me, groupName = "", onReturnToCall, socket = null }) {
@@ -118,6 +125,8 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
   const [showChat, setShowChat] = useState(false);
   const [screenExpanded, setScreenExpanded] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  // Aramayı devret: phone call screen, Daha fazla > Aramayı taşı.
+  const [showMoveSheet, setShowMoveSheet] = useState(false);
   // 3D Ses (draft A "Oda paneli"): the call stage becomes the room while open (Tauri only).
   const [spatialOpen, setSpatialOpen] = useState(false);
   const outputMenuRef = useRef(null);
@@ -205,6 +214,13 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
   const isGroupActive = groupCall?.isInCall;
   const active = isDmActive || isGroupActive;
   const isDm = isDmActive;
+  // Ortak beyaz tahta (draft A "Sahnede tahta"): the board of this call, while connected.
+  const boardScope = isDm
+    ? (call?.mode === "active" && call?.peer?.id != null && !call?.native ? { kind: "dm", peerId: String(call.peer.id) } : null)
+    : (isGroupActive && groupCall?.activeGroupId ? { kind: "group", groupId: String(groupCall.activeGroupId) } : null);
+  useWhiteboardScope(boardScope);
+  const wbSnap = useWhiteboard();
+  const boardOn = Boolean(boardScope && wbSnap.viewing && wbSnap.scope?.kind === boardScope.kind);
 
   useEffect(() => {
     if (!active) {
@@ -263,6 +279,16 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
     if (ringCard) hapticImpactMedium();
   }, [ringCard]);
 
+  // DM screen share stream info (codec · size · fps, what this device sends / receives): the
+  // old CallQualityHud popup rows, now inside the connection bar detail card of the peer.
+  const dmScreenPeerId = isDm && call?.mode === "active" ? call?.peer?.id ?? null : null;
+  const dmScreenOut = dmScreenPeerId != null ? formatScreenStats(call?.screenStats?.out) : "";
+  const dmScreenIn = dmScreenPeerId != null ? formatScreenStats(call?.screenStats?.in) : "";
+  useEffect(() => {
+    connectionBarStore.setScreenStats(dmScreenPeerId, { out: dmScreenOut, in: dmScreenIn });
+  }, [dmScreenPeerId, dmScreenOut, dmScreenIn]);
+  useEffect(() => () => connectionBarStore.setScreenStats(null, null), []);
+
   if (!active) {
     const shot = glass && typeof window !== "undefined" ? window.__DESCALL_SHOT_CALL : null;
     if (shot) return <GlassCallShot kind={shot} />;
@@ -288,8 +314,12 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
   const title = isDm
     ? (peer ? (resolveDisplayName(peer) || peer.username || t("User")) : t("User"))
     : (groupName || t("Group Call"));
+  const handoffSubtitle = isDm ? handoffSubtitleText(t, call) : null;
+  const handoffMoving = Boolean(isDm && call?.handoff?.out);
   const participantCount = (groupCall.participants?.filter((p) => p.id !== me?.id).length ?? 0) + 1;
-  const subtitle = isDm
+  const subtitle = handoffSubtitle && mode === "active"
+    ? handoffSubtitle
+    : isDm
     ? mode === "incoming"
       ? t("Incoming call...")
       : mode === "outgoing"
@@ -520,6 +550,13 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
     })),
   ];
   const anyScreenShare = allScreenSharers.length > 0;
+  const boardPeople = [
+    { id: String(me?.id ?? "me"), name: localUsername, avatarUrl: resolveAvatarUrl(me), user: me, isLocal: true, hasVideo: Boolean(hasLocalVideo), stream: hasLocalVideo ? (isDm ? call?.localStream : groupCall?.localStream) : null },
+    ...remoteParticipants.map((p) => ({ id: String(p.id), name: p.username || resolveDisplayName(p) || "", avatarUrl: p.avatarUrl || resolveAvatarUrl(p), user: p, hasVideo: Boolean(p.hasVideo || (p.isCameraOn && p.stream)), stream: p.stream || null })),
+  ];
+  const boardTargets = boardOn
+    ? shareTargets({ scope: boardScope, peer: peer ? { label: resolveDisplayName(peer) || peer.username || "" } : null, groupName })
+    : [];
   if (prevShareRef.current && !anyScreenShare) shareEpochRef.current += 1;
   prevShareRef.current = anyScreenShare;
   const returningFromShare = !anyScreenShare && shareEpochRef.current > 0;
@@ -540,7 +577,7 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
     <motion.div
       ref={fullScreenRef}
       data-call-overlay="true"
-      className={`call-overlay-root ${callOverlayClass}${glass ? ` g-call${isDm ? " is-dm" : " is-group"}` : ""}`.trim()}
+      className={`call-overlay-root ${callOverlayClass}${glass ? ` g-call${isDm ? " is-dm" : " is-group"}` : ""}${handoffMoving ? " chd-is-moving" : ""}`.trim()}
       initial={{ opacity: 0 }}
       animate={{ opacity: endStage === 2 ? 0 : 1 }}
       exit={{ opacity: 0 }}
@@ -610,14 +647,15 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
               <div className="g-call-name">
                 <span className="g-call-name-text">{title}</span>
                 {isDm ? <AdminBadge user={peer} variant="inline" /> : null}
+                {isDm ? <HandoffPeerMark kind={call?.handoff?.remoteDevice} /> : null}
               </div>
-              <div className="g-call-sub">
+              <div className={`g-call-sub${handoffMoving ? " chd-sub-warn" : ""}`}>
                 {subtitle}<CallTimer startedAt={timerStartedAt} stoppedAt={timerStoppedAt} prefix=" · " />
                 {anyScreenShare ? ` · ${t("Presenting")}` : ""}
               </div>
             </div>
-            {isDm && mode === "active" ? (
-              <CallQualityHud quality={call?.connectionQuality || "unknown"} stats={glassQaNetStats(call?.networkStats)} screenStats={call?.screenStats} />
+            {isDm && mode === "active" && peer?.id != null ? (
+              <NetChip userId={peer.id} name={resolveDisplayName(peer) || peer?.username || ""} user={peer} alwaysMs className="is-dm" />
             ) : null}
             {!isDm && worldAvailable ? (
               <World3DButton label={t("world3d.enter")} hint={t("world3d.enterHint")} onClick={() => setWorldOpen(true)} />
@@ -656,14 +694,14 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
         }}
       >
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 12, rowGap: 4, minWidth: 0, pointerEvents: "auto" }}>
-          <span style={{ fontSize: 18, fontWeight: 700, color: "#fff" }}>{title}</span>
+          <span style={{ fontSize: 18, fontWeight: 700, color: "#fff" }}>{title}{isDm ? <HandoffPeerMark kind={call?.handoff?.remoteDevice} /> : null}</span>
           {anyScreenShare && !desktopGroupLine && (
             <span style={{ background: "#30d158", color: "#fff", fontSize: 12, fontWeight: 600, padding: "4px 10px", borderRadius: 20, display: "flex", alignItems: "center", gap: 4 }}>
               <Monitor size={12} />
               {t("Presenting")}
             </span>
           )}
-          <span style={{ fontSize: 13, color: "rgba(235,235,245,0.6)" }}>
+          <span className={handoffMoving ? "chd-sub-warn" : undefined} style={{ fontSize: 13, color: "rgba(235,235,245,0.6)" }}>
             {desktopGroupLine || (
               <>
                 {subtitle}
@@ -671,8 +709,9 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
               </>
             )}
           </span>
-          {isDm && mode === "active" && (
-            <CallQualityHud quality={call?.connectionQuality || "unknown"} stats={glassQaNetStats(call?.networkStats)} screenStats={call?.screenStats} />
+          {/* Draft A "DM araması": bars + ping beside the name, click = detail card. */}
+          {isDm && mode === "active" && peer?.id != null && (
+            <NetChip userId={peer.id} name={resolveDisplayName(peer) || peer?.username || ""} user={peer} alwaysMs className="is-dm" />
           )}
         </div>
         <div style={{ display: "flex", gap: 8, flexShrink: 0, pointerEvents: "auto" }}>
@@ -815,6 +854,40 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
       >
         {showSpatial ? (
           <SpatialRoom people={spatialPeople} me={me} onClose={() => setSpatialOpen(false)} />
+        ) : boardOn ? (
+          <WhiteboardStage
+            phone={narrowViewport}
+            people={boardPeople}
+            targets={boardTargets}
+            share={anyScreenShare ? (
+              <ScreenShareLayout
+                allScreenSharers={allScreenSharers}
+                screenExpanded={screenExpanded}
+                setScreenExpanded={setScreenExpanded}
+                isDm={isDm}
+                call={call}
+                groupCall={groupCall}
+                remoteParticipants={remoteParticipants}
+                hasLocalVideo={hasLocalVideo}
+                cameraOn={cameraOn}
+                localUsername={localUsername}
+                localAvatarUrl={resolveAvatarUrl(me)}
+                localUser={me}
+                narrow
+                screenShareVolume={screenShareVolume}
+                screenVolumes={screenVolumes}
+                onScreenShareVolumeChange={setScreenShareVolume}
+                onScreenVolumeForSharer={(id, value) => {
+                  setScreenVolumes((prev) => ({ ...prev, [String(id)]: value }));
+                  setScreenShareVolume(value);
+                }}
+                onOpenUserMenu={openUserMenu}
+              />
+            ) : null}
+            film={boardPeople.map((p) => (
+              <WhiteboardPersonTile key={p.id} person={p} you={p.isLocal} youLabel={t("wb.you").toLocaleUpperCase()} />
+            ))}
+          />
         ) : (
         <motion.div
           key={anyScreenShare ? "share" : `grid-${shareEpochRef.current}`}
@@ -890,6 +963,16 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
         </motion.div>
         )}
       </div>
+
+      {isDm && mode === "active" ? <HandoffMovingCard call={call} /> : null}
+      {isDm ? (
+        <HandoffMoveSheet
+          call={call}
+          open={showMoveSheet && mode === "active"}
+          onClose={() => setShowMoveSheet(false)}
+          onOutput={() => requestAnimationFrame(() => outputMenuRef.current?.open())}
+        />
+      ) : null}
 
       {/* ====== BOTTOM CONTROL BAR ====== */}
       <div
@@ -1080,6 +1163,15 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
             </div>
             )}
 
+            {boardScope && !nativeCall ? (
+              <WhiteboardDockButton
+                variant="circle"
+                size={narrowViewport ? 46 : 52}
+                iconSize={narrowViewport ? 19 : 22}
+                className={glass ? "g-cb gd-call-btn" : "gd-call-btn"}
+              />
+            ) : null}
+
             {!nativeCall && (
             <div ref={moreMenuRef} style={{ position: "relative", flexShrink: 0 }}>
               <CircleBtn
@@ -1166,6 +1258,16 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
                         <div style={{ height: 1, background: "rgba(255,255,255,0.07)", margin: "4px 0" }} />
                       </>
                     )}
+                    {isDm && mode === "active" && (glass || narrowViewport) && call?.handoff ? (
+                      <MoreMenuItem
+                        icon={<ArrowRightLeft size={16} />}
+                        label={t("chd.menu")}
+                        onClick={() => {
+                          setShowMoreMenu(false);
+                          setShowMoveSheet(true);
+                        }}
+                      />
+                    ) : null}
                     <MoreMenuItem
                       icon={cameraOn ? <VideoOff size={16} /> : <Video size={16} />}
                       label={cameraOn ? t("Turn off camera") : t("Turn on camera")}
@@ -1233,6 +1335,7 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
                 style={{ width: narrowViewport ? 46 : 52, height: narrowViewport ? 46 : 52, borderRadius: "50%", background: "rgba(118,118,128,0.32)", border: "none", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", cursor: "pointer", flexShrink: 0 }}
               />
             ) : null}
+            {isDm && mode === "active" && !nativeCall && !glass && !narrowViewport && call?.handoff ? <HandoffDockButton call={call} /> : null}
             </div>
 
             <CircleBtn
@@ -1363,129 +1466,6 @@ function SpeakingRemoteSlot(props) {
   );
 }
 
-function glassQaNetStats(stats) {
-  if (stats && (stats.rttMs != null || stats.packetLossPct != null || stats.bitrateKbps != null)) return stats;
-  if (import.meta.env.DEV && typeof window !== "undefined" && window.__DESCALL_QA_NET__) {
-    return window.__DESCALL_QA_NET__;
-  }
-  return stats || null;
-}
-
-function CallQualityHud({ quality = "unknown", stats = null, screenStats = null }) {
-  const t = useT();
-  const [showDetails, setShowDetails] = useState(false);
-  // calls-08: the card opens toward the side with room. On iPhone the HUD sits
-  // at the right end of the top pill and a left-anchored card ran off screen.
-  const [alignRight, setAlignRight] = useState(false);
-  const detailsRef = useRef(null);
-  useLayoutEffect(() => {
-    if (!showDetails || !detailsRef.current || typeof window === "undefined") return;
-    const rect = detailsRef.current.getBoundingClientRect();
-    const cardWidth = 200;
-    setAlignRight(rect.left + cardWidth > window.innerWidth - 12);
-  }, [showDetails]);
-  const q = String(quality || "unknown");
-  // Refine the coarse ICE-state bucket with real measured stats once the
-  // connection has settled, so "good" can still surface as excellent/fair/poor.
-  const measuredQuality = q === "good" ? (stats?.quality || "good") : q;
-  const bars =
-    measuredQuality === "excellent" ? 4 :
-    measuredQuality === "good" ? 3 :
-    q === "connecting" || q === "unknown" ? 2 :
-    measuredQuality === "fair" || measuredQuality === "poor" || q === "poor" ? 1 :
-    0;
-  const label =
-    measuredQuality === "excellent" ? t("Excellent") :
-    measuredQuality === "good" ? t("Good") :
-    q === "connecting" ? t("Connecting") :
-    measuredQuality === "fair" ? t("Fair") :
-    measuredQuality === "poor" || q === "poor" ? t("Weak") :
-    q === "failed" ? t("Failed") :
-    t("Link");
-  const qualityTitleKey = networkQualityTooltipKey(
-    q === "failed" || q === "poor" ? q : measuredQuality
-  );
-
-  // Screen share stream info (codec, size, fps): what this device sends and receives.
-  const screenOut = formatScreenStats(screenStats?.out);
-  const screenIn = formatScreenStats(screenStats?.in);
-  const hasNumbers =
-    Boolean(screenOut || screenIn) ||
-    Boolean(stats && (stats.rttMs != null || stats.packetLossPct != null || stats.bitrateKbps != null));
-
-  useEffect(() => {
-    if (!import.meta.env.DEV || typeof window === "undefined" || !window.__DESCALL_QA_NET__ || !hasNumbers) return;
-    setShowDetails(true);
-  }, [hasNumbers]);
-
-  useEffect(() => {
-    if (!showDetails) return;
-    const onOutside = (e) => {
-      if (detailsRef.current && !detailsRef.current.contains(e.target)) setShowDetails(false);
-    };
-    document.addEventListener("mousedown", onOutside);
-    return () => document.removeEventListener("mousedown", onOutside);
-  }, [showDetails]);
-
-  return (
-    <div
-      ref={detailsRef}
-      className={`call-quality-hud ${q}`}
-      title={qualityTitleKey ? t(qualityTitleKey) : t("Connection: {label}", { label })}
-      onClick={hasNumbers ? () => setShowDetails((v) => !v) : undefined}
-      style={{ cursor: hasNumbers ? "pointer" : "default", position: "relative" }}
-    >
-      <div className="call-quality-bars" aria-hidden>
-        <span className={bars >= 1 ? "on" : ""} style={{ height: 4 }} />
-        <span className={bars >= 2 ? "on" : ""} style={{ height: 7 }} />
-        <span className={bars >= 3 ? "on" : ""} style={{ height: 10 }} />
-        <span className={bars >= 4 ? "on" : ""} style={{ height: 13 }} />
-      </div>
-      <span>{label}</span>
-      {showDetails && hasNumbers && (
-        <div
-          className="call-quality-details"
-          style={{
-            position: "absolute", top: "calc(100% + 8px)", zIndex: 30,
-            ...(alignRight ? { right: 0 } : { left: 0 }),
-            maxWidth: "calc(100vw - 24px)",
-            background: "rgba(22, 24, 36, 0.95)", border: "1px solid rgba(255,255,255,0.12)",
-            borderRadius: 16, padding: "10px 12px", minWidth: 180,
-            boxShadow: "0 16px 40px rgba(0,0,0,0.45)", fontSize: 12, color: "#dcddde",
-            backdropFilter: "blur(40px) saturate(180%)",
-            WebkitBackdropFilter: "blur(40px) saturate(180%)",
-          }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div style={{ fontWeight: 700, marginBottom: 6, color: "#fff" }}>{t("Connection quality")}</div>
-          {stats?.rttMs != null && (
-            <StatRow label={t("Latency")} value={`${stats.rttMs} ms`} />
-          )}
-          {stats?.jitterMs != null && (
-            <StatRow label={t("Jitter")} value={`${stats.jitterMs} ms`} />
-          )}
-          {stats?.packetLossPct != null && (
-            <StatRow label={t("Packet loss")} value={`${stats.packetLossPct}%`} />
-          )}
-          {stats?.bitrateKbps != null && (
-            <StatRow label={t("Bitrate")} value={`${stats.bitrateKbps} kbps`} />
-          )}
-          {screenOut && <StatRow label={t("Your screen")} value={screenOut} />}
-          {screenIn && <StatRow label={t("Screen share")} value={screenIn} />}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function StatRow({ label, value }) {
-  return (
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "2px 0" }}>
-      <span style={{ color: "rgba(235,235,245,0.6)" }}>{label}</span>
-      <span style={{ fontWeight: 600 }}>{value}</span>
-    </div>
-  );
-}
 
 function ParticipantTile({
   username,
@@ -1510,6 +1490,7 @@ function ParticipantTile({
   levelProbe = null,
   mirror = false,
   onFlipCamera = null,
+  netUserId = null,
 }) {
   const t = useT();
   const glass = useGlassUi();
@@ -1537,6 +1518,8 @@ function ParticipantTile({
   const mountVideo = Boolean(hasVideo && cameraOn !== false && (videoRef || stream) && (!stream || presence.mount));
   const showVideo = Boolean(mountVideo && (!stream || presence.show));
   const displayName = resolveDisplayName(user) || username || "?";
+  // Draft A "Kutucuk rozeti": bars on the name tag, click = detail card (group calls).
+  const netChip = netUserId != null ? <NetChip userId={netUserId} self={Boolean(isLocal)} name={displayName} user={user} /> : null;
   // A camera flip swaps the track inside the same MediaStream. iOS WebKit keeps
   // laying the <video> out for the old track, so the new camera drew small in
   // the middle of the tile (3.7.5). A new element per video track lays out fresh.
@@ -1686,6 +1669,7 @@ function ParticipantTile({
                 <NameEffectText user={user}>{displayName}</NameEffectText>
               </span>
               <AdminBadge user={user} variant="chip" />
+              {netChip}
               <ParticipantStateIcons
                 muted={muted}
                 deafened={deafened}
@@ -1708,6 +1692,7 @@ function ParticipantTile({
             <NameEffectText user={user}>{displayName}</NameEffectText>
           </span>
           <AdminBadge user={user} variant="inline" />
+          {netChip}
           {muted && <MicOff size={14} aria-label={t("Muted")} title={t("Muted")} />}
           {deafened && <HeadphoneOff size={14} aria-label={t("Deafened")} title={t("Deafened")} />}
           {isLocal && cameraOn === false && muted && <VideoOff size={14} aria-label={t("Camera off")} title={t("Camera off")} />}
@@ -1727,14 +1712,7 @@ function ParticipantTile({
           {muted && <MicOff size={14} aria-label={t("Muted")} title={t("Muted")} />}
           {deafened && <HeadphoneOff size={14} aria-label={t("Deafened")} title={t("Deafened")} />}
           {cameraOn === false && <VideoOff size={14} aria-label={t("Camera off")} title={t("Camera off")} />}
-          {!isLocal && (connectionQuality === "poor" || connectionQuality === "fair") && (
-            <span
-              role="img"
-              className={`participant-tile-net-badge ${connectionQuality}`}
-              aria-label={t(networkQualityTooltipKey(connectionQuality) || "Weak connection")}
-              title={t(networkQualityTooltipKey(connectionQuality) || "Weak connection")}
-            />
-          )}
+          {netChip}
         </div>
       )}
       {!showVideo && small && !shareRow && (muted || deafened || cameraOn === false) && (
@@ -1748,6 +1726,7 @@ function ParticipantTile({
           />
         </div>
       )}
+      {netUserId != null && !small && !shareRow ? <NetTileExtras userId={netUserId} self={Boolean(isLocal)} /> : null}
       {isLocal ? null : <ReconnectOverlay show={reconnecting} />}
     </div>
   );
@@ -1809,6 +1788,7 @@ function LocalVideoTile({ isDm, call, groupCall, hasVideo, username, avatarUrl, 
       deafened={Boolean(isDm ? call?.deafened : groupCall?.deafened)}
       cameraOn={Boolean(isDm ? call?.cameraOn : groupCall?.isCameraOn)}
       levelProbe={levelProbe}
+      netUserId={isDm ? null : "self"}
     />
   );
 }
@@ -1986,6 +1966,7 @@ function ParticipantGrid({ isDm, call, groupCall, remoteParticipants, hasLocalVi
             cameraOn={tile.cameraOn}
             connectionQuality={tile.connectionQuality}
             reconnecting={tile.reconnecting}
+            netUserId={tile.id}
             onContextMenu={(event) => onOpenUserMenu?.(event, tile.user, Boolean(tile.user?.isScreenSharing || tile.user?.screenStream))}
           />
         </TileMotion>

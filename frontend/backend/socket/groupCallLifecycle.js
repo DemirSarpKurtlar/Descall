@@ -161,6 +161,12 @@ async function endGroupCall(io, groupId, endedBy, activeCall) {
   // Snapshot participants before deleting active call
   const participantSnapshot = new Set(activeCall.allParticipants || []);
   activeGroupCalls.delete(groupId);
+  try {
+    const wb = require("./whiteboardHandlers");
+    wb.endForKey(io, wb.groupKey(groupId), "call_ended");
+  } catch {
+    /* never block the call end */
+  }
   // End-of-call DesCoin summary for whoever was still in (server-driven: all their devices).
   for (const uid of activeCall.participants || []) {
     void callCoinSessions.finish(io, uid, { context: "group", groupId });
@@ -232,6 +238,12 @@ async function removeUserFromGroupCall(io, groupId, userId, socket, { reason = n
 
   activeCall.participants.delete(userId);
   clearSeatHolder(activeCall, userId);
+  try {
+    const wb = require("./whiteboardHandlers");
+    wb.leftCall(io, wb.groupKey(groupId), userId);
+  } catch {
+    /* whiteboard cleanup is best effort */
+  }
   if (activeCall.participants.size > 0) groupCallSeatChanged(groupId);
   // End-of-call DesCoin summary: on the device that left when it asked, else all devices.
   void callCoinSessions.finish(io, userId, { context: "group", groupId }, { originSocketId: socket?.id || null });

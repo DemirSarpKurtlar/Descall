@@ -130,7 +130,7 @@ export default function ScheduleSheet({ open, detail, onClose }) {
         const uploaded = attachment.url ? { url: attachment.url } : await uploadAttachment(attachment.file);
         // A retry after a refused schedule reuses this upload instead of sending the file again.
         if (!attachment.url) setAttachment((cur) => (cur ? { ...cur, url: uploaded.url } : cur));
-        attach = { url: uploaded.url };
+        attach = { url: uploaded.url, ...(attachment.spoiler ? { spoiler: true } : {}) };
       }
       const res = editing
         ? await api(`/api/scheduled-messages/${encodeURIComponent(editing.id)}`, { method: "PATCH", body: { content: body, sendAt: when.toISOString() } })

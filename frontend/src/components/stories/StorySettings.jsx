@@ -11,6 +11,8 @@
  * ready:false (backend before its migration) or a 404 = nothing renders; any other failure
  * shows one line with "Tekrar dene". Saves are optimistic and roll back with a toast.
  */
+import { openCloseFriends, useCloseFriends } from "../../lib/closeFriends/store";
+import { StarFill } from "../closeFriends/cfIcons.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GroupSheet from "../groups/GroupSheet";
 import { Avatar } from "../ui/Avatar";
@@ -26,6 +28,7 @@ import { showToast } from "../../lib/toastBus";
 import { t as tRuntime } from "../../i18n/runtime";
 import { RingSvg } from "./StoryRing.jsx";
 import { S4gSeg, S4gSwitch } from "../settings/v4/PrivacyTabParts";
+import YearPrivacyRow from "../yearRecap/YearPrivacyRow.jsx";
 
 const MAX_HIDE = 200;
 
@@ -307,6 +310,7 @@ function RepliesSheet({ open, onClose, value, onChange }) {
 export function StorySettingsCard({ story, phone = false }) {
   const { t } = useLocale();
   const [sheet, setSheet] = useState(null);
+  const closeFriends = useCloseFriends();
   if (!story || story.status === "off" || story.status === "loading") return null;
   if (story.status === "error") {
     return (
@@ -347,6 +351,12 @@ export function StorySettingsCard({ story, phone = false }) {
             <span className="sto-pr-t"><b>{t("sto.set.who")}</b><span>{t("sto.set.friendsOnly")}</span></span>
             <Lock size={15} weight="fill" aria-label={t("sto.set.fixed")} />
           </div>
+          {closeFriends.ready ? (
+            <button type="button" className="sto-pr is-nav clf-set-row" onClick={() => openCloseFriends()} data-testid="clf-settings-row">
+              <span className="sto-pr-t"><b><StarFill size={14} className="clf-set-star" />{t("clf.settings.row")}</b><span>{closeFriends.count ? t("clf.settings.rowSub", { n: closeFriends.count }) : t("clf.settings.rowEmpty")}</span></span>
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          ) : null}
           {navRow("hide", t("sto.set.hide"), hidden.length ? namesLine(hidden) : t("sto.set.hideNone"), "sto-row-hide")}
           {navRow("replies", t("sto.set.replies"), settings.replies === "off" ? t("sto.set.repliesOff") : t("sto.set.repliesFriends"), "sto-row-replies")}
           {navRow("muted", t("sto.set.muted"), muted.length ? namesLine(muted) : t("sto.set.mutedNone"), "sto-row-muted")}
@@ -362,6 +372,7 @@ export function StorySettingsCard({ story, phone = false }) {
             <span className="sto-pr-t"><b>{t("sto.set.notifyNew")}</b><span>{settings.notifyNew ? t("sto.set.notifyNewOn") : t("sto.set.notifyNewOff")}</span></span>
             <S4gSwitch on={settings.notifyNew} onChange={(v) => save({ notifyNew: v })} label={t("sto.set.notifyNew")} testId="sto-sw-new" />
           </div>
+          <YearPrivacyRow phone />
         </div>
         {sheets}
       </section>
@@ -383,6 +394,17 @@ export function StorySettingsCard({ story, phone = false }) {
             <span className="sto-lockchip"><Lock size={13} weight="fill" aria-hidden="true" />{t("sto.set.fixed")}</span>
           </div>
         </div>
+        {closeFriends.ready ? (
+          <div className="sto-cr" data-testid="clf-settings-row">
+            <div className="sto-ct"><b>{t("clf.settings.row")}</b><span>{closeFriends.count ? t("clf.settings.rowSub", { n: closeFriends.count }) : t("clf.settings.rowEmpty")}</span></div>
+            <div className="sto-pills">
+              <button type="button" className="sto-pill is-btn clf-set-btn" onClick={() => openCloseFriends()} data-testid="clf-settings-edit">
+                <StarFill size={13} />
+                {t("clf.settings.manage")}
+              </button>
+            </div>
+          </div>
+        ) : null}
         <div className="sto-cr" data-testid="sto-row-hide">
           <div className="sto-ct"><b>{t("sto.set.hide")}</b><span>{t("sto.set.hideDesc")}</span></div>
           <div className="sto-pills">
@@ -436,6 +458,7 @@ export function StorySettingsCard({ story, phone = false }) {
           <div className="sto-ct"><b>{t("sto.set.notifyNew")}</b><span>{settings.notifyNew ? t("sto.set.notifyNewOn") : t("sto.set.notifyNewOff")}</span></div>
           <S4gSwitch on={settings.notifyNew} onChange={(v) => save({ notifyNew: v })} label={t("sto.set.notifyNew")} testId="sto-sw-new" />
         </div>
+        <YearPrivacyRow />
       </div>
       {sheets}
     </section>

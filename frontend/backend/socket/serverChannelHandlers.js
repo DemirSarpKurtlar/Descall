@@ -415,7 +415,8 @@ function checkOutgoingText({ text, channelBits, resolved, userId, filterCtx, ski
 /** Best-effort unread bump for server members when a message is sent (async). */
 /** Build the per-user desktop notification payload for a new channel message. */
 function buildChannelNotifyPayload({ serverId, serverName, channelId, channelName, message }) {
-  const content = String(message?.content || "");
+  const content = require("../lib/spoiler").maskSpoilers(String(message?.content || ""));
+  const spoilerKind = message?.media_spoiler ? (message?.media_type === "video" ? "spoiler-video" : "spoiler") : null;
   const isVoice = message?.media_type === "voice" || /^__voice__:/.test(content);
   const hasMedia = Boolean(message?.media_url) && !isVoice;
   const mentions = [
@@ -433,7 +434,7 @@ function buildChannelNotifyPayload({ serverId, serverName, channelId, channelNam
     fromUsername: sender.username || null,
     avatarUrl: sender.avatar_url || sender.avatarUrl || null,
     text: isVoice ? "" : content.slice(0, 160),
-    kind: isVoice ? "voice" : hasMedia ? "media" : "text",
+    kind: isVoice ? "voice" : spoilerKind || (hasMedia ? "media" : "text"),
     mentions,
   };
 }
@@ -993,7 +994,7 @@ function registerServerChannelHandlers(io, socket) {
       if (error) throw error;
       if (!row) return fail("Message not found.");
       if (row.sender_id !== myId) return fail("You can only edit your own messages.", "MISSING_PERMISSION");
-      if (["poll_v2", "poll_end", "app_card"].includes(row.media_type)) return fail("This message can't be edited as text.", "NOT_EDITABLE");
+      if (["poll_v2", "poll_end", "app_card", "chat_game"].includes(row.media_type)) return fail("This message can't be edited as text.", "NOT_EDITABLE");
       // Server emoji / stickers: only this server's (others become ":name:" text).
       trimmed = await serverExpressions.sanitizeServerMessage(channel.server_id, trimmed, { senderId: myId });
       const filterCtx = { io, ctx: { convType: "server", serverId: channel.server_id, channelId } };
@@ -1339,7 +1340,7 @@ function registerServerChannelHandlers(io, socket) {
 
   socket.on(
     "server:channel:message",
-    async ({ serverId, channelId, tempId, content, mediaUrl, mediaType, duration, replyTo, forwarded, poll: pollInput, silent } = {}) => {
+    async ({ serverId, channelId, tempId, content, mediaUrl, mediaType, duration, replyTo, forwarded, poll: pollInput, silent, spoiler: spoilerFlag, mediaSpoiler: mediaSpoilerFlag } = {}) => {
       // "Sessiz gönder" (share sheet): delivered and counted, but no push and no sound.
       const silentSend = silent === true;
       // Reservations taken during the checks (slowmode, @everyone cooldown) are given
@@ -1584,7 +1585,11 @@ function registerServerChannelHandlers(io, socket) {
         const replyMeta = forwardedReplyMeta(forwarded) || await resolveServerReplyMeta(replyTo, channelId);
 
         // `lang` for the translate button (lib/messageTranslate/lang.js; works before its migration).
-        const { data: row, error } = await require("../lib/messageTranslate/lang").insertMessage(supabase, "server_messages", {
+        // Spoiler picture / video (draft A): media_spoiler (migration 20261219c, retried without it).
+        const spoilerLib = require("../lib/spoiler");
+        const mediaSpoiler = !isVoice && Boolean(mediaUrl) && spoilerLib.canSpoilerMedia(mediaType)
+          && spoilerLib.mediaSpoilerFlag({ spoiler: spoilerFlag, mediaSpoiler: mediaSpoilerFlag });
+        const { data: row, error } = await require("../lib/messageTranslate/lang").insertMessage(supabase, "server_messages", spoilerLib.withSpoilerColumn("server_messages", {
           server_id: channel.server_id,
           channel_id: channelId,
           sender_id: myId,
@@ -1592,7 +1597,7 @@ function registerServerChannelHandlers(io, socket) {
           media_url: mediaUrl || null,
           media_type: isVoice ? "voice" : mediaType || null,
           reply_to: replyMeta,
-        });
+        }, mediaSpoiler));
 
         if (error) {
           console.error("[ServerChannel] DB insert error:", error.message);
@@ -1660,6 +1665,7 @@ function registerServerChannelHandlers(io, socket) {
           reply_to: replyMeta,
           replyTo: replyMeta,
           sender: buildSenderPayload(socket),
+          ...(mediaSpoiler ? { media_spoiler: true, mediaSpoiler: true } : {}),
           ...(pollSnapshot ? { poll: pollSnapshot } : {}),
           ...(silentSend ? { silent: true } : {}),
         };
@@ -1714,13 +1720,14 @@ function registerServerChannelHandlers(io, socket) {
         }
         // Readable card / push text: "@Rol adı", "#kanal-adı", "@kullanıcı" instead of the
         // stored <@&id> / <#id> / <@id> tokens (lib/notifyTokens.js), emoji / sticker names.
-        const notifyText = await require("../lib/notifyTokens").resolveNotifyTokens(
+        // Spoiler parts become "[spoiler]" here, before any card / push cuts the text.
+        const notifyText = spoilerLib.maskSpoilers(await require("../lib/notifyTokens").resolveNotifyTokens(
           supabase,
           channel.server_id,
           require("../lib/serverExpressions/model").plainText(trimmedContent && massPing.roles?.length
             ? serverMentions.roleTokensToText(trimmedContent, massPing.roles)
             : trimmedContent) || trimmedContent
-        );
+        ));
         const pingedIds = new Set(massPing.userIds || []);
         // Red count that survives a restart (server_channel_reads.mention_count). Discord:
         // a silent send still counts as a mention, it only skips sound / push.
