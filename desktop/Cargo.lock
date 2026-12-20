@@ -931,7 +931,7 @@ dependencies = [
 
 [[package]]
 name = "descall-desktop"
-version = "4.8.7"
+version = "4.8.8"
 dependencies = [
  "base64 0.22.1",
  "descall-capture",
@@ -1045,7 +1045,7 @@ dependencies = [
 
 [[package]]
 name = "descall-setup"
-version = "4.8.7"
+version = "4.8.8"
 dependencies = [
  "embed-resource",
  "flate2",
