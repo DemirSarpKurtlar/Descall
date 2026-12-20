@@ -53,6 +53,8 @@ import { getUser } from "../lib/storage";
 import { drainNativeTelemetry, getNativeCallSnapshot } from "../lib/iosNativeCall";
 import { nativeOfferVerdict } from "../lib/iosNativeCallState";
 import useConnectionStats from "./useConnectionStats";
+import { connectionBarStore } from "../lib/connectionBar/store.js";
+import { startQualityShare } from "../lib/connectionBar/share.js";
 import useScreenShareStats from "./useScreenShareStats";
 import { screenEncoderFor } from "../lib/screenShareEncoder";
 import { applyAdaptiveVideoEncoding, applyAdaptiveAudioEncoding, applyAdaptiveJitterBuffer } from "../lib/adaptiveBitrate";
@@ -279,6 +281,53 @@ export function useCall(socket, callOccupancyRef = null) {
   const modeRef = useRef(mode);
   useEffect(() => { modeRef.current = mode; }, [mode]);
   const networkStats = useConnectionStats(pcRef, { active: mode === "active" });
+  // Connection bar (draft A): the DM link is both my link with the peer and my own
+  // summary; shared with the other side (call:quality), theirs in.
+  const cbarPeerId = mode === "active" && peer?.id != null ? String(peer.id) : null;
+  useEffect(() => {
+    if (!cbarPeerId) return undefined;
+    connectionBarStore.begin("dm", cbarPeerId);
+    const stop = startQualityShare({
+      store: connectionBarStore,
+      getSocket: () => socketRef.current,
+      emit: (s, q) => s.emit("call:quality", { toUserId: cbarPeerId, q }),
+    });
+    const offRefresh = connectionBarStore.registerRefresh(() => {
+      const recovery = recoveryRef.current;
+      if (recovery?.networkChanged) recovery.networkChanged();
+      else {
+        try {
+          pcRef.current?.restartIce?.();
+        } catch {
+          /* closed */
+        }
+      }
+    });
+    return () => {
+      stop();
+      offRefresh();
+      connectionBarStore.end("dm", cbarPeerId);
+    };
+  }, [cbarPeerId]);
+  useEffect(() => {
+    if (!cbarPeerId || !networkStats?.quality) return;
+    const sample = connectionBarStore.fromStats({ ...networkStats });
+    connectionBarStore.noteLink(cbarPeerId, sample);
+    connectionBarStore.noteSelf(sample);
+  }, [cbarPeerId, networkStats]);
+  useEffect(() => {
+    if (!cbarPeerId) return;
+    connectionBarStore.setReconnecting(cbarPeerId, peerConnectionState === "disconnected" || peerConnectionState === "failed");
+  }, [cbarPeerId, peerConnectionState]);
+  useEffect(() => {
+    if (!socket || !cbarPeerId) return undefined;
+    const onQuality = ({ fromUserId, q } = {}) => {
+      if (String(fromUserId) !== cbarPeerId) return;
+      connectionBarStore.noteReport(fromUserId, q);
+    };
+    socket.on("call:quality", onQuality);
+    return () => socket.off("call:quality", onQuality);
+  }, [socket, cbarPeerId]);
   const lastAdaptiveVideoQualityRef = useRef(null);
   const lastAdaptiveAudioQualityRef = useRef(null);
   const lastJitterTargetRef = useRef(null);

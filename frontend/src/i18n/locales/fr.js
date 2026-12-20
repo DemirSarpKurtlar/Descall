@@ -43,6 +43,7 @@ import { TYA_FR } from "./tya.fr.js";
 import { MKU_FR } from "./mku.fr.js";
 import { SPO_FR } from "./spo.fr.js";
 import { VLK_FR } from "./vlk.fr.js";
+import { CBAR_FR } from "./cbar.fr.js";
 import { DSTORE_FR } from "./dstore.fr.js";
 import { KESFET_FR } from "./kesfet.fr.js";
 import { SV3D_FR } from "./sv3d.fr.js";
@@ -163,6 +164,7 @@ export const nested = {
   "mku": MKU_FR,
   "spo": SPO_FR,
   "vlk": VLK_FR,
+  "cbar": CBAR_FR,
   "dstore": DSTORE_FR,
   "kesfet": KESFET_FR,
   "sv3d": SV3D_FR,

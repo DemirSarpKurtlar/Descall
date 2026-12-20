@@ -94,3 +94,27 @@ assert(classifyAudioJitterQuality({ packetLossPct: 0, jitterMs: 70 }) === "poor"
 }
 
 console.log("connectionStats.selftest.mjs: ok");
+
+// Connection bar: the selected pair decides the path (relay / direct) and the RTT.
+{
+  const relayPc = makePc([
+    { id: "T", type: "transport", selectedCandidatePairId: "CP2" },
+    { id: "CP1", type: "candidate-pair", state: "succeeded", currentRoundTripTime: 0.02, localCandidateId: "L1", remoteCandidateId: "R1" },
+    { id: "CP2", type: "candidate-pair", state: "succeeded", currentRoundTripTime: 0.412, localCandidateId: "L2", remoteCandidateId: "R1" },
+    { id: "L1", type: "local-candidate", candidateType: "host" },
+    { id: "L2", type: "local-candidate", candidateType: "relay" },
+    { id: "R1", type: "remote-candidate", candidateType: "srflx" },
+  ]);
+  const r = await sampleConnectionStats(relayPc, null);
+  if (r.relay !== true) throw new Error("selected relay pair -> relay true");
+  if (r.rttMs !== 412) throw new Error("RTT from the selected pair");
+  const direct = await sampleConnectionStats(makePc([
+    { id: "CP", type: "candidate-pair", state: "succeeded", nominated: true, currentRoundTripTime: 0.038, localCandidateId: "L", remoteCandidateId: "R" },
+    { id: "L", type: "local-candidate", candidateType: "srflx" },
+    { id: "R", type: "remote-candidate", candidateType: "host" },
+  ]), null);
+  if (direct.relay !== false) throw new Error("nominated srflx/host -> direct");
+  const none = await sampleConnectionStats(makePc([{ type: "candidate-pair", state: "succeeded", currentRoundTripTime: 0.05 }]), null);
+  if (none.relay !== null) throw new Error("no candidate types -> unknown");
+  console.log("connection bar path checks: ok");
+}

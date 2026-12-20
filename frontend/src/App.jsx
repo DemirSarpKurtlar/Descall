@@ -281,6 +281,7 @@ const AppLayout = memoStableProps(AppLayoutView, "AppLayout");
 const CallTapCard = memoStableProps(CallTapCardView, "CallTapCard");
 const SpecialBadgeHost = memoStableProps(SpecialBadgeHostView, "SpecialBadgeHost");
 const CallCoinSummaryHost = lazy(() => import("./components/descoin/CallCoinSummaryHost.jsx"));
+const ConnectionCardHost = lazy(() => import("./components/connectionBar/ConnectionCardHost.jsx"));
 // Screen share start card (hazırlanıyor / başarısız + Tekrar dene), DM, group and server voice.
 const ScreenShareStartCard = lazy(() => import("./components/call/ScreenShareStartCard.jsx"));
 const StreakCelebrationHost = lazy(() => import("./components/streaks/StreakCelebrationHost.jsx"));
@@ -6745,6 +6746,13 @@ export default function App() {
         {me?.id && afterBoot ? (
           <Suspense fallback={null}>
             <CallCoinSummaryHost socket={socketApi} meId={me.id} onNavigate={navigate} />
+          </Suspense>
+        ) : null}
+
+        {/* Connection bar (draft A): one detail card / sheet, opened from a name tag. */}
+        {me?.id ? (
+          <Suspense fallback={null}>
+            <ConnectionCardHost />
           </Suspense>
         ) : null}
 

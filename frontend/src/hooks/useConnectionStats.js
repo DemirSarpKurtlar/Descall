@@ -10,6 +10,7 @@ const EMPTY_STATS = {
   packetLossPct: null,
   jitterMs: null,
   bitrateKbps: null,
+  relay: null,
 };
 
 /**
@@ -45,6 +46,7 @@ export default function useConnectionStats(pcRef, { active = false, intervalMs =
         packetLossPct: result.packetLossPct,
         jitterMs: result.jitterMs,
         bitrateKbps: result.bitrateKbps,
+        relay: result.relay ?? null,
       });
     };
 
