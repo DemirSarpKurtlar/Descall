@@ -145,6 +145,11 @@ export function pickActivity(processList, db, opts = {}) {
  * Scanner answer, old or new shape: a plain list (older shells) or
  * `{ names, foreground }` (scanProcessDetails, names newest first).
  */
+/** True when a scanProcessDetails answer carries a name list (array or { names }). */
+export function scanIsUsable(raw) {
+  return Array.isArray(raw) || Boolean(raw && typeof raw === 'object' && Array.isArray(raw.names));
+}
+
 export function normalizeScan(raw) {
   if (Array.isArray(raw)) return { names: raw.map(String), foreground: null };
   if (raw && typeof raw === 'object' && Array.isArray(raw.names)) {

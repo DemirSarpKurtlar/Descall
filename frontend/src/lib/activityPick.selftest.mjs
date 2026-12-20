@@ -9,6 +9,7 @@ import {
   SHIPPING_EXE_RE,
   isGameProcess,
   normalizeScan,
+  scanIsUsable,
   pickActivity,
   prettyProcessName,
   resolveProcessEntry,
@@ -84,6 +85,11 @@ assert.equal(isGameProcess('spotify.exe', PROCESS_DB), false);
 assert.equal(runningGameExes(Array.from({ length: 40 }, (_, i) => `g${i}-win64-shipping.exe`), PROCESS_DB).length, 16);
 
 // 9. Scanner answers, old and new shape.
+assert.equal(scanIsUsable(null), false);
+assert.equal(scanIsUsable(undefined), false);
+assert.equal(scanIsUsable({}), false);
+assert.equal(scanIsUsable([]), true);
+assert.equal(scanIsUsable({ names: [] }), true);
 assert.deepEqual(normalizeScan(['a.exe']), { names: ['a.exe'], foreground: null });
 assert.deepEqual(normalizeScan({ names: ['b.exe'], foreground: 'b.exe' }), { names: ['b.exe'], foreground: 'b.exe' });
 assert.deepEqual(normalizeScan({ names: ['b.exe'], foreground: '' }), { names: ['b.exe'], foreground: null });

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { hasDesktopBridge } from "../lib/desktopShell.js";
-import { normalizeScan, pickActivity, resolveProcessEntry, runningGameExes, GAME_HELPER_EXES } from '../lib/activityPick';
+import { normalizeScan, scanIsUsable, pickActivity, resolveProcessEntry, runningGameExes, GAME_HELPER_EXES } from '../lib/activityPick';
 // Descall+ game_status: extra game list for members only (null for everyone else).
 import { premiumProcessEntries } from '../premium/gaming/extraGames.js';
 import { getToken } from '../lib/storage';
@@ -355,7 +355,10 @@ export function useActivity({ socket, me, friends = [] }) {
     let scan;
     try {
       const api = window.electronAPI;
-      scan = normalizeScan(api.scanProcessDetails ? await api.scanProcessDetails() : await api.scanProcesses());
+      const details = api.scanProcessDetails ? await api.scanProcessDetails() : null;
+      // A shell (or bridge proxy) that has the method but answers nothing usable falls back
+      // to the plain name list, so detection never goes silent.
+      scan = scanIsUsable(details) ? normalizeScan(details) : normalizeScan(await api.scanProcesses());
     } catch { return; }
     const processList = scan.names;
 
