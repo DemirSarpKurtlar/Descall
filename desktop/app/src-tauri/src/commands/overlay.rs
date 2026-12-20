@@ -166,7 +166,7 @@ fn ensure<R: Runtime>(app: &AppHandle<R>) {
             .focusable(false)
             .visible(true)
             .use_https_scheme(true)
-            .additional_browser_args(crate::BROWSER_ARGS)
+            .additional_browser_args(crate::browser_args())
             .initialization_script(format!("window.__DESCALL_OVERLAY__ = {};", json!({ "locale": locale })))
             .on_navigation(|u| descall_shell::ipc_policy::is_shell_page(u.as_str()))
             .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)

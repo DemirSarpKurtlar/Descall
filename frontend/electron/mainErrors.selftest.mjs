@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { scrubPaths, summarizeError, createErrorRelay } = require("./mainErrors.cjs");
+const { scrubPaths, summarizeError, createErrorRelay, REPORT_REPEAT_MS } = require("./mainErrors.cjs");
 const here = dirname(fileURLToPath(import.meta.url));
 let failures = 0;
 const assert = (c, m) => { if (!c) { failures += 1; console.error(`FAIL ${m}`); } };
@@ -27,6 +27,21 @@ assert(relay.size() === 2, "queue capped");
 const got = [];
 relay.attach((x) => { got.push(x.n); return true; });
 assert(got.join() === "2,3" && relay.size() === 0, "flushed in order once attached");
+
+// The same summary again within REPORT_REPEAT_MS is dropped (main.log still has it).
+let clock = 1_766_000_000_000;
+const sent = [];
+const gpuRelay = createErrorRelay({ now: () => clock });
+gpuRelay.attach((x) => { sent.push(x.message); return true; });
+const gpu = { kind: "child-process-gone", name: "GPU", message: "crashed (exit 34)", stack: "" };
+gpuRelay.push({ ...gpu });
+clock += 60_000;
+gpuRelay.push({ ...gpu });
+gpuRelay.push({ ...gpu, message: "launch-failed (exit 63)" });
+assert(sent.join("|") === "crashed (exit 34)|launch-failed (exit 63)", `repeat dropped, other report kept (${sent.join("|")})`);
+clock += REPORT_REPEAT_MS;
+gpuRelay.push({ ...gpu });
+assert(sent.length === 3, "sent again after the repeat window");
 
 const main = readFileSync(join(here, "main.cjs"), "utf8");
 for (const hook of ["process.on('uncaughtException'", "process.on('unhandledRejection'", "app.on('child-process-gone'", "'unresponsive'"]) {

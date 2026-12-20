@@ -1,7 +1,7 @@
 //! WebView2 specifics of the main window: the boot-retry clean reload, page permissions
 //! without prompts (Electron's session permission handlers) and the Retry / Quit dialog.
 
-use tauri::{Manager, Runtime, WebviewWindow};
+use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
 
 /// DevTools for every webview of the app (windowKeys.cjs canOpenDevTools): dev runs, or a
 /// release build with `<app data>/devtools-enabled` (support opt-in). The tauri `devtools`
@@ -286,7 +286,17 @@ pub fn on_process_failed<R: Runtime>(window: &WebviewWindow<R>, kind: i32) {
         let a = app.clone();
         tauri::async_runtime::spawn(async move { crate::commands::overlay::hide(&a) });
     }
-    crate::errors::report(descall_shell::main_errors::summary("render-process-gone", name, &format!("WebView2 process failed (kind {kind})")));
+    let summary = descall_shell::main_errors::summary("render-process-gone", name, &format!("WebView2 process failed (kind {kind})"));
+    let restart_now = kind == 0 && browser_gone_restart(&app);
+    if restart_now {
+        // The restart can end the process before the report is posted: crash file first.
+        crate::errors::report_durable(summary);
+    } else {
+        crate::errors::report(summary);
+    }
+    if kind == descall_shell::gpu_fallback::GPU_PROCESS_EXITED_KIND {
+        on_gpu_crash(&app);
+    }
     match action {
         RendererGone::ReportOnly => {}
         RendererGone::Reload => {
@@ -294,7 +304,89 @@ pub fn on_process_failed<R: Runtime>(window: &WebviewWindow<R>, kind: i32) {
             log::warn!("[boot] {name}: reloading the page");
             reload(window);
         }
+        RendererGone::Ask if restart_now => {
+            log::warn!("[boot] {name}: WebView2 browser process gone, restarting the app");
+            // Off this WebView2 callback (the restart tears the webview down).
+            let a = app.clone();
+            tauri::async_runtime::spawn(async move { crate::state::restart(&a) });
+        }
         RendererGone::Ask => ask(window, kind),
+    }
+}
+
+/// WebView2 browser process gone (kind 0): restart on our own unless the shell already did
+/// within descall_shell::watchdog::BROWSER_RESTART_GAP_MS (then the Retry / Quit box, so a
+/// browser that dies at every start never loops). Records the restart when it says yes.
+fn browser_gone_restart<R: Runtime>(app: &AppHandle<R>) -> bool {
+    use descall_shell::watchdog::{browser_gone_restarts, parse_restart_stamp, BROWSER_RESTART_FILE};
+    let Some(dir) = crate::state::data_dir(app) else { return false };
+    let path = dir.join(BROWSER_RESTART_FILE);
+    let last = std::fs::read_to_string(&path).ok().and_then(|t| parse_restart_stamp(&t));
+    let now = crate::state::now_ms();
+    let quitting = crate::state::shell(app).quitting.load(std::sync::atomic::Ordering::Acquire);
+    if !browser_gone_restarts(last, now, quitting) {
+        return false;
+    }
+    // Without the stamp the next start could not tell it already restarted once: ask instead.
+    std::fs::write(&path, now.to_string()).is_ok()
+}
+
+// ---- GPU process crashes (descall_shell::gpu_fallback, Electron gpuCrashPolicy.cjs) -------------
+
+static GPU_CRASHES: std::sync::Mutex<Vec<u64>> = std::sync::Mutex::new(Vec::new());
+static GPU_SAFE_MODE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static GPU_RESTARTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The WebView2 runtime the flag is keyed on ("" when it cannot be read).
+fn webview_runtime() -> String {
+    tauri::webview_version().unwrap_or_default()
+}
+
+/// Before the first window: software rendering for this run while a fallback flag from an
+/// earlier run is active (main.rs browser_args()).
+pub fn init_gpu_mode<R: Runtime>(app: &AppHandle<R>) {
+    use descall_shell::gpu_fallback::{browser_args, flag_active, GPU_FALLBACK_FILE};
+    let active = crate::state::data_dir(app)
+        .and_then(|d| std::fs::read_to_string(d.join(GPU_FALLBACK_FILE)).ok())
+        .is_some_and(|t| flag_active(&t, crate::state::now_ms(), &webview_runtime()));
+    if active {
+        log::warn!("[gpu] hardware acceleration off: repeated GPU process crashes on an earlier run");
+    }
+    GPU_SAFE_MODE.store(active, std::sync::atomic::Ordering::Release);
+    crate::set_browser_args(browser_args(crate::BROWSER_ARGS, active));
+}
+
+/// One GPU process crash (WebView2 restarted it already). Repeated ones save the fallback flag
+/// and restart in software mode, unless a call / voice session is live (the flag then applies
+/// on the next start).
+fn on_gpu_crash<R: Runtime>(app: &AppHandle<R>) {
+    use std::sync::atomic::Ordering;
+    let now = crate::state::now_ms();
+    let busy = crate::commands::updates::live_busy(app);
+    let plan = {
+        let Ok(mut times) = GPU_CRASHES.lock() else { return };
+        let plan = descall_shell::gpu_fallback::decide(&times, now, GPU_SAFE_MODE.load(Ordering::Acquire), busy, GPU_RESTARTING.load(Ordering::Acquire));
+        *times = plan.crash_times.clone();
+        plan
+    };
+    log::warn!("[gpu] GPU process crash {} in the last 10 min", plan.crash_times.len());
+    if !plan.persist_fallback {
+        return;
+    }
+    let saved = crate::state::data_dir(app)
+        .map(|d| std::fs::write(d.join(descall_shell::gpu_fallback::GPU_FALLBACK_FILE), descall_shell::gpu_fallback::serialize_flag(now, &webview_runtime(), plan.crash_times.len())).is_ok())
+        .unwrap_or(false);
+    if !saved {
+        // Without the flag a restart would come back on the same GPU path.
+        log::warn!("[gpu] could not save the fallback flag");
+        return;
+    }
+    log::warn!("[gpu] {} GPU crashes in a row: hardware acceleration off for the next starts", plan.crash_times.len());
+    crate::errors::report_durable(descall_shell::main_errors::summary("gpu-fallback", "software-rendering", &format!("{} GPU process crashes in 10 min, hardware acceleration off for 7 days", plan.crash_times.len())));
+    if plan.restart && !GPU_RESTARTING.swap(true, Ordering::AcqRel) {
+        log::warn!("[gpu] restarting with hardware acceleration off");
+        let a = app.clone();
+        tauri::async_runtime::spawn(async move { crate::state::restart(&a) });
     }
 }
 
