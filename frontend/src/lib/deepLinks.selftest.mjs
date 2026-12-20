@@ -91,6 +91,11 @@ const landings = {
   "https://www.descall.com/s/crew42/": "/s/crew42",
   "https://descall.com/invite/s/AbCd12": "/servers/join/AbCd12",
   "https://descall.com/servers/join/AbCd12": "/servers/join/AbCd12",
+  // Doğrudan ses linki.
+  "https://descall.com/v/k7Q2mX": "/v/k7Q2mX",
+  "https://descall.com/v/k7Q2mX/": "/v/k7Q2mX",
+  "descall://v/k7Q2mX": "/v/k7Q2mX",
+  "descall://v/a": "/servers",
   // Public server page join button (public/server-page-client.js).
   "descall://s/anadolucraft": "/s/anadolucraft",
   "descall://s/AnadoluCraft": "/s/anadolucraft",
@@ -171,7 +176,7 @@ assert.ok(appLinks, "AndroidManifest has a verified App Links filter");
 assert.match(appLinks[1], /<data android:scheme="https" \/>/);
 assert.deepEqual([...appLinks[1].matchAll(/android:host="([^"]+)"/g)].map((m) => m[1]), ["descall.com"]);
 const prefixes = [...appLinks[1].matchAll(/android:pathPrefix="([^"]+)"/g)].map((m) => m[1]);
-assert.deepEqual(prefixes, ["/servers/join/", "/invite/", "/i/", "/s/"]);
+assert.deepEqual(prefixes, ["/servers/join/", "/invite/", "/i/", "/s/", "/v/"]);
 for (const prefix of prefixes) {
   assert.ok(p(`https://descall.com${prefix}abcd12`), `App Link ${prefix} must resolve in the app`);
 }

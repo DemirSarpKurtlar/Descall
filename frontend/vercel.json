@@ -508,6 +508,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/v/:path*",
+      "destination": "/index.html"
+    },
+    {
       "source": "/s/:path*",
       "destination": "/index.html"
     }

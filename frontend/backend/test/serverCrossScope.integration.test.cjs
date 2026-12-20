@@ -302,6 +302,15 @@ async function run() {
       assert.equal(ok.status, 201);
       assert.equal(ok.body.invite.channelId, "cA-text");
     });
+    await check("voice link for another server's voice channel → 404, nothing stored", async () => {
+      const before = rows("server_invites").length;
+      const r = await call("alice", "POST", "/servers/srv-A/channels/cB-voice/voice-link", {});
+      assert.equal(r.status, 404, JSON.stringify(r.body));
+      assert.equal(rows("server_invites").length, before);
+      const ok = await call("alice", "POST", "/servers/srv-A/channels/cA-voice/voice-link", {});
+      assert.equal(ok.status, 201, JSON.stringify(ok.body));
+      assert.equal(ok.body.link.channelId, "cA-voice");
+    });
 
     // ---- Server settings channel refs
     await check("server PATCH rules/afk/system/welcome channel of another server → 400", async () => {

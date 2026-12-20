@@ -66,6 +66,15 @@ export function trAccusative(name) {
   return `${printed}'${endsVowel ? "y" : ""}${i}`;
 }
 
+/** "Demir" -> "Demir'den", "Ayşe" -> "Ayşe'den", "Burak" -> "Burak'tan", "Doğa" -> "Doğa'dan". */
+export function trAblative(name) {
+  const { printed, sound } = soundOf(name);
+  if (!printed) return "";
+  const v = lastVowel(sound);
+  const a = v && BACK.includes(v) ? "a" : "e";
+  return `${printed}'${HARD.includes(sound.slice(-1)) ? "t" : "d"}${a}n`;
+}
+
 const UNIT_WORDS = ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"];
 const TEN_WORDS = ["", "on", "yirmi", "otuz", "kırk", "elli"];
 const HARD = "fstkçşhp";
