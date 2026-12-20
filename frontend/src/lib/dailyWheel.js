@@ -70,6 +70,17 @@ export function finalAngle(id, { turns = SPIN_TURNS, off = REST_OFFSET } = {}) {
   return 360 * turns + restAngle(id, off);
 }
 
+/**
+ * Labels are drawn along the rim and read upright at the top. A slice whose label would end up
+ * on the lower half once the wheel rests at `turn` degrees is turned 180 degrees there, so every
+ * label reads upright where the wheel stops (it used to use the slice's own angle only, which
+ * left the landed slice upside down under the pointer after most spins).
+ */
+export function labelFlipped(mid, turn = 0) {
+  const a = ((((Number(mid) || 0) + (Number(turn) || 0)) % 360) + 360) % 360;
+  return a > 90 && a < 270;
+}
+
 /** Slice under the pointer for a wheel rotation. */
 export function sliceAt(angle) {
   const pa = (((360 - (angle % 360)) % 360) + 360) % 360;

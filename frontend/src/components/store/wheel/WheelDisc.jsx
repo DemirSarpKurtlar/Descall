@@ -7,7 +7,7 @@ import { memo, useId } from "react";
 import { Coins, Diamond, ShieldCheck, Ticket, TShirt } from "../../ui/Icon.jsx";
 import { DescallMark } from "../../social/AdminBadge.jsx";
 import { useLocale } from "../../../context/LocaleContext";
-import { BY_ID, SLICES, SLICE_LABEL, arcPath, point } from "../../../lib/dailyWheel.js";
+import { BY_ID, SLICES, SLICE_LABEL, arcPath, labelFlipped, point } from "../../../lib/dailyWheel.js";
 
 export const REWARD_ICONS = { coins: Coins, ticket: Ticket, tshirt: TShirt, shield: ShieldCheck, diamond: Diamond };
 
@@ -22,7 +22,7 @@ export function RewardGlyph({ id, size = 40, sq = false }) {
   );
 }
 
-export const WheelSvg = memo(function WheelSvg({ hi = null }) {
+export const WheelSvg = memo(function WheelSvg({ hi = null, turn = 0 }) {
   const { t } = useLocale();
   const id = `dwh-base-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
@@ -67,7 +67,7 @@ export const WheelSvg = memo(function WheelSvg({ hi = null }) {
             </g>
             {label ? (
               <text
-                transform={`rotate(${m}) translate(0,-92)${m > 90 && m < 270 ? " rotate(180)" : ""}`}
+                transform={`rotate(${m}) translate(0,-92)${labelFlipped(m, turn) ? " rotate(180)" : ""}`}
                 textAnchor="middle"
                 dominantBaseline="middle"
                 fontSize="19"
@@ -103,10 +103,11 @@ function Pointer({ ptrRef }) {
 }
 
 /**
- * size in px; rot = resting rotation (degrees); hi = highlighted slice; dim = solid after the
+ * size in px; rot = resting rotation (degrees); turn = where a ref-driven wheel will rest
+ * (labels read upright there; defaults to rot); hi = highlighted slice; dim = solid after the
  * result; lock = node drawn over the wheel (countdown).
  */
-export default function WheelDisc({ size, rot = 0, hi = null, dim = false, done = false, lock = null, rotRef = null, ptrRef = null, label = null, mini = false }) {
+export default function WheelDisc({ size, rot = 0, turn = null, hi = null, dim = false, done = false, lock = null, rotRef = null, ptrRef = null, label = null, mini = false }) {
   return (
     <div
       className={`dwh-wheel${dim ? " is-dim" : ""}${done ? " is-done" : ""}${mini ? " is-mini" : ""}`}
@@ -119,7 +120,7 @@ export default function WheelDisc({ size, rot = 0, hi = null, dim = false, done 
       <div className="dwh-glow" />
       <Pointer ptrRef={ptrRef} />
       <div className="dwh-rot" ref={rotRef} style={{ transform: `rotate(${rot}deg)` }}>
-        <WheelSvg hi={hi} />
+        <WheelSvg hi={hi} turn={turn == null ? rot : turn} />
       </div>
       <div className="dwh-hub">
         <DescallMark size={Math.max(6, Math.round(size * 0.12 * 0.755))} className="dwh-mark" />
