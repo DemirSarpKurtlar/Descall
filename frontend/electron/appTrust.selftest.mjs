@@ -142,7 +142,7 @@ assert.match(main, /ses\.protocol\.handle\('descall', descallProtocolHandler\);[
 assert.match(main, /appOrigins: appOrigins\(\{ isDev \}\)/);
 // scan-processes lives in processScanner.cjs and gets the guard from main.
 const scanner = readFileSync(new URL("./processScanner.cjs", import.meta.url), "utf8");
-assert.match(scanner, /ipcMain\.handle\('scan-processes', async \(event\) => \{\s*if \(typeof assertSender === 'function'\) assertSender\(event, 'scan-processes'\);/);
+assert.match(scanner, /ipcMain\.handle\('scan-processes', async \(event, opts\) => \{\s*if \(typeof assertSender === 'function'\) assertSender\(event, 'scan-processes'\);/);
 assert.match(main, /registerProcessScannerIPC\(\{ assertSender: assertTrustedSender \}\)/);
 // Every premium:* channel, now or later, must be registered through the guard.
 for (const name of readdirSync(new URL(".", import.meta.url)).filter((f) => f.endsWith(".cjs"))) {

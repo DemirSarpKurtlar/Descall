@@ -9,9 +9,12 @@
 //!   BACKGROUND_SETTLE_MS (12 s);
 //! - prelaunch (no page yet, so no call can exist).
 //!
-//! While a game or another full-screen app is in front (`gaming`: Windows full-screen state
-//! or a game found by the page's activity scan; Dec 2026, owner report "otomatik güncelleme
-//! oyunda da yapıyo") every automatic path waits except the locked session and prelaunch.
+//! While a game or another full-screen app is in front (`gaming`: Windows full-screen state,
+//! a game found by the page's activity scan, or the shell's own scan of game_procs; Dec 2026,
+//! owner report "otomatik güncelleme oyunda da yapıyo") every automatic path waits except the
+//! locked session. The cold-start gate too (owner, 19 Dec 2026: "ping rises a lot, it must
+//! NEVER update while a game is running"): a game seen while the gate is open closes it
+//! ([`gate_after_gaming`]), and a staged update never installs as "prelaunch" over a game.
 //!
 //! Downloading waits for games too (4.7.5, owner report 18 Dec 2026 "oyundayken hala indirme
 //! başlatıyo her sürüm"): the rule above held only the install, so the 5-minute check and the
@@ -244,6 +247,16 @@ pub fn prelaunch_found(until: Option<u64>, now: u64) -> Option<u64> {
     }
 }
 
+/// A game / full-screen app seen while the cold-start gate is open closes the gate: nothing is
+/// installed "at once" over it, the update follows the normal deferral after the game.
+pub fn gate_after_gaming(until: Option<u64>, gaming: bool) -> Option<u64> {
+    if gaming {
+        None
+    } else {
+        until
+    }
+}
+
 pub fn in_prelaunch(until: Option<u64>, now: u64) -> bool {
     until.is_some_and(|u| now < u)
 }
@@ -304,17 +317,18 @@ pub fn decide_with(state: &State, now: u64, explicit_confirm: bool, idle_ms: u64
             return wait("call-grace");
         }
     }
-    if state.prelaunch {
-        return install("prelaunch");
-    }
     // Nobody is watching the screen: safe even with a game left open.
     if state.session_locked {
         return install("session-locked");
     }
     // A game / full-screen app in front: never restart under the player. Idle time does not
     // count (a controller is not input to Windows; a loading screen is not the user leaving).
+    // The cold-start gate waits too (a game started during its download).
     if state.gaming {
         return wait("gaming");
+    }
+    if state.prelaunch {
+        return install("prelaunch");
     }
     if state.grace_until.is_some() {
         return install("call-grace-elapsed");
@@ -606,6 +620,22 @@ mod tests {
         assert_eq!(decide(&sync_readings(&ready, Readings::default(), 1), 1, false).reason, "foreground-active");
     }
 
+    /// A game open at a cold start (or started during the gate's download) closes the gate:
+    /// no "install at once", the update waits like any other.
+    #[test]
+    fn a_game_closes_the_cold_start_gate() {
+        let until = prelaunch_until(1_000, false);
+        assert_eq!(gate_after_gaming(until, false), until);
+        assert_eq!(gate_after_gaming(until, true), None);
+        assert_eq!(gate_after_gaming(None, false), None);
+        assert!(!in_prelaunch(gate_after_gaming(until, true), 2_000));
+        // Found after the gate closed for a game: it does not open again.
+        assert_eq!(prelaunch_found(gate_after_gaming(until, true), 2_000), None);
+        // The startup check itself is a background check: held while a game runs.
+        assert!(!is_user_check("startup"));
+        assert_eq!(download_hold(false, true, None, 2_000), Some("gaming"));
+    }
+
     #[test]
     fn away_checks_are_throttled() {
         assert!(away_check_due(AwayTrigger::Blur, None, 5));
@@ -667,9 +697,11 @@ mod tests {
         let c = apply(&apply(&apply(&State::default(), Event::VoiceBusy(true), 0), Event::UpdateReady, 0), Event::VoiceBusy(false), 1_000);
         let c = sync_readings(&c, Readings { gaming: true, ..Readings::default() }, 1_000);
         assert_eq!(decide(&c, 1_000 + CALL_GRACE_MS + 1, false).reason, "gaming");
-        // Locked session, prelaunch and an explicit restart still install; voice keeps its reason.
+        // Locked session and an explicit restart still install; voice keeps its reason. The
+        // cold-start gate waits for the game (owner, 19 Dec 2026).
         assert_eq!(decide(&sync_readings(&ready, Readings { session_locked: true, ..playing }, 1), 1, false).reason, "session-locked");
-        assert_eq!(decide(&sync_readings(&ready, Readings { prelaunch: true, ..playing }, 1), 1, false).reason, "prelaunch");
+        assert_eq!(decide(&sync_readings(&ready, Readings { prelaunch: true, ..playing }, 1), 1, false).reason, "gaming");
+        assert_eq!(decide(&sync_readings(&ready, Readings { prelaunch: true, gaming: false, ..playing }, 1), 1, false).reason, "prelaunch");
         assert_eq!(decide(&s, 1, true).reason, "user-confirmed");
         assert_eq!(decide(&sync_readings(&ready, Readings { voice_busy: true, ..playing }, 1), 1, false).reason, "voice-busy");
         // Game closed: the background path resumes.

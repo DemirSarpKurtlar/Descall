@@ -42,10 +42,12 @@ import {
   hasLiveVoiceCapture,
   isNativeIosShell,
   liveVoiceCaptureTrack,
+  micTestInterrupted,
   micTestPlan,
+  micTestRelease,
   shouldProbeMicForLabels,
 } from "../../../lib/voiceCaptureRegistry";
-import { PTT_RELEASE_DELAY_MAX_MS } from "../../../lib/voiceProfile";
+import { PTT_RELEASE_DELAY_MAX_MS, defaultVoiceProfile } from "../../../lib/voiceProfile";
 import { getNoiseSuppressionDiagnostics, getNoiseSuppressionEngine } from "../../../lib/noiseSuppression";
 import { readOutputVolume, subscribeOutputVolume, writeOutputVolume } from "../../../lib/outputVolume";
 import {
@@ -57,6 +59,7 @@ import {
   writeMirrorPreference,
 } from "../../../lib/cameraFacing";
 import useCameraMirrorPref from "../../../hooks/useCameraMirrorPref";
+import useKeyboardLayout from "../../../hooks/useKeyboardLayout";
 import { readJoinSoundPrefs, subscribeJoinSoundPrefs, writeJoinSoundPrefs } from "../../../lib/joinSoundPrefs";
 import { previewJoinSound } from "../../../lib/joinSounds";
 import { soundAssetUrl } from "../../../lib/audioManager";
@@ -119,6 +122,25 @@ function goToCard(id) {
   }
 }
 
+/**
+ * Release what a mic test opened (lib/voiceCaptureRegistry.js micTestRelease): its own
+ * noise suppression session only while that is still the active one, else just its
+ * orphaned raw capture. Never a call's session.
+ */
+function releaseTestSession(ns, { ownsSession, testSession, testRaw }) {
+  const plan = micTestRelease({
+    ownsSession,
+    testSession,
+    activeSession: ns.getNoiseSuppressionSessionId(),
+    testRaw,
+    activeRaw: ns.getNoiseSuppressionRawTrack(),
+  });
+  if (plan.disposeSession) ns.disposeNoiseSuppressionSession({ stopRaw: true });
+  for (const track of plan.stopTracks) {
+    try { track.stop(); } catch { /* ignore */ }
+  }
+}
+
 export default function VoiceTab({
   active = true,
   desktopApp = false,
@@ -142,6 +164,15 @@ export default function VoiceTab({
   const iosDevice = useMemo(() => iosWebOrNative(), []);
   const mac = useMemo(() => isMacPlatform(), []);
   const pct = useCallback((n) => t("s4v.pct", { n: Math.round(n) }), [t]);
+
+  // ── Push-to-talk key names ───────────────────────────────────────────
+  // The key caps show the character the user's own layout prints ("Ö" for the Comma key on a
+  // Turkish keyboard), read from navigator.keyboard.getLayoutMap when the shell has it.
+  const keyNames = useMemo(
+    () => ({ left: t("s4v.keyLeft"), right: t("s4v.keyRight"), mouse3: t("s4v.keyMouse3"), mouse4: t("s4v.keyMouse4"), mouse5: t("s4v.keyMouse5"), menu: t("s4v.keyMenu") }),
+    [t],
+  );
+  const keyLayout = useKeyboardLayout(Boolean(desktopApp && active));
 
   // ── Devices ──────────────────────────────────────────────────────────
   const [audioInputs, setAudioInputs] = useState([]);
@@ -196,6 +227,11 @@ export default function VoiceTab({
   const micAnalyserRef = useRef(null);
   const micRafRef = useRef(null);
   const micTestOwnsSessionRef = useRef(false);
+  // The noise suppression session the test opened (its id and raw capture), and the
+  // module, so stopping the test never touches a call's session.
+  const micTestSessionRef = useRef(null);
+  const micTestRawRef = useRef(null);
+  const nsModuleRef = useRef(null);
   const activeRef = useRef(active);
   activeRef.current = active;
 
@@ -203,9 +239,9 @@ export default function VoiceTab({
     if (micStreamRef.current) return;
     setMicError("");
     try {
-      const { acquireVoiceMicStream, getNoiseSuppressionOutputTrack, disposeNoiseSuppressionSession } = await import(
-        "../../../lib/noiseSuppression"
-      );
+      const ns = await import("../../../lib/noiseSuppression");
+      nsModuleRef.current = ns;
+      const { acquireVoiceMicStream, getNoiseSuppressionOutputTrack, getNoiseSuppressionRawTrack, getNoiseSuppressionSessionId } = ns;
       const callTrack = getNoiseSuppressionOutputTrack() || liveVoiceCaptureTrack();
       const plan = micTestPlan({ callTrack });
       let stream;
@@ -222,13 +258,20 @@ export default function VoiceTab({
           voiceCapture: false,
         });
       }
+      // The session this test opened (none in clone mode, none with suppression off).
+      const own = stream.getAudioTracks?.()[0] || null;
+      const mine = plan.ownsSession && own && getNoiseSuppressionOutputTrack() === own;
+      const testSession = mine ? getNoiseSuppressionSessionId() : null;
+      const testRaw = mine ? getNoiseSuppressionRawTrack() : plan.ownsSession ? own : null;
       if (!activeRef.current) {
         // The tab was left while the capture was opening.
         stream.getTracks().forEach((tr) => tr.stop());
-        if (plan.ownsSession) disposeNoiseSuppressionSession({ stopRaw: true });
+        releaseTestSession(ns, { ownsSession: plan.ownsSession, testSession, testRaw });
         return;
       }
       micTestOwnsSessionRef.current = plan.ownsSession;
+      micTestSessionRef.current = testSession;
+      micTestRawRef.current = testRaw;
       micStreamRef.current = stream;
       setMicTesting(true);
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -242,7 +285,24 @@ export default function VoiceTab({
       const buf = new Float32Array(analyser.fftSize);
       let lastDb = null;
       let lastRms = -1;
+      let frames = 0;
       const tick = () => {
+        // A call took the microphone while the test ran (joined or answered behind
+        // Settings): end the test so it never sits next to the call's capture.
+        frames += 1;
+        if (
+          frames % 15 === 0 &&
+          micTestInterrupted({
+            ownsSession: micTestOwnsSessionRef.current,
+            testSession: micTestSessionRef.current,
+            activeSession: getNoiseSuppressionSessionId(),
+            callCapture: liveVoiceCaptureTrack(),
+          })
+        ) {
+          micRafRef.current = null;
+          stopMicTestRef.current?.();
+          return;
+        }
         analyser.getFloatTimeDomainData(buf);
         const rms = bufferRms(buf);
         const db = dbLabelValue(rmsToDb(rms));
@@ -271,7 +331,11 @@ export default function VoiceTab({
     micRafRef.current = null;
     const hadTest = Boolean(micStreamRef.current);
     const ownsSession = micTestOwnsSessionRef.current;
+    const testSession = micTestSessionRef.current;
+    const testRaw = micTestRawRef.current;
     micTestOwnsSessionRef.current = false;
+    micTestSessionRef.current = null;
+    micTestRawRef.current = null;
     micStreamRef.current?.getTracks().forEach((tr) => tr.stop());
     micStreamRef.current = null;
     micAnalyserRef.current = null;
@@ -280,16 +344,17 @@ export default function VoiceTab({
     setMicDb(null);
     setMicRms(0);
     setMicTesting(false);
-    // Only tear down the noise suppression session the test itself opened.
-    // Closing Settings or leaving the voice tab used to dispose the call's
-    // session too, and the call went silent.
+    // Only tear down the noise suppression session the test itself opened, and only
+    // while it is still the active one. Closing Settings or leaving the voice tab
+    // used to dispose the call's session too, and the call went silent (also when
+    // a call started while the test ran: its session had replaced the test's).
     if (!hadTest || !ownsSession) return;
-    import("../../../lib/noiseSuppression")
-      .then(({ disposeNoiseSuppressionSession }) => {
-        disposeNoiseSuppressionSession({ stopRaw: true });
-      })
-      .catch(() => {});
+    const release = (ns) => releaseTestSession(ns, { ownsSession, testSession, testRaw });
+    if (nsModuleRef.current) release(nsModuleRef.current);
+    else import("../../../lib/noiseSuppression").then(release).catch(() => {});
   }, []);
+  const stopMicTestRef = useRef(stopMicTest);
+  stopMicTestRef.current = stopMicTest;
 
   // Hear yourself: the analysed signal back to the chosen speaker while the test runs.
   useEffect(() => {
@@ -582,7 +647,9 @@ export default function VoiceTab({
   const speaking = micTesting && isAboveThreshold(micRms, voiceProfile.inputSensitivity);
   const showSpeakerVolume = !iosDevice;
   const showPtt = Boolean(desktopApp);
-  const caps = acceleratorCaps(voiceProfile.pttAccelerator, { mac, spaceLabel: t("s4v.keySpace") });
+  const caps = acceleratorCaps(voiceProfile.pttAccelerator, { mac, spaceLabel: t("s4v.keySpace"), names: keyNames, layout: keyLayout });
+  const defaultPtt = defaultVoiceProfile().pttAccelerator;
+  const pttIsDefault = acceleratorCaps(voiceProfile.pttAccelerator).join("+") === acceleratorCaps(defaultPtt).join("+");
   const iosCurrent = IOS_NATIVE ? iosOptions.find((o) => o.id === (iosModel?.value ?? "")) : null;
   const releaseMs = Number(voiceProfile.pttReleaseDelayMs) || 0;
   const chipFor = (status, okKey = "s4v.chipReady") =>
@@ -887,14 +954,29 @@ export default function VoiceTab({
               </S4vRow>
               <div className={`s4v-fld${voiceProfile.pushToTalk ? "" : " is-dim"}`}>
                 <span className="s4v-fld-l">{t("s4v.pttKey")}</span>
-                <S4vKeyRecorder
-                  value={voiceProfile.pttAccelerator}
-                  onChange={(v) => patchVoice({ pttAccelerator: v })}
-                  caps={caps}
-                  label={`${t("s4v.pttKey")}: ${caps.join(" + ")}. ${t("s4v.pttChange")}`}
-                  prompt={t("s4v.pttRecord")}
-                  testId="s4v-ptt-key"
-                />
+                <span className="s4v-rec-row">
+                  <S4vKeyRecorder
+                    value={voiceProfile.pttAccelerator}
+                    onChange={(v) => patchVoice({ pttAccelerator: v })}
+                    caps={caps}
+                    label={`${t("s4v.pttKey")}: ${caps.join(" + ")}. ${t("s4v.pttChange")}`}
+                    prompt={t("s4v.pttRecord")}
+                    messages={{ unknown: t("s4v.pttCantUse"), click: t("s4v.pttNoClick") }}
+                    testId="s4v-ptt-key"
+                  />
+                  {pttIsDefault ? null : (
+                    <button
+                      type="button"
+                      className="s4v-btn is-sm s4v-rec-reset"
+                      onClick={() => patchVoice({ pttAccelerator: defaultPtt })}
+                      aria-label={t("s4v.pttDefaultKey")}
+                      title={t("s4v.pttDefaultKey")}
+                      data-testid="s4v-ptt-key-default"
+                    >
+                      <RotateCcw size={15} aria-hidden="true" />
+                    </button>
+                  )}
+                </span>
               </div>
               <p className="s4v-hint s4v-hint-key">{t("s4v.pttKeyHint")}</p>
               <div className={`s4v-fld s4v-fld-last${voiceProfile.pushToTalk ? "" : " is-dim"}`}>

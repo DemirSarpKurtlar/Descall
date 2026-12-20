@@ -50,7 +50,7 @@ import {
   resolveScreenCaptureSize,
   screenBitrateForPeerCount,
   isMobileScreenCapture,
-  tuneLateScreenSender,
+  retuneMeshScreenSenders,
 } from "../lib/webrtcScreenShare";
 import { localDecodeFamilies, localVideoCaps, screenEncoderFor } from "../lib/screenShareEncoder";
 import { pickSfuScreenCodec, sanitizeVideoDecode } from "../lib/screenShareCodec";
@@ -881,6 +881,10 @@ export function useServerVoice(socket) {
       remoteAudioRefs.current.delete(userId);
     }
     remoteScreenStreamsRef.current.delete(userId);
+    // One copy fewer of our share: the others get its share of the uplink back.
+    if (peer?.screenSender && screenStreamRef.current) {
+      void retuneMeshScreenSenders([...pcMapRef.current.values()]);
+    }
   }, []);
 
   const connectLiveKitRoom = useCallback(
@@ -1331,7 +1335,8 @@ export function useServerVoice(socket) {
         if (v && peer) {
           peer.screenSender = addDedicatedSender(pc, v, ss);
           if (a) peer.screenAudioSender = addDedicatedSender(pc, a, ss);
-          void tuneLateScreenSender(pc, peer.screenSender, Math.max(1, pcMapRef.current.size));
+          // A new viewer is one more copy on the same uplink: re-cap every copy.
+          void retuneMeshScreenSenders([...pcMapRef.current.values()]);
         }
       }
       pc.ontrack = (e) => {
@@ -2554,6 +2559,7 @@ export function useServerVoice(socket) {
             maxBitrate,
             maxFramerate: frameRate,
             pc: peerData.pc,
+            copies: peerCount,
           });
           await renegotiateWithPeer(userId, peerData);
         } catch (err) {

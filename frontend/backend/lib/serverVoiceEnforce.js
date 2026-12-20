@@ -20,6 +20,7 @@
  * All three are best effort and never throw.
  */
 
+const { liveKitEnabled } = require("./liveKitSwitch");
 const supabase = require("../db/supabase");
 const { activeServerVoiceCalls } = require("../runtime/sharedState");
 const { Permissions, hasPermission, resolveChannelPermissions } = require("./serverPermissions");
@@ -60,7 +61,7 @@ function channelIdFromRoom(room) {
 }
 
 function isLiveKitConfigured() {
-  return Boolean(process.env.LIVEKIT_URL && process.env.LIVEKIT_API_KEY && process.env.LIVEKIT_API_SECRET);
+  return liveKitEnabled();
 }
 
 /* ------------------------------------------------------------------ LiveKit */

@@ -8,6 +8,13 @@
  *     capture and the other side stops hearing you;
  *   - the mic test replaced the shared noise suppression session, and closing
  *     Settings (or leaving the voice tab) disposed it even when no test ran.
+ *   - (Dec 2026, Windows desktop 4.7.1) a mic test started while idle owned
+ *     the session it opened; joining a call (or answering one) while the test
+ *     ran put the call's session in its place, and closing Settings disposed
+ *     "the active session", which by then was the call's: the call kept a
+ *     live but silent track. The test now releases only its own session
+ *     (micTestRelease) and stops as soon as a call takes the microphone
+ *     (micTestInterrupted).
  *
  * Pure apart from the module-level set, so it runs in Node selftests.
  */
@@ -39,6 +46,20 @@ export function registerVoiceCapture(stream) {
   const tracks = stream?.getAudioTracks?.() || [];
   for (const track of tracks) {
     if (isLive(track)) captures.add(track);
+  }
+  prune();
+}
+
+/**
+ * A call's capture was re-opened (noise suppression raw fallback re-captures the
+ * mic with the browser's own processing): the new track is the call's capture
+ * now. Without this the registry emptied when the old track stopped, and Settings
+ * treated the call as "not capturing".
+ */
+export function replaceVoiceCapture(oldTrack, newTrack) {
+  prune();
+  if (oldTrack && newTrack && oldTrack !== newTrack && captures.has(oldTrack) && isLive(newTrack)) {
+    captures.add(newTrack);
   }
   prune();
 }
@@ -75,6 +96,33 @@ export function shouldProbeMicForLabels({ devices = [], nativeIos = false, liveC
 export function micTestPlan({ callTrack = null } = {}) {
   if (isLive(callTrack)) return { mode: "clone", ownsSession: false };
   return { mode: "acquire", ownsSession: true };
+}
+
+/**
+ * What stopping the mic test may release. The test only ever tears down the
+ * noise suppression session it opened itself (`testSession`, the session id
+ * right after its capture), and only while that is still the active one
+ * (`activeSession`). When a call replaced the session meanwhile, the call's
+ * session is left alone and only the test's own raw capture (orphaned by the
+ * replacement) is stopped.
+ */
+export function micTestRelease({ ownsSession = false, testSession = null, activeSession = null, testRaw = null, activeRaw = null } = {}) {
+  const sessionIsTest = Boolean(ownsSession) && testSession != null && activeSession === testSession;
+  const stopTracks = [];
+  if (ownsSession && !sessionIsTest && isLive(testRaw) && testRaw !== activeRaw) stopTracks.push(testRaw);
+  return { disposeSession: sessionIsTest, stopTracks };
+}
+
+/**
+ * A mic test that opened its own capture must end when a call takes the
+ * microphone (a call capture appeared, or the session the test opened is no
+ * longer the active one): the test's meter is dead by then, and its capture
+ * would be a second one next to the call's.
+ */
+export function micTestInterrupted({ ownsSession = false, testSession = null, activeSession = null, callCapture = null } = {}) {
+  if (!ownsSession) return false;
+  if (isLive(callCapture)) return true;
+  return testSession != null && activeSession !== testSession;
 }
 
 /** Test hook. */

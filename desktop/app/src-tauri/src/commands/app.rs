@@ -139,15 +139,25 @@ pub fn activity_set_busy<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>
     }
 }
 
-/// game:set-busy: the page's activity scan found a known game running. Holds automatic update
-/// restarts (descall_shell::deferral "gaming") together with the Windows full-screen state.
+/// game:set-busy: the page's activity scan found a game running. Holds automatic update
+/// checks, downloads and restarts (descall_shell::deferral "gaming") together with the Windows
+/// full-screen state. `exes` = the running games' exe names: remembered (known-games.json) so a
+/// later cold start knows the game before the page has scanned (descall_shell::game_procs).
 #[tauri::command]
-pub fn game_set_busy<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>, busy: bool) {
+pub fn game_set_busy<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>, busy: bool, exes: Option<Vec<String>>) {
     if window.label() != state::MAIN {
         return;
     }
+    if busy {
+        if let Some(exes) = exes.filter(|e| !e.is_empty()) {
+            crate::commands::updates::learn_games(&app, &exes);
+        }
+    }
     if shell(&app).game_busy.swap(busy, Ordering::AcqRel) != busy {
         crate::commands::updates::note_busy(&app);
+        if busy {
+            crate::commands::updates::note_game_started(&app);
+        }
     }
 }
 

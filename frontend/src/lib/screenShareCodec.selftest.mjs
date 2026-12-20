@@ -27,6 +27,9 @@ import {
   sanitizeVideoDecode,
   scalabilityModeFor,
   screenMaxBitrate,
+  MESH_COPY_FLOOR,
+  meshCopyMaxHeight,
+  meshCopyScaleDownBy,
   screenShareLimits,
   summarizeVideoRtp,
 } from "./screenShareCodec.js";
@@ -99,9 +102,15 @@ eq(BASELINE_DECODE, ["vp8", "h264"], "baseline decode");
 expect(av1EncodeAllowed({ hw: { supported: true, smooth: true, powerEfficient: true }, cores: 2, width: 2560, height: 1440, fps: 60, encoders: 4 }), "hardware AV1 always");
 expect(!av1EncodeAllowed({ hw: { supported: false } }), "unsupported AV1 refused");
 expect(!av1EncodeAllowed({ hw: { supported: true, smooth: false, powerEfficient: false }, cores: 16 }), "not smooth refused");
-expect(av1EncodeAllowed({ hw: null, cores: 8, width: 1920, height: 1080, fps: 30 }), "8 cores: software 1080p30");
-expect(!av1EncodeAllowed({ hw: null, cores: 8, width: 2560, height: 1440, fps: 60 }), "8 cores: no software 1440p60");
-expect(!av1EncodeAllowed({ hw: null, cores: 6, width: 1920, height: 1080, fps: 30, encoders: 3 }), "mesh multiplies the encode cost");
+// `cores` = navigator.hardwareConcurrency (logical threads): a 4-core / 8-thread laptop.
+expect(!av1EncodeAllowed({ hw: null, cores: 8, width: 1920, height: 1080, fps: 30 }), "8 threads: no software 1080p30 AV1 for a game");
+expect(av1EncodeAllowed({ hw: null, cores: 8, width: 1280, height: 720, fps: 30, contentHint: "detail" }), "8 threads: software 720p30 AV1 for text / apps");
+expect(!av1EncodeAllowed({ hw: null, cores: 8, width: 1280, height: 720, fps: 30, contentHint: "motion" }), "8 threads: motion gets half the budget");
+expect(av1EncodeAllowed({ hw: null, cores: 16, width: 1920, height: 1080, fps: 30, contentHint: "detail" }), "8 cores / 16 threads: software 1080p30 for text");
+expect(!av1EncodeAllowed({ hw: null, cores: 16, width: 1920, height: 1080, fps: 30 }), "8 cores / 16 threads: motion 1080p30 stays off software AV1");
+expect(av1EncodeAllowed({ hw: null, cores: 16, width: 1280, height: 720, fps: 30 }), "8 cores / 16 threads: motion 720p30 fits");
+expect(!av1EncodeAllowed({ hw: null, cores: 16, width: 2560, height: 1440, fps: 60, contentHint: "detail" }), "no software 1440p60");
+expect(!av1EncodeAllowed({ hw: null, cores: 12, width: 1920, height: 1080, fps: 30, encoders: 3, contentHint: "detail" }), "mesh multiplies the encode cost");
 expect(!av1EncodeAllowed({ hw: null, cores: 2, width: 854, height: 480, fps: 15 }), "2 cores: never software AV1");
 
 // ---- SFU codec pick: only what every viewer decodes
@@ -141,8 +150,35 @@ eq(scalabilityModeFor({ transport: "mesh", family: "av1" }), null, "mesh: L1T1 d
 // ---- bitrate ceilings
 eq(screenMaxBitrate({ resolution: "1080p", fps: 30 }), 4_500_000, "1080p30 1:1");
 eq(screenMaxBitrate({ resolution: "1440p", fps: 60 }), 10_500_000, "1440p60 1:1");
-eq(screenMaxBitrate({ resolution: "1440p", fps: 60, peerCount: 3 }), 1_600_000, "mesh 3+ capped");
-eq(screenMaxBitrate({ resolution: "1440p", fps: 60, peerCount: 6 }), 900_000, "mesh 5+ capped");
+// Mesh: every copy shares one uplink, so the copies split the ceiling of one stream.
+eq(screenMaxBitrate({ resolution: "1080p", fps: 30, peerCount: 2 }), 2_250_000, "mesh 2 viewers: 2 x 2.25 = one 1080p30 stream");
+eq(screenMaxBitrate({ resolution: "1080p", fps: 30, peerCount: 4 }), 1_125_000, "mesh 4 viewers");
+eq(screenMaxBitrate({ resolution: "1440p", fps: 60, peerCount: 3 }), 3_500_000, "mesh 3 viewers of 1440p60");
+eq(screenMaxBitrate({ resolution: "720p", fps: 30, peerCount: 12 }), MESH_COPY_FLOOR, "mesh floor");
+
+// ---- mesh copy size: N viewers = N encoders on the sharer's PC
+eq([1, 2, 3, 4, 5, 8, 20].map(meshCopyMaxHeight), [Infinity, Infinity, 720, 624, 558, 440, 360], "mesh copy height caps");
+eq(meshCopyScaleDownBy({ height: 1080, copies: 2 }), 1, "2 copies keep 1080p");
+eq(meshCopyScaleDownBy({ height: 1080, copies: 3 }), 1.5, "3 copies of 1080p are 720p");
+eq(meshCopyScaleDownBy({ height: 1080, copies: 5 }), 1.94, "5 copies of 1080p are ~558p");
+eq(meshCopyScaleDownBy({ height: 1440, copies: 4 }), 2.31, "4 copies of 1440p are ~624p");
+eq(meshCopyScaleDownBy({ height: 720, copies: 3 }), 1, "a 720p capture is not scaled for 3 copies");
+eq(meshCopyScaleDownBy({ height: 720, copies: 4 }), 1.15, "a 720p capture for 4 copies is ~624p");
+eq(meshCopyScaleDownBy({ height: 1080, copies: 6, transport: "sfu" }), 1, "SFU: one encode, never scaled");
+eq(meshCopyScaleDownBy({ height: 0, copies: 6 }), 1, "unknown height: untouched");
+{
+  // Total encoded pixels per frame stay near one 1080p stream (<= 1.4x) for 3..12 viewers.
+  const one = 1920 * 1080;
+  for (let n = 3; n <= 12; n += 1) {
+    const k = meshCopyScaleDownBy({ height: 1080, copies: n });
+    const total = n * (1920 / k) * (1080 / k);
+    expect(total <= one * 1.4, `mesh ${n} copies encode ${Math.round(total / one * 100)} % of one 1080p stream`);
+  }
+}
+for (const n of [2, 3, 4, 5, 6]) {
+  const one = screenMaxBitrate({ resolution: "1080p", fps: 30, peerCount: 1 });
+  expect(screenMaxBitrate({ resolution: "1080p", fps: 30, peerCount: n }) * n <= one + 1000, `mesh ${n} viewers: total upload <= one stream`);
+}
 eq(screenMaxBitrate({ resolution: "1440p", fps: 60, peerCount: 12, transport: "sfu" }), 10_500_000, "SFU: one upload, no mesh cap");
 expect(screenMaxBitrate({ resolution: "720p", fps: 15 }) < screenMaxBitrate({ resolution: "720p", fps: 30 }), "fewer frames, lower ceiling");
 

@@ -94,10 +94,29 @@ pub fn clipboard_write_text<R: Runtime>(app: AppHandle<R>, text: String) -> clip
     }
 }
 
-/// scan-processes: lowercase image names minus processScanner.cjs BLOCKLIST.
+/// scan-processes: lowercase image names minus processScanner.cjs BLOCKLIST. With `detail`
+/// (scanProcessDetails): `{ names, foreground }`, names in their own casing, newest started
+/// first, and the foreground window's exe (frontend/src/lib/activityPick.js ranks the game in
+/// front first). Either scan also refreshes the shell's own game reading.
 #[tauri::command]
-pub async fn processes_scan() -> Vec<String> {
-    tauri::async_runtime::spawn_blocking(|| processes::filter_names(crate::platform::process_names())).await.unwrap_or_default()
+pub async fn processes_scan<R: Runtime>(app: AppHandle<R>, detail: Option<bool>) -> Value {
+    let detail = detail.unwrap_or(false);
+    let (names, foreground) = tauri::async_runtime::spawn_blocking(move || {
+        if detail {
+            let names = descall_shell::game_procs::order_newest_first(crate::platform::process_entries());
+            (names, descall_shell::game_procs::foreground_for_page(crate::platform::foreground_exe()))
+        } else {
+            (processes::filter_names(crate::platform::process_names()), None)
+        }
+    })
+    .await
+    .unwrap_or_default();
+    crate::commands::updates::note_shell_scan(&app, &names);
+    if detail {
+        json!({ "names": names, "foreground": foreground })
+    } else {
+        json!(names)
+    }
 }
 
 /// download-file: http(s) only; a plain file name directly inside Downloads (safeDownload

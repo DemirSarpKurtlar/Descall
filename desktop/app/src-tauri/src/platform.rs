@@ -358,6 +358,75 @@ pub fn process_names() -> Vec<String> {
     names
 }
 
+/// Image names of running processes with their start time (FILETIME as 100 ns ticks; None
+/// when the process cannot be opened, e.g. a protected one), in snapshot order. One
+/// Toolhelp32 snapshot plus a limited-information open per process: no child process, no
+/// console window. scanProcessDetails orders with it (descall_shell::game_procs).
+pub fn process_entries() -> Vec<(String, Option<u64>)> {
+    #[allow(unused_mut)]
+    let mut out = Vec::new();
+    #[cfg(windows)]
+    unsafe {
+        use windows::Win32::Foundation::{CloseHandle, FILETIME};
+        use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS};
+        use windows::Win32::System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+        if let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
+            let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+            let mut ok = Process32FirstW(snap, &mut e).is_ok();
+            while ok {
+                let end = e.szExeFile.iter().position(|c| *c == 0).unwrap_or(e.szExeFile.len());
+                let name = String::from_utf16_lossy(&e.szExeFile[..end]);
+                let mut started = None;
+                if e.th32ProcessID != 0 {
+                    if let Ok(h) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, e.th32ProcessID) {
+                        let (mut c, mut x, mut k, mut u) = (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
+                        if GetProcessTimes(h, &mut c, &mut x, &mut k, &mut u).is_ok() {
+                            started = Some(((c.dwHighDateTime as u64) << 32) | c.dwLowDateTime as u64);
+                        }
+                        let _ = CloseHandle(h);
+                    }
+                }
+                out.push((name, started));
+                ok = Process32NextW(snap, &mut e).is_ok();
+            }
+            let _ = CloseHandle(snap);
+        }
+    }
+    out
+}
+
+/// Image name of the process that owns the foreground window (the game being played when it
+/// is in front), or None.
+pub fn foreground_exe() -> Option<String> {
+    #[cfg(windows)]
+    unsafe {
+        use windows::Win32::Foundation::CloseHandle;
+        use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+        use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+        let hwnd = GetForegroundWindow();
+        if hwnd.0.is_null() {
+            return None;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        if pid == 0 {
+            return None;
+        }
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
+        let _ = CloseHandle(h);
+        if !ok {
+            return None;
+        }
+        let path = String::from_utf16_lossy(&buf[..len as usize]);
+        path.rsplit(['\\', '/']).next().map(str::to_string).filter(|n| !n.is_empty())
+    }
+    #[cfg(not(windows))]
+    None
+}
+
 #[cfg(test)]
 mod tests {
     /// The minimized relaunch (an update installed while Descall was minimized) tells tao the

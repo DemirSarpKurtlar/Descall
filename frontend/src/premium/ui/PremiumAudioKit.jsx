@@ -10,6 +10,9 @@ import { useT } from "../../context/localeContextInstance";
 import { linearToDb, meterPercent, rms, smoothLevel } from "../audio/noiseGateMath.js";
 import RangeSlider from "./RangeSlider.jsx";
 import { premiumBridge } from "../../lib/desktopShell.js";
+import { accelTokenCode, pttCodeLabel } from "../../lib/voiceTabModel.js";
+import { pttModifierOfCode } from "../../lib/voiceProfile.js";
+import useKeyboardLayout from "../../hooks/useKeyboardLayout";
 import "./premiumAudio.css";
 
 export function isDesktopApp() {
@@ -103,18 +106,22 @@ export function DesktopOnly({ children }) {
   return <Note>{t("premiumAudio.common.desktopOnly")}</Note>;
 }
 
-/** Key cap display for an accelerator ("CommandOrControl+Alt+M"). */
+/** Key cap display for an accelerator ("CommandOrControl+Alt+M", "RAlt", "num5"). */
 export function KeyCaps({ accel }) {
   const t = useT();
+  const layout = useKeyboardLayout(Boolean(accel));
   if (!accel) return <span className="pa-keycaps pa-muted">{t("premiumAudio.hotkeys.unbound")}</span>;
   const mac = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform || "");
+  const names = { left: t("s4v.keyLeft"), right: t("s4v.keyRight"), menu: t("s4v.keyMenu") };
   const parts = String(accel).split("+").map((p) => {
     if (p === "CommandOrControl") return mac ? "Cmd" : "Ctrl";
     if (p === "Control") return "Ctrl";
+    if (p === "Super") return mac ? "Cmd" : "Win";
     if (p === "Mouse4") return t("premiumAudio.hotkeys.mouse4");
     if (p === "Mouse5") return t("premiumAudio.hotkeys.mouse5");
     if (p === "Mouse3") return t("premiumAudio.hotkeys.mouse3");
-    return p;
+    if (p === "Alt" || p === "Shift" || p === "AltGr" || p === "Command") return p === "Command" ? "Cmd" : p;
+    return pttCodeLabel(accelTokenCode(p), { mac, spaceLabel: t("s4v.keySpace"), names, layout });
   });
   return (
     <span className="pa-keycaps">
@@ -130,7 +137,24 @@ const CODE_KEYS = {
   BracketLeft: "BracketLeft", BracketRight: "BracketRight", Semicolon: "Semicolon", Quote: "Quote",
   Comma: "Comma", Period: "Period", Slash: "Slash", Backslash: "Backslash", CapsLock: "CapsLock",
   NumpadAdd: "numadd", NumpadSubtract: "numsub", NumpadMultiply: "nummult", NumpadDivide: "numdiv", NumpadDecimal: "numdec",
+  // 4.8.x: keys the recorder used to drop without a word. IntlBackslash = the "<" key of
+  // Turkish / German (ISO) keyboards.
+  NumpadEnter: "numenter", IntlBackslash: "IntlBackslash", Pause: "Pause", ScrollLock: "ScrollLock",
+  NumLock: "NumLock", PrintScreen: "PrintScreen",
+  MediaPlayPause: "MediaPlayPause", MediaTrackNext: "MediaNextTrack", MediaTrackPrevious: "MediaPreviousTrack",
+  MediaStop: "MediaStop", AudioVolumeUp: "VolumeUp", AudioVolumeDown: "VolumeDown", AudioVolumeMute: "VolumeMute",
 };
+
+/** A modifier key on its own, by side (hold-to-talk only; the shells watch it with Raw Input / uiohook). */
+const LONE_MODIFIER_ACCEL = {
+  ControlLeft: "LControl", ControlRight: "RControl", AltLeft: "LAlt", AltRight: "RAlt",
+  ShiftLeft: "LShift", ShiftRight: "RShift", MetaLeft: "LSuper", MetaRight: "RSuper", OSLeft: "LSuper", OSRight: "RSuper",
+};
+
+/** The lone-modifier accelerator of a KeyboardEvent.code ("AltRight" -> "RAlt"), else "". */
+export function loneModifierAccelerator(code) {
+  return LONE_MODIFIER_ACCEL[String(code || "")] || "";
+}
 
 /** KeyboardEvent -> accelerator, or "" while only modifiers are down. */
 export function acceleratorFromEvent(e) {
@@ -150,60 +174,107 @@ export function acceleratorFromEvent(e) {
 }
 
 /**
- * Click, then press a combination (or a mouse side button when allowMouse).
- * Esc cancels, Backspace / Delete alone clears.
+ * Click, then press a combination (or a mouse side button when allowMouse, which is the
+ * hold-to-talk action). Hold-to-talk also takes a modifier on its own: press and let go of
+ * Left Alt, Right Ctrl ... Esc cancels, Backspace / Delete alone clears. A key the shell cannot
+ * use says so instead of doing nothing. Only the pressed key is read, nothing is kept.
  */
 export function KeyRecorder({ value, onChange, allowMouse = false, label }) {
   const t = useT();
   const [recording, setRecording] = useState(false);
+  const [notice, setNotice] = useState("");
   const ref = useRef(null);
+  // The parent passes a new onChange each render; a ref keeps a half-pressed modifier alive.
+  const changeRef = useRef(onChange);
+  changeRef.current = onChange;
+  const labelRef = useRef(label);
+  labelRef.current = label;
   useEffect(() => {
     if (!recording) return undefined;
+    let pendingModifier = "";
+    const done = (accel) => {
+      setRecording(false);
+      setNotice("");
+      changeRef.current?.(accel);
+    };
     const onKey = (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (e.repeat) return;
       if (e.key === "Escape") { setRecording(false); return; }
       if ((e.key === "Backspace" || e.key === "Delete") && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
-        setRecording(false);
-        onChange("");
+        done("");
         return;
       }
+      if (pttModifierOfCode(e.code)) {
+        pendingModifier = e.code;
+        return;
+      }
+      pendingModifier = "";
       const accel = acceleratorFromEvent(e);
-      if (!accel) return;
-      setRecording(false);
-      onChange(accel);
+      if (!accel) {
+        setNotice(t("s4v.pttCantUse"));
+        return;
+      }
+      done(accel);
+    };
+    // Hold-to-talk: a modifier pressed and let go with nothing else binds that modifier.
+    const onKeyUp = (e) => {
+      if (!pendingModifier) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.code !== pendingModifier) return;
+      const lone = loneModifierAccelerator(e.code);
+      pendingModifier = "";
+      if (allowMouse && lone) done(lone);
+      else setNotice(t("premiumAudio.hotkeys.reason.hold_only", { action: labelRef.current, accel: pttCodeLabel(e.code, { names: { left: t("s4v.keyLeft"), right: t("s4v.keyRight") } }) }));
     };
     const onMouse = (e) => {
       if (!allowMouse) return;
       // Browser buttons: 1 middle, 3 back (Mouse4), 4 forward (Mouse5).
       const map = { 1: "Mouse3", 3: "Mouse4", 4: "Mouse5" };
       const accel = map[e.button];
-      if (!accel) return;
+      if (!accel) {
+        if (e.button === 2 && ref.current?.contains(e.target)) {
+          e.preventDefault();
+          setNotice(t("s4v.pttNoClick"));
+        }
+        return;
+      }
       e.preventDefault();
-      setRecording(false);
-      onChange(accel);
+      done(accel);
+    };
+    const onContext = (e) => {
+      if (ref.current?.contains(e.target)) e.preventDefault();
     };
     const onBlur = () => setRecording(false);
     window.addEventListener("keydown", onKey, true);
+    window.addEventListener("keyup", onKeyUp, true);
     window.addEventListener("mousedown", onMouse, true);
+    window.addEventListener("contextmenu", onContext, true);
     window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("keyup", onKeyUp, true);
       window.removeEventListener("mousedown", onMouse, true);
+      window.removeEventListener("contextmenu", onContext, true);
       window.removeEventListener("blur", onBlur);
     };
-  }, [recording, allowMouse, onChange]);
+  }, [recording, allowMouse, t]);
   return (
-    <button
-      ref={ref}
-      type="button"
-      className={`pa-recorder${recording ? " is-recording" : ""}`}
-      onClick={() => setRecording((r) => !r)}
-      aria-label={label}
-      aria-pressed={recording}
-    >
-      {recording ? <span className="pa-muted">{allowMouse ? t("premiumAudio.hotkeys.pressKeyOrMouse") : t("premiumAudio.hotkeys.pressKey")}</span> : <KeyCaps accel={value} />}
-    </button>
+    <span className="pa-recorder-wrap">
+      <button
+        ref={ref}
+        type="button"
+        className={`pa-recorder${recording ? " is-recording" : ""}`}
+        onClick={() => { setNotice(""); setRecording((r) => !r); }}
+        aria-label={label}
+        aria-pressed={recording}
+      >
+        {recording ? <span className="pa-muted">{allowMouse ? t("premiumAudio.hotkeys.pressKeyOrMouse") : t("premiumAudio.hotkeys.pressKey")}</span> : <KeyCaps accel={value} />}
+      </button>
+      {notice ? <span className="pa-recorder-note" role="status">{notice}</span> : null}
+    </span>
   );
 }
 

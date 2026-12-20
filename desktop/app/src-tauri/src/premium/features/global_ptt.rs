@@ -18,7 +18,7 @@ use serde_json::{json, Value};
 
 use super::global_mute::custom;
 use super::{CallEdge, Gen};
-use crate::premium::logic::hotkey_logic::is_mouse_binding;
+use crate::premium::logic::hotkey_logic::is_hold_only;
 use crate::premium::logic::ptt_logic::{binding_to_spec, Edge, PttState};
 use crate::premium::logic::rules::{clamp_num, truthy};
 use crate::premium::raw_input::Listener;
@@ -123,7 +123,7 @@ impl F {
             }
             return;
         }
-        if !is_mouse_binding(&binding(h)) {
+        if !is_hold_only(&binding(h)) {
             let state = self.state.clone();
             let timer = self.timer.clone();
             h.hotkeys.set_handler(
@@ -169,7 +169,7 @@ impl Feature for F {
             "nativeAvailable": cfg!(windows) && err.is_none(),
             "nativeError": err,
             "hookRunning": lock(&self.listener).is_some(),
-            "mouseNeedsNative": m == "toggle" && is_mouse_binding(&b),
+            "mouseNeedsNative": m == "toggle" && is_hold_only(&b),
         })))
     }
     fn on_bus(&self, h: &Host, ev: &Bus) {

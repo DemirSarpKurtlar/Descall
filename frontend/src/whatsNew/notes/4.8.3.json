@@ -1,0 +1,25 @@
+{
+  "version": "4.8.3",
+  "date": "2026-12-20",
+  "hero": "Screencast",
+  "tr": {
+    "title": "Akıcı ekran paylaşımı",
+    "summary": "Ekran paylaşırken ses kesilmiyor, bas-konuşa istediğin tuşu atayabiliyorsun ve oyun oynarken güncelleme gelmiyor.",
+    "items": [
+      { "kind": "fix", "icon": "Screencast", "title": "Paylaşırken ses kesilmiyor", "text": "Birden fazla kişi izlerken ekran paylaşımı internet bağlantını sesten önce doldurmuyor; ping fırlamıyor, bilgisayarın kasmıyor." },
+      { "kind": "fix", "icon": "CheckCircle", "title": "Ayarlar aramayı etkilemiyor", "text": "Mikrofon testi açıkken bir aramaya katılınca Ayarlar'ı kapatmak artık sesini kesmiyor." },
+      { "kind": "better", "icon": "Gear", "title": "Bas-konuşa her tuş", "text": "AltGr, Türkçe tuşlar, tek başına Ctrl / Alt / Shift ve farenin yan tuşları artık atanabiliyor." },
+      { "kind": "better", "icon": "Play", "title": "Oyun öncelikli", "text": "Aktivitende her zaman oyunun görünüyor ve oyun açıkken güncelleme ne iniyor ne kuruluyor." }
+    ]
+  },
+  "en": {
+    "title": "Smoother screen sharing",
+    "summary": "Your voice keeps flowing while you share, push to talk takes any key and updates wait while you play.",
+    "items": [
+      { "kind": "fix", "icon": "Screencast", "title": "No more voice drops while sharing", "text": "With several viewers, a screen share no longer fills your connection before your voice; ping stays steady and your PC stays smooth." },
+      { "kind": "fix", "icon": "CheckCircle", "title": "Settings leave your call alone", "text": "Closing Settings after joining a call with the mic test running no longer cuts your voice." },
+      { "kind": "better", "icon": "Gear", "title": "Any key for push to talk", "text": "AltGr, local keyboard keys, Ctrl / Alt / Shift on their own and mouse side buttons can now be bound." },
+      { "kind": "better", "icon": "Play", "title": "Games come first", "text": "Your activity always shows your game, and updates neither download nor install while a game runs." }
+    ]
+  }
+}
