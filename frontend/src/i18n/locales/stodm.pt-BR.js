@@ -7,6 +7,7 @@ export const STODM_PT_BR = {
     "repliedMine": "Respondeu ao seu story",
     "mentionedIn": "Mencionou você no story",
     "mentionedOut": "Você mencionou essa pessoa no seu story",
+    "mentionedOutName": "Você mencionou {name} no seu story",
     "answered": "Você respondeu à pergunta de {name}",
     "answeredMine": "Respondeu à pergunta do seu story",
     "joined": "Você vai participar do convite de chat de voz de {name}",

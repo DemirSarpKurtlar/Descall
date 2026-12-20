@@ -14,15 +14,17 @@
  *   Can (screen 2): a reply to an expired video story (blur + "Süresi doldu" + what it was),
  *     a mention card (Hikâyeyi gör / Teşekkür et -> POST /react heart, fallback text hidden),
  *     a question answer (question card + the answer as the message), a voice join (live
- *     "4 kişi katılıyor" from GET /stickers, fallback text hidden).
- * Checks the story time chip, a tile click = descall:story-view, no page errors.
+ *     "4 kişi katılıyor" from GET /stickers, fallback text hidden), and my own mention card on a
+ *     badge story with a mention sticker ("Hikâyende Can'dan bahsettin", owner report Dec 2026).
+ * Every mini copy is measured against its tile (miniGeometry: line boxes, ribbon, sticker, glass
+ * blur and the time chip scale with the tile). Checks the story time chip, a tile click = descall:story-view, no page errors.
  * Devices: desktop (1440 x 900 dark), desktop-light, iphone (393 x 852), iphone-light.
  *
  * Run from frontend/:
  *   VITE_API_BASE_URL=http://127.0.0.1:5361 VITE_SOCKET_URL=http://127.0.0.1:5361 npx vite build --outDir dist-e2e
  *   node e2e/storyDmCards.e2e.cjs
  * Env: PLAYWRIGHT_CORE, CHROME_PATH, DESCALL_E2E_DIST, DESCALL_E2E_SHOTS, DESCALL_E2E_DEVICES,
- *      DESCALL_E2E_PORT. Prints "[e2e-sdm] OK" and exits 0, or "[e2e-sdm] FAIL <reason>".
+ *      DESCALL_E2E_PORT, DESCALL_E2E_DPR (desktop device scale, default 1). Prints "[e2e-sdm] OK" and exits 0, or "[e2e-sdm] FAIL <reason>".
  */
 
 const fs = require('fs');
@@ -39,6 +41,7 @@ const PORT = Number(process.env.DESCALL_E2E_PORT || 5361);
 const SHOTS = process.env.DESCALL_E2E_SHOTS || '';
 const DEVICES = (process.env.DESCALL_E2E_DEVICES || 'desktop,desktop-light,iphone,iphone-light').split(',').map((s) => s.trim()).filter(Boolean);
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
+const DESKTOP_DPR = Number(process.env.DESCALL_E2E_DPR || 1); // sharper desktop close-ups for the docs
 const log = (...a) => console.log('[e2e-sdm]', ...a);
 
 const face = (a, b) => `data:image/svg+xml;utf8,${encodeURIComponent(
@@ -54,7 +57,7 @@ async function blurOf(svg) {
 }
 
 const ME = { id: '00000000-0000-4000-8000-0000000000f1', username: 'deniz', displayName: 'Deniz', display_name: 'Deniz', birthDate: '2000-05-05', emailVerified: true, language: 'tr', blockedUsers: [], status: 'online', avatarUrl: face('#ffb07a', '#c25a3a') };
-const mk = (n, username, displayName, a, b) => ({ id: `00000000-0000-4000-8000-00000000f0${n}`, username, displayName, display_name: displayName, status: 'online', avatarUrl: face(a, b), createdAt: '2025-02-22T10:00:00.000Z' });
+const mk = (n, username, displayName, a, b) => ({ id: `00000000-0000-4000-8000-000000000f0${n}`, username, displayName, display_name: displayName, status: 'online', avatarUrl: face(a, b), createdAt: '2025-02-22T10:00:00.000Z' });
 const AYSE = mk(1, 'ayse', 'Ayşe', '#f06292', '#8e244d');
 const CAN = mk(2, 'can', 'Can', '#4dd0a1', '#1b6b52');
 const MERT = mk(3, 'mert', 'Mert', '#5c8cff', '#27318f');
@@ -84,6 +87,7 @@ function dmMessages(peer) {
       base(2, CAN, ME, 'Seni hikâyemde andım', 30, { story: S.mention }),
       base(3, CAN, ME, 'Minecraft, yeni sunucuda!', 20, { story: S.answer }),
       base(4, CAN, ME, 'Sesli sohbet davetine katılıyorum: Oyun gecesi', 18, { story: S.voice }),
+      base(5, ME, CAN, 'Seni hikâyemde andım', 5, { story: S.mentionOut }),
     ];
   }
   return [];
@@ -170,8 +174,8 @@ function startServer() {
 
 const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const DEV = {
-  desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false, light: false },
-  'desktop-light': { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false, light: true },
+  desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: DESKTOP_DPR, isMobile: false, hasTouch: false, light: false },
+  'desktop-light': { viewport: { width: 1440, height: 900 }, deviceScaleFactor: DESKTOP_DPR, isMobile: false, hasTouch: false, light: true },
   iphone: { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IPHONE_UA, light: false },
   'iphone-light': { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IPHONE_UA, light: true },
 };
@@ -265,6 +269,54 @@ async function scrollTo(page, id, block) {
   }, [id, block]);
   await sleep(600);
 }
+/** Close-up of one card (the label + the mini tile), for the before / after strips. */
+async function cardShot(page, id, name) {
+  if (!SHOTS) return;
+  const clip = await page.evaluate((id) => {
+    const c = document.querySelector(`.message-bubble[data-message-id="${id}"] [data-testid="sto-reply-card"]`);
+    if (!c) return null;
+    const r = c.getBoundingClientRect();
+    const x = Math.max(0, r.left - 16);
+    const y = Math.max(0, r.top - 12);
+    return { x, y, width: Math.min(window.innerWidth - x, r.width + 32), height: Math.min(window.innerHeight - y, r.height + 24) };
+  }, id);
+  if (clip) await shot(page, name, clip);
+}
+/**
+ * The mini copy is the viewer's story drawn small: every line box, sticker, ribbon and blur scales
+ * with the tile (owner report Dec 2026: the chat row's 21 px line-height made a badge story's
+ * ribbon a tall pink block and its mention sticker a 27 px slab in a 72 px tile, the glass blur
+ * stayed 18 px, the time chip 11 px). Ratios are of the tile width (the viewer story is ~400 px).
+ */
+const miniGeometry = (id) => {
+  const m = document.querySelector(`.message-bubble[data-message-id="${id}"] .sdm-mst`);
+  if (!m) return { ok: false, why: 'no tile' };
+  const W = m.getBoundingClientRect().width;
+  const bad = [];
+  for (const el of m.querySelectorAll('.stv-c *, .ste-layers *')) {
+    if (el instanceof SVGElement) continue;
+    const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!own) continue;
+    const cs = getComputedStyle(el);
+    const fs = parseFloat(cs.fontSize);
+    const lh = cs.lineHeight === 'normal' ? fs * 1.25 : parseFloat(cs.lineHeight);
+    if (lh > fs * 1.6 + 0.5) bad.push(`${el.className}: line ${lh.toFixed(1)}px on a ${fs.toFixed(1)}px font`);
+  }
+  const box = (sel) => { const e = m.querySelector(sel); return e ? e.getBoundingClientRect() : null; };
+  const rib = box('.stv-rib');
+  if (rib && rib.height > W * 0.12) bad.push(`ribbon ${rib.width.toFixed(1)} x ${rib.height.toFixed(1)} on a ${W}px tile`);
+  if (rib && rib.width < rib.height) bad.push(`ribbon taller than wide (${rib.width.toFixed(1)} x ${rib.height.toFixed(1)})`);
+  const men = box('.ste-sk-men');
+  if (men && men.height > W * 0.2) bad.push(`mention sticker ${men.height.toFixed(1)}px tall on a ${W}px tile`);
+  for (const g of m.querySelectorAll('.ste-sk-men, .ste-sk-card, .ste-sk-voice, .ste-sk-streak')) {
+    const r = /blur\(([\d.]+)px\)/.exec(getComputedStyle(g).backdropFilter || '');
+    if (r && Number(r[1]) > W * 0.06) bad.push(`glass blur ${r[1]}px on a ${W}px tile`);
+  }
+  const when = m.querySelector('.sdm-when');
+  const wfs = when ? parseFloat(getComputedStyle(when).fontSize) : 0;
+  if (when && (wfs > Math.max(8, W * 0.13) + 0.1 || when.scrollWidth > when.clientWidth + 1)) bad.push(`time chip ${wfs}px on a ${W}px tile`);
+  return { ok: !bad.length, w: W, men: men ? Math.round(men.height * 10) / 10 : null, rib: rib ? `${rib.width.toFixed(1)}x${rib.height.toFixed(1)}` : null, when: wfs, bad };
+};
 const panelClip = (page) => page.evaluate(() => {
   const p = document.querySelector('.main-panel') || document.querySelector('.chat-panel');
   if (!p) return null;
@@ -320,13 +372,17 @@ async function runDevice(browser, base, dev) {
     const by = (id) => (s1.cards || []).find((c) => c.id === id) || {};
     const ph = by('sdm-a-2');
     check(ph.role === 'reaction' && /Ayşe'nin hikâyesine tepki verdin/.test(ph.lab) && ph.rx === 'heart' && ph.frameless && ph.imgOk && /Moda'da gün batımı/.test(ph.tq), `reaction card: ${JSON.stringify(ph)}`);
-    check(/^\d{2}:\d{2}$/.test(ph.when), `story time chip "${ph.when}" (story time, not the message time)`);
+    check(/^(dün )?\d{2}:\d{2}$/.test(ph.when), `story time chip "${ph.when}" (story time, not the message time)`);
     check(ph.w === 84 && Math.abs(ph.h - 149) <= 1, `reaction tile 84 x 149 (${ph.w} x ${ph.h})`);
     const tx = by('sdm-a-3');
     check(tx.role === 'reply' && /Ayşe'nin hikâyesine yanıt verdin/.test(tx.lab) && /21:00'de sesli sohbet/.test(tx.tq) && /21:00'de sesli sohbet/.test(tx.side) && /Yazı/.test(tx.side) && /Can'ı da çağırayım/.test(tx.text), `reply card: ${JSON.stringify(tx)}`);
     check(tx.w === 64, `reply tile 64 px (${tx.w})`);
     const bd = by('sdm-a-4');
     check(bd.role === 'reaction' && /Hikâyene tepki verdi/.test(bd.lab) && bd.rx === 'fire' && bd.count === '×3' && /İlk 100/.test(bd.tq), `folded reaction ×3 on my badge story: ${JSON.stringify(bd)}`);
+    for (const id of ['sdm-a-4', 'sdm-a-2', 'sdm-a-3']) {
+      const g = await page.evaluate(miniGeometry, id);
+      check(g.ok, `${id} mini copy scales with its tile: ${JSON.stringify(g)}`);
+    }
     const old = by('sdm-a-0');
     check(old.role === 'reaction' && old.mini && /Gece Mavisi/.test(old.tq), `old-format reaction (no snapshot) draws a stand-in: ${JSON.stringify(old)}`);
     await scrollTo(page, d.isMobile ? 'sdm-a-2' : 'sdm-a-4', d.isMobile ? 'start' : 'bottom');
@@ -369,6 +425,14 @@ async function runDevice(browser, base, dev) {
     check(thumbCalls.filter((x) => x === 'st-a-photo').length === 1, `one /thumb request per story (${thumbCalls.join(',')})`);
     await scrollTo(page, d.isMobile ? 'sdm-c-4' : 'sdm-c-2', d.isMobile ? 'bottom' : 'start');
     await shot(page, `${dev}-2`, d.isMobile ? undefined : await panelClip(page));
+    const mo = by2('sdm-c-5');
+    check(mo.role === 'mention' && /Hikâyende Can'dan bahsettin/.test(mo.lab) && mo.mini && /#001/.test(mo.tq) && !mo.text && !mo.side, `my mention card names Can, badge story mini: ${JSON.stringify(mo)}`);
+    for (const id of ['sdm-c-5', 'sdm-c-2', 'sdm-c-4']) {
+      const g = await page.evaluate(miniGeometry, id);
+      check(g.ok, `${id} mini copy scales with its tile: ${JSON.stringify(g)}`);
+    }
+    await scrollTo(page, 'sdm-c-5', 'center');
+    await cardShot(page, 'sdm-c-5', `${dev}-mention-badge`);
     await scrollTo(page, 'sdm-c-1', 'center');
     await shot(page, `${dev}-2-expired`, d.isMobile ? undefined : await panelClip(page));
     // Teşekkür et = a heart reaction to that story.
@@ -397,6 +461,8 @@ async function runDevice(browser, base, dev) {
     gone: { id: 'st-c-gone', ownerId: CAN.id, kind: 'video', label: 'Konser çıkışı', createdAt: iso(30 * 60), expiresAt: iso(6 * 60), blur: blurs.konser, snap: { caption: { text: 'Konser çıkışı', x: 0.5, y: 0.3, scale: 1, rotation: -2, style: 'label', color: 'white' } } },
     mention: { id: 'st-c-lake', ownerId: CAN.id, kind: 'photo', label: 'Göl kenarı', createdAt: iso(60), expiresAt: exp(60), blur: blurs.lake, event: 'mention', snap: { layers: [{ id: 'm1', type: 'sticker', kind: 'mention', userId: ME.id, name: 'Deniz', style: 'color', x: 0.5, y: 0.62, scale: 1, rotation: -4 }] } },
     answer: { id: 'st-me-q', ownerId: ME.id, kind: 'text', label: 'Bu akşam ne oynayalım?', createdAt: iso(240), expiresAt: exp(240), event: 'answer', sticker: { id: 'q1', kind: 'question', prompt: 'Bu akşam ne oynayalım?' }, snap: { text: '', bg: 'sunset', font: 'bold', layers: [{ id: 'q1', type: 'sticker', kind: 'question', prompt: 'Bu akşam ne oynayalım?', style: 'color', x: 0.5, y: 0.48, scale: 1, rotation: 0 }] } },
+    // Owner report (Dec 2026): my badge story with a mention sticker, the card I sent to Can.
+    mentionOut: { id: 'st-me-badge1', ownerId: ME.id, kind: 'badge', label: '#001', createdAt: iso(10), expiresAt: exp(10), event: 'mention', snap: { badgeId: 'no001', name: '#001', tier: 'tekil', serial: 1, holders: 1, grantedAt: iso(20), layers: [{ id: 'm2', type: 'sticker', kind: 'mention', userId: CAN.id, name: 'Can', style: 'color', x: 0.5, y: 0.6, scale: 1, rotation: -4 }] } },
     voice: { id: 'st-me-voice', ownerId: ME.id, kind: 'video', label: 'Konser çıkışı', createdAt: iso(360), expiresAt: exp(360), blur: blurs.konser, event: 'voice', sticker: { id: 'v1', kind: 'voice', title: 'Oyun gecesi', at: '21:00' }, snap: { layers: [{ id: 'v1', type: 'sticker', kind: 'voice', title: 'Oyun gecesi', at: '21:00', x: 0.5, y: 0.66, scale: 1, rotation: 0 }] } },
   });
   const { server, io, port } = await startServer();

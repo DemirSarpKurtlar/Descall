@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cardRole, dayOffset, expiresAtMs, goneBackdrop, hidesText, isExpired, miniBody, miniStory, MINI_W, reactionStack, titleKey, STORY_TTL_MS } from "./dmCard.js";
+import { cardRole, dayOffset, expiresAtMs, goneBackdrop, hidesText, isExpired, mentionedName, miniBody, miniStory, MINI_W, reactionStack, titleKey, STORY_TTL_MS } from "./dmCard.js";
 import { storyReplyOf } from "./model.js";
 
 let n = 0;
@@ -61,10 +61,24 @@ test("titles from each side", () => {
   assert.equal(titleKey({}, { ownerIsMe: true }), "stodm.title.repliedMine");
   assert.equal(titleKey({ event: "mention" }, { ownerIsMe: true, senderIsMe: true }), "stodm.title.mentionedOut");
   assert.equal(titleKey({ event: "mention" }, {}), "stodm.title.mentionedIn");
+  assert.equal(titleKey({ event: "mention" }, { ownerIsMe: true, senderIsMe: true, named: true }), "stodm.title.mentionedOutName");
+  assert.equal(titleKey({ event: "mention" }, { named: true }), "stodm.title.mentionedIn", "the friend's side never names anyone");
   assert.equal(titleKey({ event: "answer" }, { ownerIsMe: true }), "stodm.title.answeredMine");
   assert.equal(titleKey({ event: "answer" }, { senderIsMe: true }), "stodm.title.answered");
   assert.equal(titleKey({ event: "voice" }, { ownerIsMe: true }), "stodm.title.joinedMine");
   assert.equal(titleKey({ event: "voice" }, { senderIsMe: true }), "stodm.title.joined");
+});
+
+test("my mention card names the person (owner report: 'ondan bahsettin')", () => {
+  const CAN = "00000000-0000-4000-8000-000000000f02";
+  const men = (userId, name) => ({ id: "m", type: "sticker", kind: "mention", userId, name });
+  const mark = { event: "mention", snap: { badgeId: "no001", layers: [men("00000000-0000-4000-8000-000000000f09", "Ece"), men(CAN, "Can")] } };
+  assert.equal(mentionedName(mark, { peerId: CAN, peerName: "Can Yılmaz" }), "Can Yılmaz", "the chat's own name first");
+  assert.equal(mentionedName(mark, { peerId: CAN.toUpperCase() }), "Can", "else that person's sticker");
+  assert.equal(mentionedName(mark, {}), "", "two stickers, no peer: nobody is guessed");
+  assert.equal(mentionedName({ snap: { layers: [men(CAN, "Demir")] } }, {}), "Demir", "the only mention sticker");
+  assert.equal(mentionedName({ snap: { layers: [{ type: "text", text: "x" }] } }, {}), "");
+  assert.equal(mentionedName({}, {}), "");
 });
 
 test("folded reactions, day offset, gone backdrop", () => {
@@ -96,7 +110,7 @@ test("stodm.* copy: same keys and placeholders in 7 locales, no emoji", () => {
     return Object.fromEntries(flat(JSON.parse(json)));
   };
   const en = load("en");
-  const ph = (s) => (String(s).match(/\{(name|nameGen|n|when)\b/g) || []).filter((x) => x !== "{name" && x !== "{nameGen").sort().join();
+  const ph = (s) => (String(s).match(/\{(name|nameGen|nameAbl|n|when)\b/g) || []).filter((x) => x !== "{name" && x !== "{nameGen" && x !== "{nameAbl").sort().join();
   for (const l of LOCALES) {
     const m = load(l);
     assert.deepEqual(Object.keys(m).sort(), Object.keys(en).sort(), l);
@@ -106,6 +120,7 @@ test("stodm.* copy: same keys and placeholders in 7 locales, no emoji", () => {
       assert.ok(!/\p{Extended_Pictographic}/u.test(v), `${l}.${k} emoji`);
     }
     for (const k of ["title.reacted", "title.replied", "title.answered", "title.joined"]) assert.ok(/\{(name|nameGen)\}/.test(m[k]), `${l}.${k} names the owner`);
+    assert.ok(/\{(name|nameAbl)\}/.test(m["title.mentionedOutName"]), `${l}.title.mentionedOutName names the mentioned person`);
   }
 });
 

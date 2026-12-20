@@ -7,6 +7,7 @@ export const STODM_TR = {
     "repliedMine": "Hikâyene yanıt verdi",
     "mentionedIn": "Hikâyesinde senden bahsetti",
     "mentionedOut": "Hikâyende ondan bahsettin",
+    "mentionedOutName": "Hikâyende {nameAbl} bahsettin",
     "answered": "{nameGen} sorusuna yanıt verdin",
     "answeredMine": "Hikâyendeki soruya yanıt verdi",
     "joined": "{nameGen} sesli sohbet davetine katılıyorsun",
