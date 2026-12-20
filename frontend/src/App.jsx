@@ -1,5 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
+import { attachWhiteboardSocket } from "./lib/whiteboard/session.js";
+import { noteTextChannel } from "./lib/whiteboard/share.js";
+import { WhiteboardInviteHost } from "./components/whiteboard/WhiteboardStage.jsx";
 import { attachStoriesSocket, openStoryViewer, resetStories } from "./lib/stories/store";
 import { storyIdFromSearch, storyNotificationTarget } from "./lib/stories/links";
 import { pokePreviewToken, storyReactPreviewToken } from "./lib/listPreview";
@@ -958,6 +961,12 @@ export default function App() {
     []
   );
   const serverVoice = useServerVoice(socketApi);
+  // Ortak beyaz tahta: the live board of the call follows the current socket.
+  useEffect(() => attachWhiteboardSocket(socketApi, me?.id ?? null), [socketApi, me?.id]);
+  // "Sohbete gönder" from a voice channel board defaults to the last text channel opened there.
+  useEffect(() => {
+    if (activeView === "servers" && activeServer?.id && activeChannel?.id && isTextLikeChannel(activeChannel)) noteTextChannel(activeServer.id, activeChannel.id);
+  }, [activeView, activeServer?.id, activeChannel]);
   // Electron always-on-top voice overlay, mirrors whichever surface (DM
   // call / group hangout / server voice) is currently active.
   useElectronOverlay({ call, groupCall, serverVoice });
@@ -6445,6 +6454,9 @@ export default function App() {
           </Suspense>
         ) : null}
 
+        {me?.id ? (
+          <WhiteboardInviteHost nameOf={(id) => { const f = friends.find((u) => String(u?.id) === String(id)); return f ? resolveDisplayName(f) || f.username : ""; }} />
+        ) : null}
         {me?.id && afterBoot ? (
           <Suspense fallback={null}>
             <StreakCelebrationHost friends={friends} onNavigate={navigate} />

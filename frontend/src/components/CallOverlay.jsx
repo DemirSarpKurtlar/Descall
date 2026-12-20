@@ -34,6 +34,9 @@ import ParticipantStateIcons from "./voice/ParticipantStateIcons";
 import useVoiceActivity from "../hooks/useVoiceActivity";
 import { networkQualityTooltipKey, participantVolumePercent, readParticipantGain } from "../lib/voiceProfile";
 import RemoteScreenAudioSink from "./call/RemoteScreenAudioSink";
+import WhiteboardStage, { WhiteboardDockButton, WhiteboardPersonTile } from "./whiteboard/WhiteboardStage.jsx";
+import { useWhiteboard, useWhiteboardScope } from "../lib/whiteboard/session.js";
+import { shareTargets } from "../lib/whiteboard/share.js";
 import { nextShareSelection } from "../lib/screenShareTracks";
 import ShareFilmstrip, { ShareGridVideo } from "./voice/ShareFilmstrip";
 import { VoiceTileSkin, voiceTileHostClass, voiceTileHostStyle } from "./voice/VoiceCosmetics.jsx";
@@ -205,6 +208,13 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
   const isGroupActive = groupCall?.isInCall;
   const active = isDmActive || isGroupActive;
   const isDm = isDmActive;
+  // Ortak beyaz tahta (draft A "Sahnede tahta"): the board of this call, while connected.
+  const boardScope = isDm
+    ? (call?.mode === "active" && call?.peer?.id != null && !call?.native ? { kind: "dm", peerId: String(call.peer.id) } : null)
+    : (isGroupActive && groupCall?.activeGroupId ? { kind: "group", groupId: String(groupCall.activeGroupId) } : null);
+  useWhiteboardScope(boardScope);
+  const wbSnap = useWhiteboard();
+  const boardOn = Boolean(boardScope && wbSnap.viewing && wbSnap.scope?.kind === boardScope.kind);
 
   useEffect(() => {
     if (!active) {
@@ -515,6 +525,13 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
     })),
   ];
   const anyScreenShare = allScreenSharers.length > 0;
+  const boardPeople = [
+    { id: String(me?.id ?? "me"), name: localUsername, avatarUrl: resolveAvatarUrl(me), user: me, isLocal: true, hasVideo: Boolean(hasLocalVideo), stream: hasLocalVideo ? (isDm ? call?.localStream : groupCall?.localStream) : null },
+    ...remoteParticipants.map((p) => ({ id: String(p.id), name: p.username || resolveDisplayName(p) || "", avatarUrl: p.avatarUrl || resolveAvatarUrl(p), user: p, hasVideo: Boolean(p.hasVideo || (p.isCameraOn && p.stream)), stream: p.stream || null })),
+  ];
+  const boardTargets = boardOn
+    ? shareTargets({ scope: boardScope, peer: peer ? { label: resolveDisplayName(peer) || peer.username || "" } : null, groupName })
+    : [];
   if (prevShareRef.current && !anyScreenShare) shareEpochRef.current += 1;
   prevShareRef.current = anyScreenShare;
   const returningFromShare = !anyScreenShare && shareEpochRef.current > 0;
@@ -810,6 +827,40 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
       >
         {showSpatial ? (
           <SpatialRoom people={spatialPeople} me={me} onClose={() => setSpatialOpen(false)} />
+        ) : boardOn ? (
+          <WhiteboardStage
+            phone={narrowViewport}
+            people={boardPeople}
+            targets={boardTargets}
+            share={anyScreenShare ? (
+              <ScreenShareLayout
+                allScreenSharers={allScreenSharers}
+                screenExpanded={screenExpanded}
+                setScreenExpanded={setScreenExpanded}
+                isDm={isDm}
+                call={call}
+                groupCall={groupCall}
+                remoteParticipants={remoteParticipants}
+                hasLocalVideo={hasLocalVideo}
+                cameraOn={cameraOn}
+                localUsername={localUsername}
+                localAvatarUrl={resolveAvatarUrl(me)}
+                localUser={me}
+                narrow
+                screenShareVolume={screenShareVolume}
+                screenVolumes={screenVolumes}
+                onScreenShareVolumeChange={setScreenShareVolume}
+                onScreenVolumeForSharer={(id, value) => {
+                  setScreenVolumes((prev) => ({ ...prev, [String(id)]: value }));
+                  setScreenShareVolume(value);
+                }}
+                onOpenUserMenu={openUserMenu}
+              />
+            ) : null}
+            film={boardPeople.map((p) => (
+              <WhiteboardPersonTile key={p.id} person={p} you={p.isLocal} youLabel={t("wb.you").toLocaleUpperCase()} />
+            ))}
+          />
         ) : (
         <motion.div
           key={anyScreenShare ? "share" : `grid-${shareEpochRef.current}`}
@@ -1074,6 +1125,15 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
               />
             </div>
             )}
+
+            {boardScope && !nativeCall ? (
+              <WhiteboardDockButton
+                variant="circle"
+                size={narrowViewport ? 46 : 52}
+                iconSize={narrowViewport ? 19 : 22}
+                className={glass ? "g-cb gd-call-btn" : "gd-call-btn"}
+              />
+            ) : null}
 
             {!nativeCall && (
             <div ref={moreMenuRef} style={{ position: "relative", flexShrink: 0 }}>

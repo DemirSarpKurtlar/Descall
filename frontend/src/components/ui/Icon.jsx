@@ -293,6 +293,12 @@ import {
   // Eğlence Köşesi (admin overview): pulse heatmap + confetti.
   Heartbeat as PHeartbeat,
   Confetti as PConfetti,
+  Chalkboard as PChalkboard,
+  Highlighter as PHighlighter,
+  Shapes as PShapes,
+  ArrowUpRight as PArrowUpRight,
+  ArrowClockwise as PArrowClockwise,
+  Circle as PCircle,
 } from "@phosphor-icons/react/dist/ssr";
 
 function make(Glyph, name) {
@@ -932,3 +938,11 @@ export function Icon({ name, ...props }) {
 export default Icon;
 export const Heartbeat = make(PHeartbeat, "Heartbeat");
 export const Confetti = make(PConfetti, "Confetti");
+// Ortak beyaz tahta (draft A): board button and tools.
+export const Chalkboard = make(PChalkboard, "Chalkboard");
+export const Highlighter = make(PHighlighter, "Highlighter");
+export const Shapes = make(PShapes, "Shapes");
+export const ArrowUpRight = make(PArrowUpRight, "ArrowUpRight");
+export const Redo2 = make(PArrowClockwise, "Redo2");
+export const RectShape = make(PRectangle, "RectShape");
+export const CircleShape = make(PCircle, "CircleShape");
