@@ -192,6 +192,72 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_PORT: "5361"
         run: node e2e/descallYear.e2e.cjs --shots=${{ runner.temp }}/e2e-msg-shots/descall-year
+      - name: Mark as unread e2e (menu, badge, divider, undo; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/markUnread.e2e.cjs --dist=dist-e2e --port=5361
+      - name: Spoiler text and media e2e (composer, reveal, push masking; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/spoiler.e2e.cjs --dist=dist-e2e --port=5361
+      - name: Birthdays e2e (privacy question, owner page, greeting toast, cards; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/birthday.e2e.cjs --dist=dist-e2e --port=5361
+      - name: Voice channel links e2e (copy link, landing, join, error rows; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/voiceLink.e2e.cjs --dist=dist-e2e --port=5361
+      - name: Connection bar e2e (name tag bars, detail card, codec rows, phone sheet; dark + light)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/connectionBar.e2e.cjs --dist=dist-e2e --port=5361
+      - name: Friend anniversary e2e (notice, card, hover line; desktop dark + light, iPhone, not ready)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/friendAnniversary.e2e.cjs --dist=dist-e2e --port=5361
+      - name: Close friends e2e (picker, audience, hover actions; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/closeFriends.e2e.cjs --dist=dist-e2e --port=5361
+      - name: Temporary voice rooms e2e (creator channel, room capsule, owner popover, settings; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/tempVoiceRooms.e2e.cjs --dist=dist-e2e --port=5361
+      - name: Chat games e2e (invite card, boards, quiz leaderboard; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/chatGames.e2e.cjs --dist=dist-e2e --port=5361
+      - name: Whiteboard e2e (two browsers in a voice channel, real whiteboard handlers; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/whiteboard.e2e.cjs --dist=dist-e2e --port=5361
+      - name: Call handoff e2e (move the call to another device, received card; dark + light)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/callHandoff.e2e.cjs --dist=dist-e2e --port=5361
       - name: Message translation in place e2e (toolbar, right-click, long press, settings; desktop dark + light, iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -445,6 +511,12 @@ jobs:
           DESCALL_E2E_DIST: dist-tauri-e2e
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/tauri-e2e-shots/wallet-drawer
         run: node e2e/walletHistoryDrawer.e2e.cjs
+      - name: Daily wheel draft A (store card, column row, odds slices, server-picked spin, tomorrow, phone sheet, Reduce Motion, Descall+ second spin)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_STRICT: "1"
+        run: node e2e/dailyWheel.e2e.cjs --dist=dist-tauri-e2e --out=${{ runner.temp }}/tauri-e2e-shots/daily-wheel
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

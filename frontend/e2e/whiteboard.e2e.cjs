@@ -178,12 +178,19 @@ async function main() {
     for (const p of pts.slice(1)) await page.mouse.move(...at(p), { steps });
     await page.mouse.up();
   };
-  const join = async (page, who) => {
+  const join = async (page, who, user = null) => {
     await page.goto(`${base}/servers/${S.id}/${VOICE.id}`, { waitUntil: 'load' });
     await noSplash(page);
     await page.waitForSelector('.server-voice-dock-btn.join', { timeout: 20000 }).catch(() => fails.push(`${who}: no join button`));
     await page.locator('.server-voice-dock-btn.join').first().click().catch(() => {});
     await page.waitForSelector('.server-voice-dock-btn.leave', { timeout: 15000 }).catch(() => fails.push(`${who}: join did not finish`));
+    // The dock shows Leave while the join is still on its way (mic, ICE config): wait for the
+    // seat on the stand-in server, otherwise a board opened right now does not invite this person.
+    if (user) {
+      const until = Date.now() + 10000;
+      while (Date.now() < until && !room(VOICE.id).has(String(user.id))) await page.waitForTimeout(100);
+      if (!room(VOICE.id).has(String(user.id))) fails.push(`${who}: no seat on the server`);
+    }
   };
   const drawScene = async (page) => {
     // A small plan like the draft: a box, an arrow, a pen loop, a text.
@@ -210,8 +217,8 @@ async function main() {
     for (const theme of args.phoneOnly ? [] : THEMES) {
       const a = await newPage(theme, 'me');
       const b = await newPage(theme, 'peer');
-      await join(a.page, `${theme} A`);
-      await join(b.page, `${theme} B`);
+      await join(a.page, `${theme} A`, mock.ME);
+      await join(b.page, `${theme} B`, mock.PEER);
       await setTheme(a.page, theme);
       await setTheme(b.page, theme);
       await a.page.waitForTimeout(600);
@@ -277,7 +284,8 @@ async function main() {
       await a.page.waitForTimeout(250);
       await shot(a.page, `built-desktop-${theme}-send`);
       await a.page.locator('[data-testid="wb-send-go"]').click();
-      const delivered = await (async () => { for (let i = 0; i < 40; i++) { if (sent.some((m) => m.mediaUrl && m.mediaType === 'image')) return true; await a.page.waitForTimeout(150); } return false; })();
+      // PNG export + upload can take a few seconds on a loaded runner (second round): wait up to 15 s.
+      const delivered = await (async () => { for (let i = 0; i < 100; i++) { if (sent.some((m) => m.mediaUrl && m.mediaType === 'image')) return true; await a.page.waitForTimeout(150); } return false; })();
       check(delivered, `${theme}: board sent as an image message (${JSON.stringify(sent[0] || {}).slice(0, 160)})`);
       if (delivered) check(sent[0].serverId === S.id && sent[0].channelId === TEXT.id, `${theme}: sent to the server's text channel`);
 
@@ -316,7 +324,7 @@ async function main() {
     for (const theme of THEMES) {
       const a = await newPage(theme, 'me', true);
       const b = await newPage(theme, 'peer');
-      await join(b.page, `${theme} phone B`);
+      await join(b.page, `${theme} phone B`, mock.PEER);
       await a.page.goto(`${base}/servers/${S.id}/${VOICE.id}`, { waitUntil: 'load' });
       await noSplash(a.page);
       await a.page.waitForSelector('.server-voice-dock-btn.join', { timeout: 20000 }).catch(async () => { fails.push(`${theme} phone: no join button`); await shot(a.page, `debug-${theme}-phone-nojoin`); });

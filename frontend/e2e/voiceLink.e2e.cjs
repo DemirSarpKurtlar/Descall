@@ -7,7 +7,7 @@
  *
  * Desktop web 1440x900, dark + light:
  *   1. right click on the voice channel "sohbet": Sese katıl, Sohbeti aç | Davet et,
- *      Ses bağlantısını kopyala › | Kanalı sessize al, Kanalı düzenle, Kanal ID'sini kopyala;
+ *      Ses bağlantısını kopyala › | Kanalı sessize al, Kanalı düzenle, Geçici odalar, Kanal ID'sini kopyala;
  *      the side menu: Kopyala (Ctrl C), Geçerlilik 7 gün, Kullanım Sınırsız, Sessiz başlat on
  *   2. Kopyala: POST .../voice-link with the menu's choices, the URL lands on the clipboard,
  *      toast "Ses bağlantısı kopyalandı" + "descall.com/v/k7Q2mX · 7 gün geçerli"
@@ -183,8 +183,9 @@ async function main() {
           check(await visible(page.locator('.server-channel-menu.is-ported')), `${tag} 1: right click opened no menu`);
           await page.waitForTimeout(300);
           const rows = (await menuTexts(page)).map((s) => s.trim());
-          const want = ['Sese katıl', 'Sohbeti aç', 'Davet et', 'Ses bağlantısını kopyala', 'Kanalı sessize al', 'Kanalı düzenle', "Kanal ID'sini kopyala"];
-          check(JSON.stringify(rows.slice(0, 7)) === JSON.stringify(want), `${tag} 1: rows ${JSON.stringify(rows)}`);
+          // "Geçici odalar" (temp voice rooms, managers only) sits right after "Kanalı düzenle".
+          const want = ['Sese katıl', 'Sohbeti aç', 'Davet et', 'Ses bağlantısını kopyala', 'Kanalı sessize al', 'Kanalı düzenle', 'Geçici odalar', "Kanal ID'sini kopyala"];
+          check(JSON.stringify(rows.slice(0, want.length)) === JSON.stringify(want), `${tag} 1: rows ${JSON.stringify(rows)}`);
           await page.locator('.vlk-has-sub:visible').first().hover();
           const sub = page.locator('.vlk-sub:visible');
           check(await visible(sub, 3000), `${tag} 1: no side menu`);
