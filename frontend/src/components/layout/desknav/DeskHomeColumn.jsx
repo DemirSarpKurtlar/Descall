@@ -29,6 +29,7 @@ import { useDmStreak } from "../../../lib/dmStreakStore";
 import { rowBadge } from "../../../lib/dmStreakModel";
 import { draftPreview } from "../../../lib/messageDrafts";
 import { displayText } from "../../../lib/profanity";
+import { useGamesVersion } from "../../chat/games/useChatGame";
 import { localizeListPreview } from "../../../lib/listPreview";
 import { resolveDisplayName } from "../../../lib/userProfile";
 import { getPresenceStatus } from "../../../lib/presence";
@@ -109,6 +110,7 @@ function Dots() {
 
 /** Second line: call > typing > draft > last message (media kinds with an icon). */
 function RowPreview({ kind, item, draftKey, typingKey, inCall, typingNames }) {
+  useGamesVersion();
   const t = useT();
   const draft = useConversationDraft(draftKey);
   const typers = useDeskTyping(typingKey);

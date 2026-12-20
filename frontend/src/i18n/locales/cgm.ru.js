@@ -22,6 +22,7 @@ export const CGM_RU = {
   "pickPerson": "Выбрать человека",
   "round": "{game} · раунд {n}",
   "startedBy": "{name} начал(а) · {time}",
+  "startedByYou": "Вы начали · {time}",
   "invitedYou": "{name} приглашает вас",
   "waitingFor": "Ждём {name}",
   "openInvite": "Открыто · играет тот, кто примет первым",

@@ -36,6 +36,7 @@ import "../groups/GroupMenu.css";
 import { openFeedbackModal } from "../../lib/feedbackNudge";
 import { useLocale, useT } from "../../context/LocaleContext";
 import { displayText } from "../../lib/profanity";
+import { useGamesVersion } from "../chat/games/useChatGame";
 import { localizeListPreview } from "../../lib/listPreview";
 import StreakCapsule from "../streaks/StreakCapsule.jsx";
 import useConversationDraft from "../../hooks/useConversationDraft";
@@ -1207,6 +1208,7 @@ function DraftPreview({ text }) {
 }
 
 function DmRowContent({ dm, unread, timeLabel, presence: rawPresence = null, isOnline, isActive = false }) {
+  useGamesVersion();
   const t = useT();
   const glass = useGlassUi();
   const presence = rawPresence || (isOnline ? "online" : "offline");
@@ -1987,6 +1989,7 @@ function glassGroupInitials(name, locale) {
 }
 
 function GroupRowContent({ group, unread, timeLabel, preview, isActive = false }) {
+  useGamesVersion();
   const { t, locale } = useLocale();
   const draft = useConversationDraft(isActive || !group.id ? null : `group:${group.id}`);
   const silenced = useNotifyLevel("group", group.id) === "none";

@@ -58,6 +58,9 @@ import VotersSheet from "../polls/VotersSheet";
 import PollCreateSheet from "../polls/PollCreateSheet";
 import { useCompact } from "../polls/dsxShared";
 import { bindPollSocket, editPollNow } from "../../lib/pollStore";
+import ChatGameCard from "./games/ChatGameCard";
+import { bindChatGameSocket } from "../../lib/chatGames/store";
+import { isGameMessage } from "../../lib/chatGames/model";
 import { BarChart3, AlertCircle, RefreshCw, HandWaving, Phone, User, UserPlus } from "../ui/Icon.jsx";
 import EmptyState from "../ui/EmptyState";
 import ConversationStart, { ChannelTile } from "./ConversationStart";
@@ -441,6 +444,9 @@ function MessageList({
   useEffect(() => {
     if (socket) bindPollSocket(socket);
   }, [socket]);
+  useEffect(() => {
+    bindChatGameSocket(socket, me || currentUser);
+  }, [socket, me, currentUser]);
   const appActions = useMemo(
     () => ({
       startDm: (u) => u?.id && onStartDm?.(u),
@@ -1445,6 +1451,8 @@ function MessageBubbleView({
   // A file with no caption: the bubble itself is the file card (no card inside a card).
   const fileOnly = Boolean(rawMediaUrl) && (mediaTypeNorm === "document" || mediaTypeNorm === "file") && !String(message.text || "").trim();
   const isPollV2 = mediaTypeNorm === "poll_v2";
+  // Chat mini games (draft A "Sohbet kartı"): the card is the whole row, never a bubble.
+  const isGameCard = isGameMessage(message);
   // DM serisi "Dürt": a text-less DM row drawn as the poke card (never an empty bubble).
   const isPoke = mediaTypeNorm === "poke";
   // Frameless media (Dec 2026, owner rule): photos, GIFs, videos, voice notes, poke cards and
@@ -1459,13 +1467,13 @@ function MessageBubbleView({
   const storyMarkOf = storyReplyOf(message.replyTo || message.reply_to);
   const storyCardText = Boolean(storyMarkOf) && storyHidesText(storyMarkOf);
   const storyReactOnly = (!String(message.text || "").trim() && Boolean(storyMarkOf?.reaction)) || storyCardText;
-  const frameless = storyReactOnly || isPoke || Boolean(sticker) || Boolean(serverSticker) || isVisualMedia || isVideoMedia || isVoiceMedia;
+  const frameless = storyReactOnly || isGameCard || isPoke || Boolean(sticker) || Boolean(serverSticker) || isVisualMedia || isVideoMedia || isVoiceMedia;
   // Seen ticks of a photo / video ride on the media (pill) or in its caption bubble.
   const metaOnMedia = isVisualMedia || isVideoMedia;
   const isPollEnd = mediaTypeNorm === "poll_end";
   const isLegacyPoll = mediaTypeNorm === "poll" || isLegacyPollText(message.text);
   const appCard = message.embed && typeof message.embed === "object" && message.embed.card ? message.embed : null;
-  const hasCard = isPollV2 || Boolean(appCard) || isLegacyPoll;
+  const hasCard = isPollV2 || isGameCard || Boolean(appCard) || isLegacyPoll;
   const hasSlashEmbed = Boolean(message.embed && typeof message.embed === "object") || hasCard;
   const x = useMotionValue(0);
   // Entrance scale grows from the bubble's bottom-left corner (rows are left aligned).
@@ -1610,7 +1618,7 @@ function MessageBubbleView({
 
   const canDelete = isOwn || (conversationType === "server" && canManageMessages);
   // Polls, poll-end lines and app cards are not text-editable (the poll has its own editor).
-  const canEdit = isOwn && !isPollV2 && !isPollEnd && !appCard && mediaTypeNorm !== "app_card" && Boolean(String(message.text || "").trim());
+  const canEdit = isOwn && !isGameCard && !isPollV2 && !isPollEnd && !appCard && mediaTypeNorm !== "app_card" && Boolean(String(message.text || "").trim());
   const isEditTarget = Boolean(glass && editingMessageId && editingMessageId === message.id);
 
   const beginEdit = useCallback(() => {
@@ -2495,6 +2503,8 @@ function MessageBubbleView({
               </button>
             </div>
           </div>
+        ) : isGameCard ? (
+          <ChatGameCard message={message} compact={glass} scope={conversationType} />
         ) : isPoke ? (
           <PokeBubble message={message} isOwn={isOwn} peer={pokePeer} socket={socket} fresh={isFresh} />
         ) : isPollV2 ? (

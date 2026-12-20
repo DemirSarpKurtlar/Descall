@@ -57,7 +57,7 @@ const deskHome = read("desk-nav-home.css");
 
 // 3. MessageList: which rows are frameless, caption after the media, ticks placement.
 {
-  assert.match(list, /const frameless = storyReactOnly \|\| isPoke \|\| Boolean\(sticker\) \|\| Boolean\(serverSticker\) \|\| isVisualMedia \|\| isVideoMedia \|\| isVoiceMedia;/, "every non-text kind is frameless");
+  assert.match(list, /const frameless = storyReactOnly \|\| isGameCard \|\| isPoke \|\| Boolean\(sticker\) \|\| Boolean\(serverSticker\) \|\| isVisualMedia \|\| isVideoMedia \|\| isVoiceMedia;/, "every non-text kind is frameless");
   assert.match(list, /const isVoiceMedia = Boolean\(rawMediaUrl\) && \(mediaTypeNorm === "audio" \|\| mediaTypeNorm === "voice"\);/);
   assert.match(list, /\$\{frameless \? "is-frameless" : ""\}/, "the row carries .is-frameless");
   assert.match(list, /message\.text && !mediaCaption(?: && !storyCardText)? \? textBody : null/, "a caption is not drawn above the media");

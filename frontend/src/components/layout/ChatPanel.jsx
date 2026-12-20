@@ -1,4 +1,5 @@
 import { Suspense, lazy, useRef, useEffect, useLayoutEffect, useState, useMemo, useCallback, useSyncExternalStore, cloneElement, isValidElement } from "react";
+import { GameScoreChip, GameScoreHost } from "../chat/games/GameScore";
 import TabKeepAlive from "./TabKeepAlive";
 import { DetailPaneSkeleton } from "../ui/Skeleton";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -937,6 +938,8 @@ export default function ChatPanel({
           {!isMobile ? streak.chip : null}
         </div>
 
+        {!isMobile && headerDm?.id ? <GameScoreChip peerId={headerDm.id} peerName={resolveDisplayName(headerDm)} /> : null}
+        {headerDm?.id ? <GameScoreHost peerId={headerDm.id} peerName={resolveDisplayName(headerDm)} /> : null}
         <div className="header-right">
           {isMobile ? streak.chip : null}
           {rulesLocked && !isMobile ? <RulesPill /> : null}

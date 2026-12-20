@@ -22,6 +22,7 @@ export const CGM_TR = {
   "pickPerson": "Kişi seç",
   "round": "{game} · {n}. el",
   "startedBy": "{name} başlattı · {time}",
+  "startedByYou": "Sen başlattın · {time}",
   "invitedYou": "{name} seni çağırıyor",
   "waitingFor": "{name} bekleniyor",
   "openInvite": "Herkese açık · ilk kabul eden oynar",

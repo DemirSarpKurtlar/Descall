@@ -75,6 +75,19 @@ export function getGameByMessage(messageId) {
   return id ? games.get(id) || null : null;
 }
 
+/** The newest open game of a DM pair (header chip shows that game's series), else null. */
+export function openDmGameWith(peerId) {
+  const peer = String(peerId || "");
+  let best = null;
+  for (const g of games.values()) {
+    if (g.scope !== "dm" || g.phase === "ended") continue;
+    const ids = [...(g.players || []), ...(g.invited || []), g.creatorId].map(String);
+    if (!ids.includes(peer)) continue;
+    if (!best || (Number(g.createdAt) || 0) > (Number(best.createdAt) || 0)) best = g;
+  }
+  return best;
+}
+
 export function subscribeGame(key, fn) {
   if (!subs.has(key)) subs.set(key, new Set());
   subs.get(key).add(fn);

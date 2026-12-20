@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
+import { bindChatGameSocket, setChatGamesMe } from "./lib/chatGames/store";
 import { attachStoriesSocket, openStoryViewer, resetStories } from "./lib/stories/store";
 import { storyIdFromSearch, storyNotificationTarget } from "./lib/stories/links";
 import { pokePreviewToken, storyReactPreviewToken } from "./lib/listPreview";
@@ -679,6 +680,9 @@ export default function App() {
     };
   }, []);
   const [me, setMe] = useState(() => normalizeUser(getUser()));
+  useEffect(() => {
+    setChatGamesMe(me?.id || null);
+  }, [me?.id]);
   // Gizli Geçit (hidden badge #71): Konami code / 7 taps on a Descall logo while signed in.
   useBadgeSecrets(Boolean(me?.id));
   // Sign-out or another account: profiles cached for the last session (profile window and hover
@@ -3414,6 +3418,8 @@ export default function App() {
     // DM serisi (lib/dmStreakStore.js): views per friend, milestones, restores.
     attachDmStreakSocket(socket);
     void refreshDmStreaks({ force: true });
+    // Chat mini games (lib/chatGames/store.js): live cards and chat list lines.
+    bindChatGameSocket(socket);
 
     // Message DesCoin cap reached: one notice per window (backend lib/descoinMessageReward.js).
     socket.on("descoin:cap", ({ kind, scope, limit, resetAt } = {}) => {

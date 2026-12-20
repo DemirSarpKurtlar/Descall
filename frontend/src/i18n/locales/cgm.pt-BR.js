@@ -22,6 +22,7 @@ export const CGM_PT_BR = {
   "pickPerson": "Escolher pessoa",
   "round": "{game} · rodada {n}",
   "startedBy": "{name} começou · {time}",
+  "startedByYou": "Você começou · {time}",
   "invitedYou": "{name} te chamou",
   "waitingFor": "Esperando {name}",
   "openInvite": "Aberto · joga quem aceitar primeiro",
