@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "../../context/LocaleContext";
 import { getYearPrefs, saveYearPrefs } from "../../api/yearRecap.js";
 import { S4gSwitch } from "../settings/v4/PrivacyTabParts";
+import "../../styles/descall-year.css";
 
 export default function YearPrivacyRow({ phone = false }) {
   const { t } = useLocale();

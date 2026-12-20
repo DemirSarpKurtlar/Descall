@@ -175,8 +175,7 @@
 .wb-sbtn.is-ico { width: 38px; padding: 0; justify-content: center; }
 .wb-sbtn:focus-visible,
 .wb-tb:focus-visible,
-.wb-sw:focus-visible,
-.wb-dock-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.wb-sw:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* vertical tool bar */
 .wb-vtool {
@@ -342,66 +341,6 @@
   aspect-ratio: 16 / 11 !important;
   border-radius: 16px;
 }
-
-/* ---- dock button ("Tahta", YENİ) ---- */
-.wb-dock-btn {
-  position: relative;
-  flex: 0 0 auto;
-  border: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: inherit;
-  font-family: inherit;
-}
-.wb-dock-btn.is-dock {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-md, 12px);
-  background: transparent;
-  color: var(--text-0, #fff);
-}
-html.glass-desktop .main-panel .wb-dock-btn.is-dock { border-radius: 999px; color: var(--gd-t1, #fff); }
-@media (hover: hover) {
-  .wb-dock-btn.is-dock:hover:not(:disabled):not(.is-on) { background: var(--gd-chip-hover, rgba(255, 255, 255, 0.1)); }
-}
-.wb-dock-btn.is-circle {
-  border-radius: 50%;
-  color: #fff;
-  background: rgba(118, 118, 128, 0.32);
-  transition: transform 0.15s, background 0.15s;
-}
-.wb-dock-btn.is-on,
-html.glass-desktop .main-panel .wb-dock-btn.is-dock.is-on { background: rgba(88, 122, 246, 0.9); color: #fff; }
-.wb-dock-btn.is-live:not(.is-on) { box-shadow: inset 0 0 0 1.5px rgba(88, 122, 246, 0.85); }
-.wb-dock-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.wb-new {
-  position: absolute;
-  top: -6px;
-  right: -8px;
-  padding: 2px 5px;
-  border-radius: 6px;
-  font-size: 0.5625rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1.2;
-  color: #fff;
-  background: #587af6;
-  pointer-events: none;
-}
-
-/* ---- server voice room: board on the stage ---- */
-.server-voice-room-stage.is-board {
-  display: flex;
-  padding: 0;
-}
-
-/* ---- DM / group call: board on the stage ---- */
-.call-stage-stack.is-board,
-.call-main-stage .wb-stage { height: 100%; }
-.call-main-stage .wb-film .gd-call-tile,
-.call-main-stage .wb-film > div { border-radius: 16px; }
 
 /* ---- send dialog ---- */
 .wb-scrim {
@@ -725,15 +664,6 @@ html.reduce-motion .wb-cur { transition: none; }
 .wb-film.is-row .wb-pt-av { margin: 0; zoom: 0.74; }
 .wb-film.is-row .wb-pt-tag { display: none; }
 .call-main-stage .wb-stage { padding: 6px 14px 0; }
-/* Call bar: the board button "on" is the brand fill (draft .db.on), not the white "on" of
-   the other call buttons. */
-html.glass-desktop .wb-dock-btn.gd-call-btn.is-on,
-html.glass-ui .g-call .wb-dock-btn.g-cb.is-on,
-.wb-dock-btn.is-circle.is-on {
-  background: rgba(88, 122, 246, 0.9) !important;
-  color: #fff !important;
-}
-.wb-dock-btn.is-circle .wb-new { top: -4px; right: -6px; }
 
 /* The title pill keeps its words; the people pill gives way first. */
 .wb-head > .wb-ttl:first-child { flex-shrink: 0; }

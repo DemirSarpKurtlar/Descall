@@ -6,7 +6,7 @@
  * Kutla sends `:ds-anniv-<key>:` through the normal DM send (ChatPanel onSendMessage), the chat
  * then shows it as the "kutladı" row (MessageList + AnniversarySent).
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLocale } from "../../context/LocaleContext";
 import ContextMenu from "../ui/ContextMenu.jsx";
@@ -21,7 +21,7 @@ import {
   useAnniversaryToday,
   useFriendAnniversary,
 } from "../../lib/friendAnniversaryStore";
-import { AnniversaryCard, AnniversaryChip } from "./AnniversaryParts.jsx";
+import { AnniversaryCard, AnniversaryChip, preloadAnniversaryCard } from "./AnniversaryParts.jsx";
 
 export function openAnniversaryStory(detail, peerId) {
   if (typeof window === "undefined" || !detail?.today) return;
@@ -38,6 +38,9 @@ export function useAnniversaryChat({ peer, me, friends, isMobile = false, onSend
   const isFriend = Boolean(peerId && peerId !== meId && (friends || []).some((f) => f && String(f.id) === peerId));
   const item = useAnniversaryToday(isFriend ? peerId : null);
   const detail = useFriendAnniversary(isFriend ? peerId : null, { enabled: Boolean(item) });
+  const hasItem = Boolean(item);
+  // The card code loads while the detail is fetched, so it is ready when the detail lands.
+  useEffect(() => { if (hasItem) preloadAnniversaryCard(); }, [hasItem]);
   const snap = useAnniversaries();
   const [sent, setSent] = useState(null); // key sent from this view (optimistic "Kutladın")
   const [menu, setMenu] = useState(null);

@@ -16,6 +16,7 @@ import { qrMatrix, storyInviteUrl } from "../../lib/storyShare.js";
 import { isPhoneLayout, titlebarHeight } from "../../lib/stories/layout.js";
 import { createYearPlayer, STAGE_H, STAGE_W } from "./yearEngine.js";
 import YearShareSheet from "./YearShareSheet.jsx";
+import "../../styles/descall-year.css";
 
 function prefersReducedMotion() {
   if (typeof window === "undefined") return false;

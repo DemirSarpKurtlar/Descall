@@ -1,0 +1,45 @@
+/* Aramayı devret: what the call screen shows before any handoff UI is open (eager, imported
+   by components/calls/handoff/HandoffLite.jsx): the tokens, the "Cihaz değiştir" dock pill,
+   the device mark by the other person's name and the call screen while a move runs. The
+   popover, sheets, cards and strips are in call-handoff.css (lazy, with CallHandoff.jsx). */
+
+:root {
+  --chd-brand-rgb: var(--g-brand-rgb, 88, 122, 246);
+  --chd-brand2: #8ea4ff;
+  --chd-ok: #3ecf8e;
+  --chd-ok-rgb: 62, 207, 142;
+  --chd-ok-ink: #8ef0c1;
+  --chd-ok-line: #7fe7b4;
+  --chd-bad-rgb: 239, 90, 103;
+  --chd-ink: #f1f3fc;
+  --chd-mut: #b4b9d2;
+  --chd-dim: #7f86a3;
+  --chd-hair: rgba(255, 255, 255, 0.09);
+  --chd-hair2: rgba(255, 255, 255, 0.15);
+}
+
+.chd-dock:focus-visible { outline: 2px solid rgba(var(--chd-brand-rgb), 0.9); outline-offset: 2px; }
+
+/* ---------- dock pill ---------- */
+.chd-dock {
+  height: 40px; min-width: 40px; padding: 0 12px; border-radius: 20px; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
+  font: inherit; font-size: var(--fs-13); font-weight: 650; color: var(--chd-ink); background: transparent;
+  transition: background-color 0.16s ease;
+}
+.chd-dock:hover { background: rgba(255, 255, 255, 0.08); }
+.chd-dock.is-on { background: rgba(var(--chd-brand-rgb), 0.32); color: #fff; }
+.chd-dock:disabled { opacity: 0.55; cursor: default; }
+
+/* ---------- call screen while a move runs ---------- */
+.call-overlay-root.chd-is-moving .call-stage-stack { opacity: 0.42; filter: saturate(0.6); transition: opacity 0.24s ease, filter 0.24s ease; }
+.chd-sub-warn { color: #ffd58a !important; }
+
+/* ---------- peer mark ---------- */
+.chd-peer-mark { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 6px; color: var(--chd-ok-line); background: rgba(var(--chd-ok-rgb), 0.16); vertical-align: middle; }
+
+/* ---------- light theme ---------- */
+html:is([data-theme="light"], .theme-light) .chd-dock { --chd-ink: #24294a; }
+html:is([data-theme="light"], .theme-light) .chd-dock:hover { background: rgba(20, 24, 40, 0.06); }
+html:is([data-theme="light"], .theme-light) .chd-dock.is-on { background: rgba(var(--chd-brand-rgb), 0.18); color: #2f49c4; }
+html:is([data-theme="light"], .theme-light) .chd-sub-warn { color: #9a5b00 !important; }

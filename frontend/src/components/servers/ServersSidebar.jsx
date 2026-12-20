@@ -47,7 +47,9 @@ import { readFileAsDataUrl } from "../../lib/cropImage";
 import { BLANK_TEMPLATE, SERVER_TEMPLATES, getTemplateCard } from "../../lib/serverTemplatesCatalog";
 import EmptyState from "../ui/EmptyState";
 import ServerInviteModal from "./ServerInviteModal";
-import { VoiceChannelMenuItems, VoiceChannelSheet } from "./voiceLink/VoiceChannelMenu.jsx";
+import { VoiceChannelMenuItems, VoiceChannelSheet, preloadVoiceChannelMenu, useVoiceMenuLoaded } from "./voiceLink/VoiceChannelMenuLazy.jsx";
+import { idlePreload } from "../../lib/idlePreload.js";
+import "../../styles/voice-link-badge.css";
 import { useVoiceLinkNewcomer } from "./voiceLink/voiceLinkRoom.js";
 import JoinServerModal from "./JoinServerModal";
 import DirectorySuggestCard from "./DirectorySuggestCard";
@@ -2579,6 +2581,10 @@ function ChannelRow({
   // Set when the menu was opened by right-clicking the row itself.
   const [cursorPoint, setCursorPoint] = useState(null);
   const isVoiceLike = channel.type === "voice" || channel.type === "stage";
+  // The voice channel menu is a lazy chunk: fetched at idle while a voice row is on screen;
+  // a menu opened before it is in re-measures when the items arrive.
+  const voiceMenuLoaded = useVoiceMenuLoaded(Boolean(menuOpen && isVoiceLike));
+  useEffect(() => (isVoiceLike && !voiceMenuLoaded ? idlePreload(preloadVoiceChannelMenu) : undefined), [isVoiceLike, voiceMenuLoaded]);
   const Icon =
     channel.type === "stage"
       ? Radio
@@ -2698,7 +2704,7 @@ function ChannelRow({
       left: Math.max(pad, Math.min(rect.right - width, window.innerWidth - width - pad)),
       ready: true,
     });
-  }, [menuOpen, cursorPoint]);
+  }, [menuOpen, cursorPoint, voiceMenuLoaded]);
 
   useEffect(() => {
     if (!menuOpen) return undefined;

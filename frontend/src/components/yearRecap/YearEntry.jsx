@@ -10,6 +10,7 @@ import { useLocale } from "../../context/LocaleContext";
 import { bannerNumbers, buildDeck, entryState } from "../../lib/yearRecap/model.js";
 import { dismissedLocally, markYear, openYearRecap, useYearRecap } from "../../lib/yearRecap/store.js";
 import { ic, markGlyph, markTile } from "./yearArt.js";
+import "../../styles/descall-year.css";
 
 const BLOBS = ["#587AF6", "#9a7bff", "#ff7cb5"];
 

@@ -8,7 +8,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "../../../context/LocaleContext";
 import { useToast } from "../../../context/ToastContext";
 import { Avatar } from "../../ui/Avatar";
-import { Check, Crown, Flag, Grid, Circle, TextAa, CircleHelp, RefreshCw, Trophy, Play } from "../../ui/Icon";
+import { Check, Crown, Flag, RefreshCw, Trophy, Play } from "../../ui/Icon";
 import { formatTime } from "../../../i18n/format";
 import { trLocative } from "../../../lib/trSuffix";
 import { confirmAction } from "../../../lib/glassConfirm";
@@ -34,20 +34,11 @@ import { useChatGame, useNow } from "./useChatGame";
 import { C4Board, Mark, QuizBoard, QuizBody, WordChain, WordInput, XoxBoard, xoxSuggest } from "./ChatGameBoards";
 import { openGameScore } from "./gameEvents";
 import { noteGameEnded } from "./GameScore";
+import { GameTile } from "./GameTile";
+import "../../../styles/chat-games-card.css";
 
 const SILENT = new Set(["NOT_YOUR_TURN", "CELL_TAKEN", "COLUMN_FULL", "TOO_LATE", "NOT_OPEN", "ALREADY_ANSWERED", "GAME_OVER", "NOT_A_PLAYER", "BAD_ACTION", "BAD_CELL", "BAD_COLUMN", "BAD_PICK", "ALREADY_IN", "ELIMINATED", "NOT_INVITE", "NOT_LOBBY"]);
 const OPEN = new Set(["invite", "lobby", "active"]);
-
-export function GameTile({ kind, size = "m" }) {
-  const cls = kind === "c4" ? " c" : kind === "words" ? " w" : kind === "quiz" ? " q" : "";
-  const Ico = kind === "c4" ? Circle : kind === "words" ? TextAa : kind === "quiz" ? CircleHelp : Grid;
-  const bold = kind === "xox" || kind === "c4";
-  return (
-    <span className={`cgm-tile${cls} is-${size}`} aria-hidden="true">
-      <Ico weight={bold ? "bold" : "regular"} />
-    </span>
-  );
-}
 
 function personOf(game, id) {
   const p = game?.people?.[String(id)] || {};
@@ -504,4 +495,4 @@ function LobbyPeople({ game, t }) {
 }
 
 export default memo(ChatGameCard);
-export { openGameScore };
+export { openGameScore, GameTile };

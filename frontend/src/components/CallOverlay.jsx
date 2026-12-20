@@ -36,7 +36,7 @@ import ParticipantStateIcons from "./voice/ParticipantStateIcons";
 import useVoiceActivity from "../hooks/useVoiceActivity";
 import { participantVolumePercent, readParticipantGain } from "../lib/voiceProfile";
 import RemoteScreenAudioSink from "./call/RemoteScreenAudioSink";
-import WhiteboardStage, { WhiteboardDockButton, WhiteboardPersonTile } from "./whiteboard/WhiteboardStage.jsx";
+import { LazyWhiteboardStage as WhiteboardStage, WhiteboardDockButton, WhiteboardPersonTile } from "./whiteboard/WhiteboardDock.jsx";
 import { useWhiteboard, useWhiteboardScope } from "../lib/whiteboard/session.js";
 import { shareTargets } from "../lib/whiteboard/share.js";
 import { nextShareSelection } from "../lib/screenShareTracks";
@@ -99,7 +99,8 @@ const MINI_DEFAULTS = Object.freeze({ enabled: true });
 
 import SpatialRoom from "./voice/spatial/SpatialRoom.jsx";
 import SpatialDockButton from "./voice/spatial/SpatialDockButton.jsx";
-import { HandoffDockButton, HandoffMoveSheet, HandoffMovingCard, HandoffPeerMark, handoffSubtitleText } from "./calls/handoff/CallHandoff.jsx";
+import { HandoffDockButton, HandoffMoveSheet, HandoffMovingCard, HandoffPeerMark, handoffSubtitleText, preloadCallHandoff } from "./calls/handoff/HandoffLite.jsx";
+import { idlePreload } from "../lib/idlePreload.js";
 import { getSpatialState, setSpatialEnabled, spatialSupported } from "../lib/spatialVoice.js";
 
 export default function CallOverlay({ call, groupCall, me, groupName = "", onReturnToCall, socket = null }) {
@@ -288,6 +289,10 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
     connectionBarStore.setScreenStats(dmScreenPeerId, { out: dmScreenOut, in: dmScreenIn });
   }, [dmScreenPeerId, dmScreenOut, dmScreenIn]);
   useEffect(() => () => connectionBarStore.setScreenStats(null, null), []);
+  // The handoff UI is a lazy chunk: fetch it at idle time while a DM call is on screen.
+  // (Above the early return: a hook after it changes the hook count when a call starts.)
+  const handoffOffered = Boolean(isDm && call?.handoff);
+  useEffect(() => (handoffOffered ? idlePreload(preloadCallHandoff) : undefined), [handoffOffered]);
 
   if (!active) {
     const shot = glass && typeof window !== "undefined" ? window.__DESCALL_SHOT_CALL : null;

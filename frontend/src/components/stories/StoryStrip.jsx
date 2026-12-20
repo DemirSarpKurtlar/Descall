@@ -23,8 +23,8 @@ import { STRIP_SIZE, personRingState, ringGeometry, ringOpensViewer, unseenCount
 import { openStoryComposer, openStoryViewer, useStoryFeed, useStoryRing } from "../../lib/stories/store";
 import { RingSvg, PlusBadge } from "./StoryRing.jsx";
 import { CloseLegend } from "../closeFriends/CloseFriendBits.jsx";
-import { YearRingCell } from "../yearRecap/YearEntry.jsx";
-import { entryState } from "../../lib/yearRecap/model.js";
+import { YearRingCell } from "../yearRecap/YearGate.jsx";
+import { entryState } from "../../lib/yearRecap/entry.js";
 import { useYearRecap } from "../../lib/yearRecap/store.js";
 
 function firstName(user) {

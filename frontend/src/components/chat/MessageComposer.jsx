@@ -29,7 +29,7 @@ import {
   slashArgState, slashNameOf, findSlashCommand, foldTr, TIMEOUT_DURATIONS, PURGE_COUNTS,
 } from "../../lib/slashCommands";
 import SlashCommandMenu, { SLASH_CATEGORIES, UserPicker, DurationPicker, CountPicker, optionId } from "./SlashCommandMenu";
-import { GameSlashMenu, GamePicker, gameChatOf, useGameStarter } from "./games/GameMenus";
+import { GameSlashMenu, LazyGamePicker as GamePicker, preloadGamePicker, gameChatOf, useGameStarter } from "./games/GameMenus";
 import { useChatGamesReady } from "./games/useChatGame";
 import { COMMAND_WORDS as GAME_COMMAND_WORDS, parseCommand as parseGameCommand, slashQuery as gameSlashQuery, commandsFor as gameCommandsFor } from "../../lib/chatGames/model";
 import { hapticWarning } from "../../lib/fluid/haptics";
@@ -159,6 +159,7 @@ function MessageComposer({
   const exprServerId = activeChannel?.id ? activeServer?.id || activeChannel?.serverId || null : null;
   const exprServerName = exprServerId && activeServer ? serverDisplayName(activeServer) : "";
   const [showAttachmentMenu, setShowAttachmentMenu] = useState(false);
+  const gamesOnRef = useRef(false);
   const [showGiphy, setShowGiphy] = useState(false);
   const [slashIndex, setSlashIndex] = useState(0);
   const slashMenuRef = useRef(null);
@@ -575,6 +576,10 @@ function MessageComposer({
     return () => window.removeEventListener("resize", place);
   }, [showAttachmentMenu, glass]);
 
+  // "Oyun başlat" sits in the + menu: fetch the lazy game picker while the menu is open.
+  useEffect(() => {
+    if (showAttachmentMenu && gamesOnRef.current) void preloadGamePicker();
+  }, [showAttachmentMenu]);
   useEffect(() => {
     if (!showAttachmentMenu || !popupFocusRef.current) return undefined;
     popupFocusRef.current = false;
@@ -698,6 +703,7 @@ function MessageComposer({
   // Chat mini games (draft A "Sohbet kartı"): "/oyun" opens the game list instead of the
   // command menu; Enter starts the highlighted game. Hidden until the feature is live.
   const gamesOn = useChatGamesReady() === true;
+  gamesOnRef.current = gamesOn;
   const gameChat = useMemo(
     () => gameChatOf({ activeDmUser, activeGroup, activeChannel, activeServer }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
