@@ -5,7 +5,7 @@
  */
 
 export const HUMAN_MODES = Object.freeze(["enforce", "monitor", "off"]);
-export const HUMAN_ACTIONS = Object.freeze(["register", "social_signup", "password_reset", "login", "support_guest"]);
+export const HUMAN_ACTIONS = Object.freeze(["register", "social_signup", "password_reset", "login", "support_guest", "waitlist"]);
 
 /** The pill in the card header: { key, tone }. */
 export function humanStatus(hc) {

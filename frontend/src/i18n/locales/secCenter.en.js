@@ -543,7 +543,8 @@ export const SEC_CENTER_EN = {
       "social_signup": "Sign-up with Google / Apple",
       "password_reset": "Password reset",
       "login": "Sign-in (after wrong passwords)",
-      "support_guest": "Help center request without an account"
+      "support_guest": "Help center request without an account",
+      "waitlist": "Website email form (product updates)"
     },
     "col": {
       "pass": "Passed",

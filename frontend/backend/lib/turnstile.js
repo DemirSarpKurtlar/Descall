@@ -52,7 +52,7 @@ const CONFIG_TTL_MS = 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 const STEPUP_WINDOW_MS = 15 * 60 * 1000;
 const MODES = Object.freeze(["enforce", "monitor", "off"]);
-const ACTIONS = Object.freeze(["register", "login", "password_reset", "social_signup", "support_guest"]);
+const ACTIONS = Object.freeze(["register", "login", "password_reset", "social_signup", "support_guest", "waitlist"]);
 /** Web hostnames the widget runs on, plus the API hosts that serve the in-app bridge page. */
 const DEFAULT_HOSTNAMES = Object.freeze([
   "descall.com",
@@ -210,7 +210,7 @@ async function publicConfig() {
     enabled,
     siteKey: enabled ? keys.siteKey : null,
     mode: enabled ? mode : "off",
-    actions: enabled ? { register: "always", social_signup: "always", password_reset: "always", login: "stepUp", support_guest: "always" } : {},
+    actions: enabled ? { register: "always", social_signup: "always", password_reset: "always", login: "stepUp", support_guest: "always", waitlist: "always" } : {},
     bridgeUrl: `${bridgeOrigin()}/api/turnstile/frame`,
   };
 }
@@ -421,6 +421,57 @@ async function gate(req, { action, ip, config } = {}) {
   return { ok: false, outcome: "blocked", status: 428, body: requiredBody(action, { retry: false }) };
 }
 
+/**
+ * Strict check for public forms that mail a stranger (descall.com footer waitlist):
+ * the same keys, mode and siteverify as gate(), but a missing token is refused instead of
+ * spending the fallback budget (no real person needs that form, so no legacy client to
+ * spare). Not configured / off / monitor / Cloudflare unreachable behave like gate().
+ * Resolves { ok: true, outcome } or { ok: false, outcome: "missing" | "fail", reason }.
+ */
+async function gateStrict(req, { action, ip, config } = {}) {
+  if (!ACTIONS.includes(action)) throw new Error(`unknown turnstile action ${action}`);
+  const mode = effectiveMode(config || systemConfig());
+  if (mode === "off") return { ok: true, outcome: "off" };
+  const keys = await getKeys();
+  if (!keys) return { ok: true, outcome: "unconfigured" };
+  const body = req?.body || {};
+  const token = typeof body.turnstileToken === "string" ? body.turnstileToken : "";
+  const addr = ip || (req ? require("./sessions").clientIp(req) : "unknown");
+  if (!token) {
+    const reason = cleanReason(body.turnstileUnavailable);
+    if (mode === "monitor") {
+      stats.record(action, "monitor");
+      logLine(action, "monitor", reason);
+      return { ok: true, outcome: "monitor", reason };
+    }
+    stats.record(action, "blocked");
+    logLine(action, "blocked", reason);
+    return { ok: false, outcome: "missing", reason };
+  }
+  const r = await verifyToken(token, { action, ip: addr, keys });
+  if (r.outcome === "pass") {
+    health.lastPassAt = new Date().toISOString();
+    stats.record(action, "pass");
+    return { ok: true, outcome: "pass" };
+  }
+  if (r.outcome === "error") {
+    const now = new Date().toISOString();
+    if (r.reason === "misconfigured") health.misconfiguredAt = now;
+    else health.unreachableAt = now;
+    stats.record(action, "failOpen");
+    logLine(action, "failOpen", r.reason);
+    return { ok: true, outcome: "failOpen", reason: r.reason };
+  }
+  if (mode === "monitor") {
+    stats.record(action, "monitor");
+    logLine(action, "monitor", r.reason);
+    return { ok: true, outcome: "monitor", reason: r.reason };
+  }
+  stats.record(action, "fail");
+  logLine(action, "fail", r.reason);
+  return { ok: false, outcome: "fail", reason: r.reason };
+}
+
 function requiredBody(action, { retry = true } = {}) {
   return apiError("Complete the security check to continue.", null, { code: "turnstile_required", turnstile: { action, retry } });
 }
@@ -511,6 +562,7 @@ module.exports = {
   passwordResetNeedsCheck,
   cleanReason,
   gate,
+  gateStrict,
   rejectUnlessHuman,
   adminStatus,
   humanCheckOk,

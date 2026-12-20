@@ -543,7 +543,8 @@ export const SEC_CENTER_FR = {
       "social_signup": "Inscription avec Google / Apple",
       "password_reset": "Réinitialisation du mot de passe",
       "login": "Connexion (après des mots de passe erronés)",
-      "support_guest": "Demande au centre d'aide sans compte"
+      "support_guest": "Demande au centre d'aide sans compte",
+      "waitlist": "Formulaire e-mail du site (nouveautés)"
     },
     "col": {
       "pass": "Réussies",

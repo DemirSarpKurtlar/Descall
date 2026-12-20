@@ -185,6 +185,7 @@ export const MARKETING_TR = {
   "Open the web app": "Web uygulamasını aç",
   "Platform": "Platform",
   "Opening email app as fallback…": "Yedek olarak e-posta uygulaması açılıyor…",
+  "Complete the security check to continue.": "Devam etmek için güvenlik doğrulamasını tamamla.",
   "Operator": "İşleten",
   "Optional analytics only. Essentials stay on.": "İsteğe bağlı analitik. Zorunlu çerezler açık kalır.",
   "Optional cosmetics": "İsteğe bağlı kozmetik",

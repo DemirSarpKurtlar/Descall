@@ -12,6 +12,8 @@ const { sendEmail, escapeHtml } = require("./mailer");
 const { bt, pickLang } = require("./i18n");
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** An unconfirmed address gets a new confirmation mail at most once a day. */
+const RESEND_AFTER_MS = 24 * 60 * 60 * 1000;
 
 function publicOrigin(env = process.env) {
   return String(env.PUBLIC_APP_URL || "https://descall.com").replace(/\/$/, "");
@@ -85,7 +87,7 @@ async function sendConfirmEmail({ email, locale, confirmToken, unsubscribeToken 
 
 /**
  * Store an opt-in and send the confirmation mail.
- * Returns { ok: true, stored }. Never throws for a missing table.
+ * Returns { ok: true, stored, sent, reason? }. Never throws for a missing table.
  */
 async function subscribe({ email, source, path, locale, consentText }) {
   const normalized = String(email || "").trim().toLowerCase();
@@ -115,10 +117,17 @@ async function subscribe({ email, source, path, locale, consentText }) {
   try {
     const { data: existing, error: readErr } = await supabase
       .from("marketing_subscribers")
-      .select("id")
+      .select("id, confirmed_at, unsubscribed_at, consent_record")
       .eq("email", normalized)
       .maybeSingle();
     if (readErr) throw readErr;
+    // Already confirmed: nothing to send. Asked again within a day: the first link still
+    // works, so do not mail a stranger twice (and do not rotate that link).
+    if (existing?.id && existing.confirmed_at && !existing.unsubscribed_at) return { ok: true, stored: false, sent: false, reason: "confirmed" };
+    const lastAt = Date.parse(existing?.consent_record?.at || "");
+    if (existing?.id && !existing.confirmed_at && !existing.unsubscribed_at && Number.isFinite(lastAt) && Date.now() - lastAt < RESEND_AFTER_MS) {
+      return { ok: true, stored: false, sent: false, reason: "recent" };
+    }
     if (existing?.id) {
       const { error: updErr } = await supabase
         .from("marketing_subscribers")
@@ -139,10 +148,10 @@ async function subscribe({ email, source, path, locale, consentText }) {
   } catch (err) {
     if (isMissingTable(err)) {
       console.warn("[marketing] subscribers table missing; opt-in not stored");
-      return { ok: true, stored: false };
+      return { ok: true, stored: false, sent: false, reason: "no_table" };
     }
     console.error("[marketing] opt-in store failed:", err?.message || err);
-    return { ok: true, stored: false };
+    return { ok: true, stored: false, sent: false, reason: "error" };
   }
   try {
     await sendConfirmEmail({
@@ -154,7 +163,7 @@ async function subscribe({ email, source, path, locale, consentText }) {
   } catch (err) {
     console.warn("[marketing] confirm email failed:", err?.message || err);
   }
-  return { ok: true, stored: true };
+  return { ok: true, stored: true, sent: true };
 }
 
 async function confirmByToken(token) {
@@ -163,7 +172,7 @@ async function confirmByToken(token) {
   try {
     const { data, error } = await supabase
       .from("marketing_subscribers")
-      .select("id, locale, unsubscribed_at")
+      .select("id, email, source, locale, unsubscribed_at")
       .eq("confirm_token", value)
       .maybeSingle();
     if (error) throw error;
@@ -173,7 +182,7 @@ async function confirmByToken(token) {
       .update({ confirmed_at: new Date().toISOString(), confirm_token: null })
       .eq("id", data.id);
     if (updErr) throw updErr;
-    return { ok: true, locale: data.locale };
+    return { ok: true, locale: data.locale, email: data.email || null, source: data.source || null };
   } catch (err) {
     if (!isMissingTable(err)) console.error("[marketing] confirm failed:", err?.message || err);
     return { ok: false };

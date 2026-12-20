@@ -543,7 +543,8 @@ export const SEC_CENTER_RU = {
       "social_signup": "Регистрация через Google / Apple",
       "password_reset": "Сброс пароля",
       "login": "Вход (после неверных паролей)",
-      "support_guest": "Обращение в справочный центр без аккаунта"
+      "support_guest": "Обращение в справочный центр без аккаунта",
+      "waitlist": "Форма e-mail на сайте (новости продукта)"
     },
     "col": {
       "pass": "Прошли",
