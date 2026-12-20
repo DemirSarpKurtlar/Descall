@@ -30,6 +30,7 @@ import { StoryBackdrop, StoryContent } from "./StoryCards.jsx";
 import StoryViewersSheet from "./StoryViewersSheet.jsx";
 import StoryLayers from "./layers/StoryLayers.jsx";
 import useStickerAnswers, { prefetchStickers } from "./layers/useStickerAnswers.js";
+import YearYou from "../yearRecap/YearYou.jsx";
 import {
   IcX, IcPause, IcPlay, IcSpeaker, IcSpeakerOff, IcDots, IcDotsV, IcLeft, IcRight, IcHeart, IcSend, IcTrash, IcDownload,
   IcGear, IcUser, IcEyeOff, IcFlag, IcCheck, IcPlus, REACTION_ICONS, StoryMark,
@@ -947,6 +948,7 @@ export default function StoryViewer({ detail, me, onClose, onNavigate, onCompose
           <StoryLayers layers={story.body.layers} story={story} owner={group.user} interact={interact ? { ...interact } : null} live={playing} enter />
         </div>
       ) : null}
+      {story.body?.year && !own ? <YearYou ownerId={group.user.id} me={me} onOpenOwn={onClose} /> : null}
       {!ready && !failed ? <div className="stv-load"><span className="stv-spin" /></div> : null}
       {failed ? (
         <div className="stv-err">

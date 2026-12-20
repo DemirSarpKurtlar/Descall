@@ -179,6 +179,19 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_PORT: "5361"
         run: node e2e/storiesViewer.e2e.cjs --shots=${{ runner.temp }}/e2e-msg-shots/stories
+      - name: Descall Yilin selftests (deck model, persona, notices, icons)
+        run: |
+          node src/lib/yearRecap/model.selftest.mjs
+          node scripts/gen-year-icons.mjs --check
+          node backend/lib/yearRecap/persona.selftest.cjs
+          node backend/lib/yearRecap/model.selftest.cjs
+          node backend/lib/yearRecap/notify.selftest.cjs
+      - name: Descall Yilin e2e (draft A; entry points, 12 slides, share sheet, friend view, not ready; desktop dark + light, iPhone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/descallYear.e2e.cjs --shots=${{ runner.temp }}/e2e-msg-shots/descall-year
       - name: Message translation in place e2e (toolbar, right-click, long press, settings; desktop dark + light, iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core

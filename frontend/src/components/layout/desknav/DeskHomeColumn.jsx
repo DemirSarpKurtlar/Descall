@@ -20,6 +20,7 @@ import { useOnboarding } from "../../onboarding/OnboardingContext";
 import { DmContextMenu, GroupContextMenu, ConfirmDialog, useGroupActions } from "../ServerSidebar.jsx";
 import StoryRing from "../../stories/StoryRing.jsx";
 import StoryStrip from "../../stories/StoryStrip.jsx";
+import { YearBanner } from "../../yearRecap/YearEntry.jsx";
 import { DeskInviteMini, DeskInviteRow } from "../../invites/ladder/DeskInviteNav.jsx";
 import ReportUserModal from "../../social/ReportUserModal";
 import { StreakFlame } from "../../streaks/StreakIcons.jsx";
@@ -686,6 +687,7 @@ export default function DeskHomeColumn({
             ) : null}
           </nav>
 
+          <YearBanner variant="desk" />
           <StoryStrip variant="desk" me={me} />
 
           <div className="dnav-lsec">
