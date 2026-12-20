@@ -105,4 +105,25 @@ for (const k of SET_KEYS) {
 }
 assert.match(css, /\.s2-name-colour \{[^}]*background-image: var\(--pc-name, linear-gradient\(currentColor, currentColor\)\)/, "never invisible without a palette var");
 
+// Reduce Motion / gd-lite drop every s2 loop (animation: none): an ornament whose glow or paint
+// lives only in its keyframes then shows bare (19 Dec 2026: the Eclipse corona vanished and left
+// a plain black dot on every bubble). The resting rule must carry that look itself.
+{
+  const flat = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const kf = {};
+  for (const m of flat.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^}]*\})*)\s*\}/g)) kf[m[1]] = new Set([...m[2].matchAll(/([a-z-]+)\s*:/g)].map((x) => x[1]));
+  const bare = [];
+  for (const m of flat.matchAll(/([^{}]*bubble-s2-[^{}]*::(?:after|before))\s*\{([^{}]*)\}/g)) {
+    const an = m[2].match(/animation\s*:\s*([\w-]+)/);
+    if (!an || !kf[an[1]]) continue;
+    const own = new Set([...m[2].matchAll(/([a-z-]+)\s*:/g)].map((x) => x[1]));
+    const missing = [...kf[an[1]]].filter((p) => ["box-shadow", "background", "background-image", "filter"].includes(p) && !own.has(p));
+    if (missing.length) bare.push(`${m[1].trim().split("\n").pop()} (${an[1]}: ${missing.join(", ")})`);
+  }
+  assert.deepEqual(bare, [], `ornaments that are bare without their animation:\n${bare.join("\n")}`);
+  // The Eclipse disc sits on the rounded corner: centre 4 px inside both edges.
+  const ecl = flat.match(/\.bubble-s2-eclipse::after \{([^}]*)\}/)[1];
+  assert.match(ecl, /top: -5px;[\s\S]*right: -5px;[\s\S]*width: 18px;/);
+}
+
 console.log(`shop2-c2.selftest ok (${items.length} items)`);

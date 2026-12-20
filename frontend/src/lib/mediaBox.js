@@ -19,9 +19,15 @@ export const MEDIA_DEFAULTS = Object.freeze({
   embed: 16 / 9,
 });
 
-/** Very tall or very wide files are letterboxed (object-fit: contain) inside a clamped box. */
-export const MIN_RATIO = 0.45;
-export const MAX_RATIO = 2.5;
+/**
+ * Only freak shapes are letterboxed (object-fit: contain) inside a clamped box. Ordinary wide
+ * banners (a game's 10:1 match strip) and long phone screenshots keep their own shape: with the
+ * old 0.45 .. 2.5 clamp a 10:1 banner sat in a 2.5:1 box, a 130 px empty band above and below
+ * it and the seen-tick pill far under the picture (owner screenshot, 19 Dec 2026). The frameless
+ * frame takes min(100%, max height x ratio) of width, so a tall file is narrow, never cropped.
+ */
+export const MIN_RATIO = 0.2;
+export const MAX_RATIO = 16;
 
 const STORAGE_KEY = "descall:mediaDims:v1";
 const CACHE_MAX = 400;

@@ -57,14 +57,19 @@ const deskHome = read("desk-nav-home.css");
 
 // 3. MessageList: which rows are frameless, caption after the media, ticks placement.
 {
-  assert.match(list, /const frameless = storyReactOnly \|\| isPoke \|\| Boolean\(sticker\) \|\| Boolean\(serverSticker\) \|\| isVisualMedia \|\| isVideoMedia \|\| isVoiceMedia;/, "every non-text kind is frameless");
+  assert.match(list, /const frameless = storyReactOnly \|\| storyCaption \|\| isPoke \|\| Boolean\(sticker\) \|\| Boolean\(serverSticker\) \|\| isVisualMedia \|\| isVideoMedia \|\| isVoiceMedia;/, "every non-text kind is frameless");
+  // A story reply under a catalog skin: the card frameless, the text in its own skinned caption.
+  assert.match(list, /const storyCaption = Boolean\(storyMarkOf\) && Boolean\(chatBubbleKey\) && !storyCardText/, "story card never inside a cosmetic skin");
+  assert.match(list, /\{mediaCaption \|\| storyCaption \? \(/, "story reply text goes to the caption bubble");
+  assert.match(list, /message\.text && !mediaCaption && !storyCardText && !storyCaption \? textBody/, "no second copy of the text");
+  assert.match(list, /statusTicks && !metaOnMedia && !storyCaption \?/, "ticks ride in the caption");
   assert.match(list, /const isVoiceMedia = Boolean\(rawMediaUrl\) && \(mediaTypeNorm === "audio" \|\| mediaTypeNorm === "voice"\);/);
   assert.match(list, /\$\{frameless \? "is-frameless" : ""\}/, "the row carries .is-frameless");
-  assert.match(list, /message\.text && !mediaCaption(?: && !storyCardText)? \? textBody : null/, "a caption is not drawn above the media");
+  assert.match(list, /message\.text && !mediaCaption(?: && !storyCardText)?(?: && !storyCaption)? \? textBody : null/, "a caption is not drawn above the media");
   const iMedia = list.indexOf("{mediaUrl && (\n          <div className={`message-media");
   const iCaption = list.indexOf("className={`message-caption");
   assert.ok(iMedia > 0 && iCaption > iMedia, "the caption bubble comes after the media");
-  assert.match(list, /statusTicks && !metaOnMedia \?/, "photo / video ticks leave the bottom row");
+  assert.match(list, /statusTicks && !metaOnMedia(?: && !storyCaption)? \?/, "photo / video ticks leave the bottom row");
   assert.match(list, /\{mediaMetaPill\}\s*<\/MessageMediaImage>/, "photo ticks ride on the picture");
   assert.match(list, /\{mediaMetaPill\}\s*<\/MessageMediaVideo>/, "video ticks ride on the video");
   assert.equal((media.match(/\{children\}/g) || []).length, 2, "image and video frames both render children");
@@ -132,6 +137,15 @@ const deskHome = read("desk-nav-home.css");
   assert.ok(bodyRules.length >= 1, "glass-desktop body rules found");
   for (const r of bodyRules) assert.match(r.body, /background:\s*transparent !important/, `body stays transparent: ${r.sel}`);
   assert.doesNotMatch(shell, /body[^{,]*\{[^}]*--gd-aurora/, "no aurora on body");
+}
+
+// Very wide pictures (19 Dec 2026: a 1920 x 196 banner was letterboxed into a 2.5:1 box, 130 px of
+// empty frame with the tick pill floating under the picture): the box follows the picture
+// (lib/mediaBox.js) and the pill stays on a ~26 px high banner.
+{
+  const fm = read("frameless-media.css");
+  assert.match(fm, /\.message-media-meta \{[^}]*bottom: clamp\(2px, calc\(\(100% - 20px\) \/ 2\), 8px\);/, "pill centred on a short picture");
+  assert.match(fm, /\.message-bubble\.is-frameless \.message-media \.chat-media\.is-boxed \{[^}]*min-height: 24px;/, "frame tall enough for the pill");
 }
 
 console.log("framelessMedia.selftest.mjs: ok");

@@ -262,7 +262,7 @@ html.glass-desktop :is(.mdk, .mdk-queue) :is(button, input, textarea, select, a)
 .mdk-skel.is-num { width: 34px; height: 18px; }
 .mdk-skel.is-pill { width: 120px; height: 30px; border-radius: 10px; }
 @keyframes mdk-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
-.is-skel { display: flex; align-items: center; gap: 10px; }
+.mdk .is-skel { display: flex; align-items: center; gap: 10px; }
 
 /* ── Column 1: Kullanıcı seç ── */
 .mdk-pick { display: flex; flex-direction: column; }
