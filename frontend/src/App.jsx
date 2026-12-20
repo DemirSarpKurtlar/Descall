@@ -6,6 +6,7 @@ import { attachStoriesSocket, openStoryViewer, resetStories } from "./lib/storie
 import { attachUnreadMarksSocket, clearUnreadMark, getUnreadMark, loadUnreadMarks, markUnread as markUnreadStore, noteUnreadMarkMessage, resetUnreadMarks, restoreUnreadMark, syncUnreadMarkLoaded, unreadMarksReady, useUnreadMarks } from "./lib/unreadMarksStore";
 import { markKey as unreadMarkKey, overlayCounts as overlayUnreadMarks } from "./lib/unreadMarks";
 import { attachBirthdaysSocket, resetBirthdays } from "./lib/birthdays/store.js";
+import { attachCloseFriendsSocket, resetCloseFriends } from "./lib/closeFriends/store";
 import { storyIdFromSearch, storyNotificationTarget } from "./lib/stories/links";
 import { pokePreviewToken, storyReactPreviewToken } from "./lib/listPreview";
 import { maskSpoilers } from "./lib/spoiler.js";
@@ -1071,6 +1072,11 @@ export default function App() {
   useEffect(() => {
     if (!socketApi || !me?.id) return undefined;
     return attachBirthdaysSocket(socketApi, me.id);
+  }, [socketApi, me?.id]);
+  // Yakın arkadaşlar (lib/closeFriends/store.js): my own list, one load per session.
+  useEffect(() => {
+    if (!socketApi || !me?.id) return undefined;
+    return attachCloseFriendsSocket(socketApi);
   }, [socketApi, me?.id]);
   // Push / web push / universal link `/?story=<id>` opens the viewer on that story (once signed in).
   useEffect(() => {
@@ -3889,6 +3895,7 @@ export default function App() {
     resetStories();
     resetUnreadMarks();
     resetBirthdays();
+    resetCloseFriends();
     _resetPokeState();
     // Bump epoch so any in-flight getMe/socket reconnect cannot restore the session.
     sessionEpochRef.current += 1;

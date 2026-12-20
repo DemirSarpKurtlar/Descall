@@ -1312,6 +1312,8 @@ function registerSocketHandlers(io) {
       
       // Remove friendship from database
       await removeFriendshipFromDB(myId, friendId);
+      // Yakın arkadaşlar: the pair leaves both close friends lists (fire and forget).
+      void require("../lib/closeFriends").onFriendshipEnded(myId, friendId);
       
       emitToUser(io, myId, "friend:list", getFriendList(myId));
       emitSyncState(io, myId);

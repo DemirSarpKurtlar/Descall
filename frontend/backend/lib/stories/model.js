@@ -366,6 +366,8 @@ function storyJson(row, { urls = () => null, view = null, own = false, viewCount
     expiresAt: new Date(ms(row.expires_at)).toISOString(),
     seen: own ? true : Boolean(view),
     reaction: view?.reaction || null,
+    // Yakın arkadaşlar: "close" = only the friends on the owner's list see it (green ring).
+    audience: row.audience === "close" ? "close" : "all",
   };
   if (own) out.viewCount = Number(viewCount) || 0;
   return out;

@@ -255,6 +255,14 @@ async function buildExport(userId, { requestedBy = "self", now = new Date(), lan
   }));
   put("birthdayCelebrationsSent", bdaySent, (r) => ({ to: bdayPeople[r.owner_id] || null, day: r.day, kind: r.kind, item: r.item_id || null, note: r.note || null, at: r.created_at }));
   put("birthdayCelebrationsReceived", bdayReceived, (r) => ({ from: bdayPeople[r.from_user_id] || null, day: r.day, kind: r.kind, item: r.item_id || null, note: r.note || null, at: r.created_at }));
+  // Yakın arkadaşlar (lib/closeFriends): the people on your own list. Only you ever see it;
+  // lists that other people put you on are their data and are left out. Your close-friends
+  // stories are marked by the audience below (read apart so the section above keeps working
+  // before the stories.audience column exists).
+  const closeFriends = await readAll("close_friends", "friend_id, created_at", eq("owner_id"));
+  const closePeople = await namesById("users", closeFriends.rows.map((r) => r.friend_id), "username");
+  put("closeFriends", closeFriends, (r) => ({ user: closePeople[r.friend_id] || null, at: r.created_at }));
+  put("closeFriendsStories", await readAll("stories", "id, audience, created_at", (q) => eq("user_id")(q).eq("audience", "close")), (r) => ({ story: r.id, audience: "close", at: r.created_at }));
   put("notificationPreferences", await readAll("notification_preferences", "dm, groups, calls, mentions, friend_requests", eq("user_id"), { order: null }));
   put("conversationPreferences", await readAll("dm_conversation_prefs", "peer_id, pinned, muted, hidden, updated_at", eq("user_id"), { order: null }));
   put("friendAnniversarySettings", await readAll("friend_anniversary_settings", "cards, which, notify, show_stats, show_first, profile_line, updated_at", eq("user_id"), { order: null }));
