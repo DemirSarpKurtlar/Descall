@@ -94,7 +94,7 @@ const readRepo = (p) => readFileSync(join(repo, p), "utf8");
     rmSync(dist, { recursive: true, force: true });
   }
   const pkg = JSON.parse(read("package.json"));
-  for (const s of ["build", "build:prod"]) assert.match(pkg.scripts[s], /vite build && node scripts\/write-assetlinks\.mjs/, `${s} writes assetlinks.json`);
+  for (const s of ["build", "build:prod"]) assert.match(pkg.scripts[s], /vite(?:\.js)? build && node scripts\/write-assetlinks\.mjs/, `${s} writes assetlinks.json`);
   const vercel = JSON.parse(read("vercel.json"));
   const h = vercel.headers.find((x) => x.source === "/.well-known/assetlinks.json");
   assert.ok(h?.headers.some((x) => x.key === "Content-Type" && x.value === "application/json"));
