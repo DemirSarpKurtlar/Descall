@@ -244,7 +244,7 @@ export const nested = {
       "hint": "Clique sur un raccourci puis appuie sur les nouvelles touches. Échap annule, Retour arrière l'efface.",
       "enable": "Utiliser mes raccourcis",
       "enableDesc": "Désactivé : les raccourcis par défaut s'appliquent.",
-      "holdDesc": "Maintiens pour parler. Un bouton latéral de souris fonctionne aussi.",
+      "holdDesc": "Maintiens pour parler. Un bouton latéral de souris ou une seule touche comme Alt, Ctrl ou Maj fonctionne aussi.",
       "pressKey": "Appuie sur des touches...",
       "pressKeyOrMouse": "Appuie sur des touches ou un bouton de souris...",
       "unbound": "Non défini",
@@ -269,6 +269,7 @@ export const nested = {
         "reserved": "{action} : {accel} est réservé par Descall.",
         "needs_modifier": "{action} : ajoute Ctrl, Alt ou Maj à {accel}, sinon la saisie est bloquée dans les autres applis.",
         "mouse_not_allowed": "{action} : les boutons de souris ne servent qu'à appuyer pour parler.",
+        "hold_only": "{action} : {accel} seule ne sert qu’à appuyer pour parler.",
         "registered": "{action} : {accel} est déjà utilisé.",
         "taken": "{action} : une autre appli utilise déjà {accel}."
       }

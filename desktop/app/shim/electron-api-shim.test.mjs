@@ -289,6 +289,8 @@ const CASES = [
   ["setVoiceBusy", [1], "voice_set_busy", { busy: true }],
   ["setActivityBusy", [0], "activity_set_busy", { busy: false }],
   ["setGameBusy", [1], "game_set_busy", { busy: true }],
+  ["setGameBusy", [1, ["cs2.exe"]], "game_set_busy", { busy: true, exes: ["cs2.exe"] }],
+  ["setGameBusy", [0, []], "game_set_busy", { busy: false }],
   ["minimizeWindow", [], "window_minimize", undefined],
   ["maximizeWindow", [], "window_toggle_maximize", undefined],
   ["closeWindow", [], "window_close", undefined],
@@ -302,6 +304,7 @@ const CASES = [
   ["isWindowFocused", [], "window_is_focused", undefined],
   ["focusWindow", [], "window_focus", undefined],
   ["scanProcesses", [], "processes_scan", undefined],
+  ["scanProcessDetails", [], "processes_scan", { detail: true }],
   ["overlayShow", [{ title: "Genel" }], "overlay_show", { payload: { title: "Genel" } }],
   ["overlayHide", [], "overlay_hide", undefined],
   ["overlayUpdate", [{ muted: true }], "overlay_update", { payload: { muted: true } }],
@@ -857,6 +860,7 @@ for (const [path, args, cmd, expected] of CASES) {
     getScreenSources: [],
     selectDisplaySource: false,
     scanProcesses: [],
+    scanProcessDetails: { names: [], foreground: null },
   };
   for (const [k, value] of Object.entries(STUBS)) {
     const mine = await s.api[k]();

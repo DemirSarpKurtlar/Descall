@@ -3,7 +3,12 @@
 /**
  * Pure decision logic for when a downloaded Electron update may restart the app.
  *
- * Downloading is always allowed. Installing is not, while any voice session is
+ * Downloading waits for games (Dec 2026, owner report: ping rose in matches because the
+ * app downloaded its next release during play): no automatic download starts while a game
+ * or full-screen app is in front or within GAME_END_SETTLE_MS after one was last seen
+ * (decideUpdateDownload, port of descall_shell::deferral::download_hold); a running one is
+ * cancelled when a game shows up and starts again after it. Only the user's own Check
+ * downloads during a game. Installing is not allowed while any voice session is
  * busy (DM call including incoming ring, group call including incoming ring,
  * server voice channel including the join/connecting window, screen share),
  * or while the user is typing / uploading (userBusy, 2.11.1: unsent composer
@@ -19,7 +24,8 @@
  *   - splash/prelaunch (no renderer, so no live call can exist)
  * While a game or another full-screen app is in front (`gaming`, Dec 2026, owner
  * report "otomatik güncelleme oyunda da yapıyo") every automatic path waits
- * except the locked session and the splash: the user is at the keyboard (or on
+ * except the locked session (the splash gate too: it no longer runs at all when
+ * a game is open at start): the user is at the keyboard (or on
  * a controller, which Windows does not count as input), and a restart in the
  * middle of a match is exactly what the owner asked us never to do.
  * Normal app quit is electron-updater autoInstallOnAppQuit and is not decided here.
@@ -29,6 +35,44 @@
 const CALL_GRACE_MS = 2 * 60 * 1000;
 const SYSTEM_IDLE_THRESHOLD_MS = 2 * 60 * 1000;
 const BACKGROUND_SETTLE_MS = 12 * 1000;
+/** A game seen this recently still holds automatic downloads (loading screens, alt-tab). */
+const GAME_END_SETTLE_MS = 2 * 60 * 1000;
+/** Retry of a held download while / after a game (instead of the 5-minute check). */
+const GAMING_RECHECK_MS = 60 * 1000;
+/** How often a running automatic download looks for a game that just started. */
+const DOWNLOAD_GAME_WATCH_MS = 2 * 1000;
+
+/** Check reasons that are the user's own (Settings > Desktop app "Check", the card's retry). */
+function isUserCheck(reason) {
+  return reason === 'ipc';
+}
+
+/**
+ * Whether an automatic download may start now (descall_shell::deferral::download_hold).
+ * @returns {{ action: 'download' | 'wait', reason: string }}
+ */
+function decideUpdateDownload({ userAsked = false, gaming = false, lastGamingAt = null, now } = {}) {
+  if (userAsked) return { action: 'download', reason: 'user-asked' };
+  if (gaming) return { action: 'wait', reason: 'gaming' };
+  const at = Number(lastGamingAt);
+  const t = Number(now) || 0;
+  if (lastGamingAt != null && Number.isFinite(at)) {
+    // A clock that went backwards (at > t) still waits one settle window at most.
+    const since = t >= at ? t - at : 0;
+    if (since < GAME_END_SETTLE_MS && t < at + GAME_END_SETTLE_MS) return { action: 'wait', reason: 'game-settling' };
+  }
+  return { action: 'download', reason: 'clear' };
+}
+
+/**
+ * The splash update gate at a cold start: skipped while a game is open (it would check,
+ * download and restart under the player), otherwise as before.
+ */
+function decidePrelaunchGate({ packaged = true, smoke = false, gaming = false } = {}) {
+  if (!packaged || smoke) return { action: 'skip', reason: 'unpackaged' };
+  if (gaming) return { action: 'skip', reason: 'gaming' };
+  return { action: 'run', reason: 'cold-start' };
+}
 
 function createDeferralState() {
   return {
@@ -139,18 +183,19 @@ function decideUpdateInstall(state, opts = {}) {
     return { action: 'wait', reason: 'call-grace' };
   }
 
-  // Splash gate runs before any renderer exists. A stuck busy flag must still
-  // block this — prelaunch never sets one, and blocking a real call matters more
-  // than the splash. Main only uses this when the busy signals are clear.
-  if (state.prelaunch) return { action: 'install', reason: 'prelaunch' };
-
   // Nobody is watching the screen: safe even with a game left open.
   if (state.sessionLocked) return { action: 'install', reason: 'session-locked' };
 
   // A game / full-screen app in front: never restart under the player. Idle
   // time does not count here (a controller is not input to Windows, and a
-  // loading screen or a cutscene is not the user walking away).
+  // loading screen or a cutscene is not the user walking away). This holds the
+  // splash gate too: a game that started during its download keeps the app open.
   if (state.gaming) return { action: 'wait', reason: 'gaming' };
+
+  // Splash gate runs before any renderer exists. A stuck busy flag must still
+  // block this — prelaunch never sets one, and blocking a real call matters more
+  // than the splash. Main only uses this when the busy signals are clear.
+  if (state.prelaunch) return { action: 'install', reason: 'prelaunch' };
 
   if (graceUntil != null && now >= graceUntil) {
     return { action: 'install', reason: 'call-grace-elapsed' };
@@ -176,6 +221,12 @@ module.exports = {
   CALL_GRACE_MS,
   SYSTEM_IDLE_THRESHOLD_MS,
   BACKGROUND_SETTLE_MS,
+  GAME_END_SETTLE_MS,
+  GAMING_RECHECK_MS,
+  DOWNLOAD_GAME_WATCH_MS,
+  isUserCheck,
+  decideUpdateDownload,
+  decidePrelaunchGate,
   createDeferralState,
   applyDeferralEvent,
   decideUpdateInstall,

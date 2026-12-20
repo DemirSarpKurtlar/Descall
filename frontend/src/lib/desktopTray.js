@@ -15,7 +15,8 @@ export const TRAY_STATUSES = Object.freeze(["online", "idle", "dnd", "invisible"
 export const TRAY_APP_ACTIONS = Object.freeze(["status", "mute", "deafen", "clip", "openDms", "openRequests", "openSettings"]);
 export const TRAY_PUSH_DELAY_MS = 150;
 
-const KEY_NAMES = { CommandOrControl: "Ctrl", CmdOrCtrl: "Ctrl", Control: "Ctrl", Command: "Cmd", Cmd: "Cmd", Super: "Win", Meta: "Win", Option: "Alt", Up: "↑", Down: "↓", Left: "←", Right: "→", Space: "Space" };
+const KEY_NAMES = { CommandOrControl: "Ctrl", CmdOrCtrl: "Ctrl", Control: "Ctrl", Command: "Cmd", Cmd: "Cmd", Super: "Win", Meta: "Win", Option: "Alt", Up: "↑", Down: "↓", Left: "←", Right: "→", Space: "Space",
+  LControl: "L Ctrl", RControl: "R Ctrl", LAlt: "L Alt", RAlt: "R Alt", LShift: "L Shift", RShift: "R Shift", LSuper: "L Win", RSuper: "R Win", numenter: "Num Enter" };
 
 /** "CommandOrControl+Alt+M" (Electron / Descall+ accelerator) -> "Ctrl+Alt+M". */
 export function acceleratorLabel(accel, { mac = false } = {}) {

@@ -52,6 +52,7 @@ const STUBBED = {
   readClipboardImage: null,
   getScreenSources: [],
   scanProcesses: [],
+  scanProcessDetails: { names: [], foreground: null },
   checkForUpdates: { success: true, skipped: true },
   restartApp: { installing: false },
   confirmRestartApp: { installing: false },

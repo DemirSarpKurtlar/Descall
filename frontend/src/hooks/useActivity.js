@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { hasDesktopBridge } from "../lib/desktopShell.js";
-import { TYPE_PRIORITY } from '../lib/activityTypePriority';
+import { normalizeScan, scanIsUsable, pickActivity, resolveProcessEntry, runningGameExes, GAME_HELPER_EXES } from '../lib/activityPick';
 // Descall+ game_status: extra game list for members only (null for everyone else).
 import { premiumProcessEntries } from '../premium/gaming/extraGames.js';
 import { getToken } from '../lib/storage';
@@ -139,49 +139,27 @@ function resolveRunning(processList, { PROCESS_DB, PROCESS_BLOCKLIST }) {
   for (const proc of processList || []) {
     const lc = String(proc).toLowerCase();
     if (PROCESS_BLOCKLIST.has(lc)) continue;
-    const entry = PROCESS_DB[lc] || (extra && extra[lc]);
+    const entry = resolveProcessEntry(proc, PROCESS_DB, extra);
     if (!entry || isJunkResolvedEntry(entry)) continue;
     if (!byName.has(entry.name)) byName.set(entry.name, { name: entry.name, type: entry.type });
   }
   return [...byName.values()];
 }
 
-/** Resolve the highest-priority detected app from running process names. */
-function resolveActivity(processList, { PROCESS_DB, PROCESS_BLOCKLIST }, keep = null) {
-  const candidates = [];
+/**
+ * Resolve the detected app from running process names (lib/activityPick.js): a game always
+ * wins; among games the one in front, then the one already shown, then the newest.
+ */
+function resolveActivity(processList, { PROCESS_DB, PROCESS_BLOCKLIST }, keep = null, { foreground = null, current = null } = {}) {
   const extra = premiumProcessEntries(PROCESS_DB);
-
-  for (const proc of processList) {
-    const lc = proc.toLowerCase();
-    if (PROCESS_BLOCKLIST.has(lc)) continue;
-    const entry = PROCESS_DB[lc] || (extra && extra[lc]);
-    if (!entry) continue;
-    if (isJunkResolvedEntry(entry)) continue;
-    if (keep && !keep(entry)) continue;
-    candidates.push({ ...entry, exe: lc });
-  }
-
-  if (!candidates.length) return null;
-
-  // Game always takes absolute highest priority when running (first game wins)
-  const game = candidates.find(c => c.type === 'game');
-  if (game) {
-    return {
-      appName:     game.name,
-      appType:     game.type,
-      displayName: buildDisplayName(game),
-      category:    game.category,
-      icon:        game.icon,
-    };
-  }
-
-  candidates.sort((a, b) => {
-    const ai = TYPE_PRIORITY.indexOf(a.type);
-    const bi = TYPE_PRIORITY.indexOf(b.type);
-    return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+  const top = pickActivity(processList, PROCESS_DB, {
+    extra,
+    blocklist: PROCESS_BLOCKLIST,
+    foreground,
+    current,
+    keep: (e) => !isJunkResolvedEntry(e) && (!keep || keep(e)),
   });
-
-  const top = candidates[0];
+  if (!top) return null;
   return {
     appName:     top.name,
     appType:     top.type,
@@ -192,12 +170,18 @@ function resolveActivity(processList, { PROCESS_DB, PROCESS_BLOCKLIST }, keep = 
 }
 
 let lastGameReport = null;
-/** Tell the desktop shell whether a known game runs (only on change). */
-export function reportGameRunning(running) {
+/**
+ * Tell the desktop shell whether a game runs (only on change). `exes` = the running games'
+ * exe names: the shell remembers them, so a later cold start already knows a game is open
+ * before this page has scanned (no update check / download under the player).
+ */
+export function reportGameRunning(running, exes = []) {
   const next = Boolean(running);
-  if (next === lastGameReport) return;
-  lastGameReport = next;
-  try { window.electronAPI?.setGameBusy?.(next); } catch { /* older desktop build */ }
+  const list = next ? [...new Set((exes || []).map((e) => String(e).toLowerCase()))].sort().slice(0, 16) : [];
+  const key = `${next}|${list.join('\u0001')}`;
+  if (key === lastGameReport) return;
+  lastGameReport = key;
+  try { window.electronAPI?.setGameBusy?.(next, list); } catch { /* older desktop build */ }
 }
 
 function buildDisplayName({ type, name }) {
@@ -367,10 +351,16 @@ export function useActivity({ socket, me, friends = [] }) {
     }
     lastScanAtRef.current = Date.now();
 
-    let processList = [];
+    // scanProcessDetails (newer shells): names newest first + the foreground window's exe.
+    let scan;
     try {
-      processList = await window.electronAPI.scanProcesses();
+      const api = window.electronAPI;
+      const details = api.scanProcessDetails ? await api.scanProcessDetails() : null;
+      // A shell (or bridge proxy) that has the method but answers nothing usable falls back
+      // to the plain name list, so detection never goes silent.
+      scan = scanIsUsable(details) ? normalizeScan(details) : normalizeScan(await api.scanProcesses());
     } catch { return; }
+    const processList = scan.names;
 
     let db;
     try {
@@ -380,14 +370,18 @@ export function useActivity({ socket, me, friends = [] }) {
     // Gizlilik: a kind that is switched off or an app on the "never share" list is skipped
     // (the next app that may be shared wins); with none left nothing is sent or logged and
     // what was shared before is cleared.
-    const detected = resolveActivity(processList, db, (e) => activityShareable({ appName: e.name, appType: e.type }, settings));
-    const found = detected || resolveActivity(processList, db);
+    const ranking = { foreground: scan.foreground, current: lastDetectedRef.current?.appName ?? null };
+    const detected = resolveActivity(processList, db, (e) => activityShareable({ appName: e.name, appType: e.type }, settings), ranking);
+    const found = detected || resolveActivity(processList, db, null, ranking);
     const running = resolveRunning(processList, db);
     setRunningApps(running);
     setDetectedActivity(found);
-    // A game is open: the desktop app holds automatic update restarts (main updateDeferral).
-    // Any known game counts, also one the privacy settings keep from friends.
-    reportGameRunning(running.some((r) => r.type === 'game'));
+    // A game is open: the desktop app holds automatic update checks, downloads and restarts
+    // (main updateDeferral / descall_shell::deferral). Any game counts, also one the privacy
+    // settings keep from friends, and an anti-cheat service of a game we cannot name.
+    const gameExes = runningGameExes(processList, db.PROCESS_DB, premiumProcessEntries(db.PROCESS_DB));
+    const helper = processList.some((p) => GAME_HELPER_EXES.includes(String(p).toLowerCase()));
+    reportGameRunning(gameExes.length > 0 || helper, gameExes);
 
     const step = stepActivityScan(scanStateRef.current, {
       appName: detected?.appName ?? null,

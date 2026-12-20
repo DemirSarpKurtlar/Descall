@@ -29,7 +29,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // True while a DM call, group call, or server voice channel is up (ringing counts).
   setVoiceBusy: (busy) => ipcRenderer.send('voice:set-busy', Boolean(busy)),
   setActivityBusy: (busy) => ipcRenderer.send('activity:set-busy', Boolean(busy)),
-  setGameBusy: (busy) => ipcRenderer.send('game:set-busy', Boolean(busy)),
+  // exes: the running games' exe names (main remembers them for the next cold start).
+  setGameBusy: (busy, exes) => ipcRenderer.send('game:set-busy', Boolean(busy), Array.isArray(exes) ? exes.slice(0, 16).map(String) : []),
   onConfirmRestart: (callback) => {
     const handler = (_, data) => callback(data);
     ipcRenderer.on('update:confirm-restart', handler);
@@ -172,6 +173,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Activity / process scanning
   scanProcesses: () => ipcRenderer.invoke('scan-processes'),
+  // { names (newest first, own casing), foreground }: src/lib/activityPick.js ranks with it.
+  scanProcessDetails: () => ipcRenderer.invoke('scan-processes', { detail: true }),
 
 
   // Always-on voice mini overlay (Discord-style always-on-top HUD)

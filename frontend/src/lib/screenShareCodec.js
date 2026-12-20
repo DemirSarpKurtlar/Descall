@@ -163,16 +163,22 @@ export function intersectDecodeFamilies(viewers) {
  * A hardware (power efficient) encoder always qualifies. A software encoder qualifies when
  * the pixel rate of every encode this share runs (one per viewer in a mesh) fits the CPU.
  */
-export function av1EncodeAllowed({ hw = null, cores = 4, width = 1920, height = 1080, fps = 30, encoders = 1 } = {}) {
+export function av1EncodeAllowed({ hw = null, cores = 4, width = 1920, height = 1080, fps = 30, encoders = 1, contentHint = "motion" } = {}) {
   if (hw && hw.supported === false) return false;
   if (hw && hw.powerEfficient === true) return true;
   if (hw && hw.smooth === false) return false;
-  const n = Math.max(1, Number(cores) || 4);
+  // `cores` is navigator.hardwareConcurrency: LOGICAL processors. A 4-core / 8-thread
+  // laptop reads 8, and was given software AV1 at 1440p30 (Dec 2026, "ekran paylaşınca
+  // aşırı kasıyor"). The budget below is per physical core, so halve the thread count.
+  const n = Math.max(1, Math.floor((Number(cores) || 4) / 2));
   const pixelRate = Math.max(1, width) * Math.max(1, height) * Math.max(1, fps) * Math.max(1, encoders);
   let budget = 0;
   if (n >= 8) budget = 2560 * 1440 * 30;
   else if (n >= 6) budget = 1920 * 1080 * 30;
   else if (n >= 4) budget = 1280 * 720 * 30;
+  // Motion (games, video) changes every block of every frame, and it is shared while a
+  // game already uses the CPU: software AV1 gets half the budget there. Text / apps keep it.
+  if (contentModeOf(contentHint) === "motion") budget /= 2;
   return pixelRate <= budget;
 }
 
@@ -229,7 +235,8 @@ const RES_CEILING = Object.freeze({
 /**
  * Encoder bitrate ceiling for one screen sender. The codec is not a factor: at the same
  * ceiling AV1 / VP9 draw a sharper picture than VP8, which is the point. Static screens use
- * far less than the ceiling. A mesh caps each copy because the sharer uploads one per viewer.
+ * far less than the ceiling. A mesh splits that ceiling over its copies (the sharer uploads one
+ * per viewer, all on the same home uplink as the voice).
  */
 export function screenMaxBitrate({ resolution = "720p", fps = 30, peerCount = 1, transport = "mesh" } = {}) {
   const base = RES_CEILING[resolution] || RES_CEILING["720p"];
@@ -237,11 +244,41 @@ export function screenMaxBitrate({ resolution = "720p", fps = 30, peerCount = 1,
   const fpsFactor = Math.min(1.5, Math.max(0.6, Math.pow(f / 30, 0.6)));
   let bps = Math.round((base * fpsFactor) / 1000) * 1000;
   const n = Math.max(1, Number(peerCount) || 1);
-  if (transport !== "sfu") {
-    if (n >= 5) bps = Math.min(bps, 900_000);
-    else if (n >= 3) bps = Math.min(bps, 1_600_000);
+  if (transport !== "sfu" && n > 1) {
+    // One uplink for every copy: the copies share the ceiling of a single stream (what the
+    // SFU upload would be). The old caps started at 3 viewers, so 2 viewers of a 1080p30
+    // share took 2 x 4.5 Mb/s and saturated a home uplink: the voice packets queued behind
+    // the video ("ping yükseliyor, ses sekiyor"). The floor keeps a readable picture.
+    bps = Math.max(MESH_COPY_FLOOR, Math.round(bps / n / 1000) * 1000);
   }
   return bps;
+}
+
+/** Lowest per-viewer screen ceiling in a mesh (more viewers than this allows = SFU territory). */
+export const MESH_COPY_FLOOR = 500_000;
+
+/**
+ * Height cap of one mesh copy. Every viewer is a separate encoder on the sharer's PC, so
+ * 4 viewers of a 1080p game were 4 full 1080p encodes next to the game itself: the PC
+ * froze and the voice stuttered with it ("ekran paylaşınca aşırı kasıyor"). With 3+
+ * copies each one is drawn smaller so all of them together encode about 4/3 of one 1080p
+ * stream (3 copies = 720p, 4 = 624p, 5 = 558p, ...; never under 360p); at the split
+ * bitrate (screenMaxBitrate) the smaller picture is the sharper one anyway. 1 or 2
+ * copies keep the picked size.
+ */
+export function meshCopyMaxHeight(copies = 1) {
+  const n = Math.max(1, Number(copies) || 1);
+  if (n < 3) return Infinity;
+  return Math.max(360, Math.round((1080 * Math.sqrt(4 / 3 / n)) / 2) * 2);
+}
+
+/** scaleResolutionDownBy for one mesh copy of a capture `height` px tall (1 = untouched). */
+export function meshCopyScaleDownBy({ height = 0, copies = 1, transport = "mesh" } = {}) {
+  if (transport === "sfu") return 1;
+  const h = Number(height) || 0;
+  const cap = meshCopyMaxHeight(copies);
+  if (!(h > 0) || !Number.isFinite(cap) || h <= cap) return 1;
+  return Math.round((h / cap) * 100) / 100;
 }
 
 export const SCREEN_RESOLUTIONS = Object.freeze(["480p", "720p", "1080p", "1440p"]);
