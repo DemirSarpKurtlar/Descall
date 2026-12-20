@@ -240,6 +240,21 @@ async function buildExport(userId, { requestedBy = "self", now = new Date(), lan
     hiddenFrom: (Array.isArray(r.hide_from) ? r.hide_from : []).map((id) => storyPeople[id] || null),
     replies: r.replies, notifyReplies: r.notify_replies, notifyNew: r.notify_new, updatedAt: r.updated_at,
   }));
+  // Doğum günü (lib/birthdays): who sees it, muted reminders, celebrations sent and received.
+  const bdaySettings = await readAll("birthday_settings", "visibility, show_year, asked_at, muted_ids, updated_at", eq("user_id"), { order: null });
+  const bdaySent = await readAll("birthday_wishes", "owner_id, day, kind, item_id, note, created_at", (q) => q.eq("from_user_id", userId));
+  const bdayReceived = await readAll("birthday_wishes", "from_user_id, day, kind, item_id, note, created_at", (q) => q.eq("owner_id", userId));
+  const bdayPeople = await namesById("users", [
+    ...bdaySettings.rows.flatMap((r) => (Array.isArray(r.muted_ids) ? r.muted_ids : [])),
+    ...bdaySent.rows.map((r) => r.owner_id),
+    ...bdayReceived.rows.map((r) => r.from_user_id),
+  ], "username");
+  put("birthdaySettings", bdaySettings, (r) => ({
+    visibility: r.visibility, showYear: r.show_year, answeredAt: r.asked_at || null,
+    remindersMutedFor: (Array.isArray(r.muted_ids) ? r.muted_ids : []).map((id) => bdayPeople[id] || null), updatedAt: r.updated_at,
+  }));
+  put("birthdayCelebrationsSent", bdaySent, (r) => ({ to: bdayPeople[r.owner_id] || null, day: r.day, kind: r.kind, item: r.item_id || null, note: r.note || null, at: r.created_at }));
+  put("birthdayCelebrationsReceived", bdayReceived, (r) => ({ from: bdayPeople[r.from_user_id] || null, day: r.day, kind: r.kind, item: r.item_id || null, note: r.note || null, at: r.created_at }));
   put("notificationPreferences", await readAll("notification_preferences", "dm, groups, calls, mentions, friend_requests", eq("user_id"), { order: null }));
   put("conversationPreferences", await readAll("dm_conversation_prefs", "peer_id, pinned, muted, hidden, updated_at", eq("user_id"), { order: null }));
   put("devices", await readAll("push_devices", "platform, created_at, last_seen", eq("user_id")));

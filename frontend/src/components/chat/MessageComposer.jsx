@@ -125,6 +125,7 @@ function MessageComposer({
   recentMessages = [],
   // Emoji panel "Dürt" quick button: (onSent) => element, only for a 1:1 friend DM (ChatPanel).
   pokeQuick = null,
+  giftAction = null,
 }) {
   const { t, locale } = useLocale();
   const { toast } = useToast();
@@ -2047,6 +2048,7 @@ function MessageComposer({
       </div>
 
       <div className="composer-right">
+        {giftAction}
         <motion.button ref={emojiBtnRef} className="composer-action-btn" onClick={(e) => {
           if (!showEmojiPicker) {
             hapticImpactLight();

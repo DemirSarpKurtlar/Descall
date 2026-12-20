@@ -57,8 +57,12 @@ export function storyReactPreviewToken(msg, meId = null) {
   return meId != null && from === String(meId) ? STORY_REACT_PREVIEW.out : STORY_REACT_PREVIEW.in;
 }
 
+/** Doğum günü: a "Kutlama kartı" DM (backend lib/dmMessages.js BIRTHDAY_CARD_PREVIEW). */
+export const BIRTHDAY_CARD_PREVIEW = "Birthday card";
+
 function localizePreviewBody(body, t) {
   if (LIST_PREVIEW_KEYS.includes(body)) return t(body);
+  if (body === BIRTHDAY_CARD_PREVIEW) return t("bday.preview.card");
   if (Object.prototype.hasOwnProperty.call(POKE_KEYS, body)) return t(POKE_KEYS[body]);
   if (Object.prototype.hasOwnProperty.call(STORY_KEYS, body)) return t(STORY_KEYS[body]);
   // Descall stickers / logo emoji (messaging phase 4) read as words, not tokens.

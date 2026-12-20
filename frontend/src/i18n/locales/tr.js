@@ -27,6 +27,7 @@ import { BCEL_TR } from "./bcel.tr.js";
 import { STS_TR } from "./sts.tr.js";
 import { SNF_TR } from "./snf.tr.js";
 import { STO_TR } from "./sto.tr.js";
+import { BDAY_TR } from "./bday.tr.js";
 import { STOV_TR } from "./stov.tr.js";
 import { STOE_TR } from "./stoe.tr.js";
 import { STKP_TR } from "./stkp.tr.js";
@@ -173,6 +174,7 @@ export const nested = {
   sts: STS_TR,
   snf: SNF_TR,
   sto: STO_TR,
+  bday: BDAY_TR,
   stov: STOV_TR,
   stoe: STOE_TR,
   stkp: STKP_TR,

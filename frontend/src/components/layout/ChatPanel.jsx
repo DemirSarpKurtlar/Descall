@@ -77,6 +77,9 @@ const DeskFriendsPage = lazy(() => import("./desknav/DeskFriendsPage.jsx"));
 // Mağaza (desk-store draft A): the full-page Store, its own chunk.
 const DeskStorePage = lazy(() => import("../store/DeskStorePage.jsx"));
 const InviteLadderPage = lazy(() => import("../invites/ladder/InviteLadderPage.jsx"));
+const BirthdayOwnerPage = lazy(() => import("../birthdays/BirthdayOwnerPage.jsx"));
+import { BirthdayChip, BirthdayGiftButton, BirthdayHeaderRing } from "../birthdays/BirthdayBits.jsx";
+import { closeBirthdayOwnerPage, useBirthdayUi } from "../../lib/birthdays/store.js";
 const DmGiftStrip = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.DmGiftStrip })));
 
 function glassGroupInitials(name, locale) {
@@ -672,6 +675,13 @@ export default function ChatPanel({
     activeView,
     conversationOpen: Boolean(activeDmUser || activeGroup),
   });
+  // Doğum günü (draft B screen 2): "Bugün senin günün" opens the owner page in the main area
+  // while no conversation is open (desktop); opening a chat closes it.
+  const birthdayUi = useBirthdayUi();
+  const birthdayOwnerOpen = Boolean(birthdayUi.owner) && !isMobile && !activeDmUser && !activeGroup && !(activeView === "servers" && activeChannel);
+  useEffect(() => {
+    if (activeDmUser || activeGroup || (activeView !== "chat" && activeView !== "dms")) closeBirthdayOwnerPage();
+  }, [activeDmUser, activeGroup, activeView]);
   const onboarding = useOnboarding();
   const onboardingHome = Boolean(onboarding?.active) && !isMobile && (activeView === "chat" || activeView === "dms") && !activeDmUser && !activeGroup;
   const emptyCopy = (() => {
@@ -874,6 +884,7 @@ export default function ChatPanel({
                   />
                 </StoryRing>
                 <StatusBadge status={getPresenceStatus(onlineUsers, headerDm.id)} />
+                <BirthdayHeaderRing userId={headerDm.id} />
               </button>
             ) : headerGroup ? (
               <div
@@ -932,6 +943,7 @@ export default function ChatPanel({
                 </span>
               )}
             </div>
+            {headerDm ? <BirthdayChip userId={headerDm.id} iconOnly={isMobile} /> : null}
           </div>
           )}
           {!isMobile ? streak.chip : null}
@@ -1213,6 +1225,10 @@ export default function ChatPanel({
               : t("Pick a text or voice channel from the list on the left.")}
         />
         )
+      ) : birthdayOwnerOpen ? (
+        <Suspense fallback={null}>
+          <BirthdayOwnerPage me={me} onClose={closeBirthdayOwnerPage} />
+        </Suspense>
       ) : onboardingHome ? (
         /* "Başla panosu" (growth 2A): a new account's first five days, Chats home with nothing open. */
         <div className="onb-host">
@@ -1336,6 +1352,7 @@ export default function ChatPanel({
               friends={friends}
               recentMessages={messages}
               pokeQuick={streak.pokePicker}
+              giftAction={headerDm && !isMobile ? <BirthdayGiftButton userId={headerDm.id} /> : null}
             />
           </div>
           )}

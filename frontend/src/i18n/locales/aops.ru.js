@@ -115,6 +115,7 @@ export const AOPS_RU = {
     "antibotRisk": "Риски антибот-защиты DesCoin",
     "autoBadges": "Автоматические значки",
     "descoinReconcile": "Сверка DesCoin",
+    "birthdayNotify": "Уведомления о днях рождения",
     "dmStreakNotify": "Уведомления о сериях в ЛС",
     "firstWeekReminders": "Напоминания первой недели",
     "healthWatch": "Уведомления о состоянии",

@@ -39,6 +39,9 @@ const POKE_PREVIEW = Object.freeze({ in: "Poked you", out: "You poked", any: "Po
 // In-app stories: a reaction DM has no text (reply_to.story.reaction). Same tokens as the client
 // (src/lib/listPreview.js STORY_REACT_PREVIEW), which translates them.
 const STORY_REACT_PREVIEW = Object.freeze({ in: "Reacted to your story", out: "You reacted to a story" });
+// Doğum günü (lib/birthdays): a "Kutlama kartı" DM (media_type birthday_card). Token translated by
+// the client (src/lib/listPreview.js, bday.preview.card).
+const BIRTHDAY_CARD_PREVIEW = "Birthday card";
 
 function storyReactionOf(msg) {
   let r = msg?.replyTo ?? msg?.reply_to ?? null;
@@ -65,6 +68,7 @@ function formatDmPreview(msg, viewerId = null) {
     if (!viewerId || !from) return POKE_PREVIEW.any;
     return from === String(viewerId) ? POKE_PREVIEW.out : POKE_PREVIEW.in;
   }
+  if (msg.mediaType === "birthday_card" || msg.media_type === "birthday_card") return BIRTHDAY_CARD_PREVIEW;
   const raw = String(msg.text || "").trim();
   if (msg.type === "call_summary" || callSummaryType(raw)) return "📞 Call";
   if (raw && !raw.startsWith("__voice__:")) return raw;
@@ -475,6 +479,7 @@ module.exports = {
   isSafeFilterId,
   formatDmPreview,
   POKE_PREVIEW,
+  BIRTHDAY_CARD_PREVIEW,
   getLastDmMessage,
   cacheDmMessages,
   messageSender,

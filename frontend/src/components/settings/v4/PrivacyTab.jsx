@@ -49,6 +49,7 @@ import PrivacyTabExport from "./PrivacyTabExport";
 import PrivacyTabInterests from "./PrivacyTabInterests";
 import PrivacyTabApps from "./PrivacyTabApps";
 import { StorySettingsCard, StoryWhoSees, useStorySettings } from "../../stories/StorySettings.jsx";
+import BirthdaySettingsCard from "../../birthdays/BirthdaySettings.jsx";
 import "../../../styles/settings-v4-privacy.css";
 
 const PILL_ICON = { activity: Activity, messages: MessageSquare, analytics: BarChart3, data: Database, legal: Scale };
@@ -295,6 +296,9 @@ export default function PrivacyTab({ me, myStatus = "online", activity = {}, ava
         <div className="s4g-lc">
           {/* ── Hikâyeler ── */}
           <StorySettingsCard story={story} phone={isMobile} />
+
+          {/* ── Doğum günü (lib/birthdays) ── */}
+          <BirthdaySettingsCard />
 
           {/* ── Aktivite durumu ── */}
           <section className="s4g-blk s4g-o-activity" data-s4g-sec="activity" aria-labelledby="s4g-h-activity">
