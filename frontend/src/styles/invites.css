@@ -543,7 +543,10 @@ button.dvt-tr.top:hover { background: rgba(255, 255, 255, 0.04); }
 .dvt-giftslot .dvt-gift.compact .dvt-ib { width: 22px; height: 22px; font-size: var(--fs-11); }
 
 /* ---------- Davet şeridi (InviteStrip.jsx, owner pick draft B, Dec 2026) ---------- */
-.istrip { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 12px; margin: 10px 14px 0; padding: 10px 10px 10px 12px; border-radius: 14px; min-width: 0; }
+/* The strip is its own size container: what fits depends on the strip, not on the window
+   (a members panel or a narrow window leaves it much less room than the viewport says). */
+.istrip { position: relative; z-index: 2; flex: none; align-self: stretch; margin: 10px 14px 0; padding: 10px 10px 10px 12px; border-radius: 14px; min-width: 0; container: istrip / inline-size; }
+.istrip-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .istrip-ic { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: rgba(88, 122, 245, 0.2); color: var(--dvt-brand-hi); }
 .istrip-text { flex: 1 1 auto; min-width: 0; }
 .istrip-title { margin: 0; font-size: 0.875rem; font-weight: 700; color: var(--dvt-t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -554,7 +557,8 @@ button.dvt-tr.top:hover { background: rgba(255, 255, 255, 0.04); }
 .istrip-x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 9px; display: grid; place-items: center; background: none; color: var(--dvt-t3); cursor: pointer; }
 .istrip-x:hover { background: var(--dvt-chip); color: var(--dvt-t1); }
 .istrip button:focus-visible { outline: 2px solid var(--dvt-brand-hi); outline-offset: 2px; }
-.istrip.is-phone { flex-wrap: wrap; gap: 10px; margin: 8px 10px 0; padding: 12px; border-radius: 18px; }
+.istrip.is-phone { margin: 8px 10px 0; padding: 12px; border-radius: 18px; }
+.istrip.is-phone .istrip-row { flex-wrap: wrap; gap: 10px; }
 .istrip.is-phone .istrip-text { flex: 1 1 0; }
 .istrip.is-phone .istrip-title, .istrip.is-phone .istrip-sub { white-space: normal; }
 .istrip.is-phone .istrip-acts { order: 3; flex: 1 1 100%; }
@@ -562,6 +566,27 @@ button.dvt-tr.top:hover { background: rgba(255, 255, 255, 0.04); }
 .istrip.is-phone .istrip-acts .dvt-btn.p { flex: 1; }
 .istrip.is-phone .istrip-acts .dvt-btn:not(.p) { width: 44px; padding: 0; }
 .istrip.is-phone .istrip-x { width: 44px; height: 44px; margin: -8px -8px 0 0; align-self: flex-start; }
-@media (max-width: 900px) { .istrip:not(.is-phone) .istrip-link { display: none; } }
+/* Tight strips, in this order: the link chip goes, then the subline and the WhatsApp label,
+   then the buttons take their own row under the title. */
+@container istrip (max-width: 760px) { .istrip:not(.is-phone) .istrip-link { display: none; } }
+@container istrip (max-width: 600px) {
+  .istrip:not(.is-phone) .istrip-sub { display: none; }
+  .istrip:not(.is-phone) .istrip-wa .istrip-btn-label { display: none; }
+  .istrip:not(.is-phone) .istrip-wa { width: 30px; padding: 0; }
+}
+@container istrip (max-width: 440px) {
+  .istrip:not(.is-phone) .istrip-row { flex-wrap: wrap; row-gap: 8px; }
+  .istrip:not(.is-phone) .istrip-text { flex: 1 1 0; }
+  .istrip:not(.is-phone) .istrip-acts { order: 3; flex: 1 1 100%; }
+  .istrip:not(.is-phone) .istrip-acts .dvt-btn.p { flex: 1; }
+}
 .messages-container > .istrip { margin: 0 0 12px; }
+/* Phones keep the strip in the list: an empty chat's start block (min-height 100%) takes only
+   the space left under it, so the list never opens scrolled with the strip under the header. */
+.messages-container > .istrip ~ .message-list.is-conv-start { min-height: 0; flex: 1 0 auto; }
+/* Desktop chat: a row of the panel, under the floating header pills (same rule as the
+   other chat banners in floatingHeader.css), never in the scrolling list. */
+html.glass-desktop .main-panel.is-floating-header > .istrip { margin: 8px var(--fh-inset, 14px) 0; }
+html.glass-desktop .main-panel.is-floating-header > .chat-top-chrome + .istrip { margin-top: var(--fh-top-space); }
+html.glass-desktop .main-panel.is-floating-header:has(> .istrip) > .messages-container { padding-top: 12px; scroll-padding-top: 12px; }
 @media (prefers-reduced-transparency: reduce) { .istrip.dvt-gl { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--dvt-opq); } }

@@ -54,6 +54,7 @@ import { useVoiceLinkNewcomer } from "./voiceLink/voiceLinkRoom.js";
 import JoinServerModal from "./JoinServerModal";
 import DirectorySuggestCard from "./DirectorySuggestCard";
 import ChannelPermissionsModal from "./ChannelPermissionsModal";
+import ChannelDeletePane from "./tempRooms/ChannelDeletePane.jsx";
 import RulesCard, { VoiceLockHint } from "./rules/RulesCard.jsx";
 import { RULES_READ_EVENT, openServerRulesFor, requestRulesCard, rulesLockedFor } from "../../lib/rulesScreening";
 import { OwnerLeaveSheet, OwnershipTransferModal } from "./OwnershipTransfer";
@@ -1512,20 +1513,42 @@ export default function ServersSidebar({
             channel={(activeServer.channels || []).find((c) => String(c.id) === String(tempSettingsFor.id)) || tempSettingsFor}
             phone={Boolean(isMobile)}
             onClose={() => setTempSettingsFor(null)}
-            onOverview={() => {
-              const ch = tempSettingsFor;
-              setTempSettingsFor(null);
-              setChannelModal({ mode: "edit", channel: ch });
-            }}
-            onPermissions={() => {
-              const ch = tempSettingsFor;
-              setTempSettingsFor(null);
-              setChannelAccess(ch);
-            }}
-            onDelete={() => {
-              const ch = tempSettingsFor;
-              setTempSettingsFor(null);
-              setChannelModal({ mode: "delete", channel: ch });
+            renderPane={(tab, pane) => {
+              // One window: a tab swaps this pane, the window stays (lib/channelSettingsTabs.js).
+              const ch = pane.channel;
+              if (tab === "overview") {
+                return (
+                  <ChannelFormModal
+                    embedded
+                    mode="edit"
+                    channel={ch}
+                    categories={categories}
+                    serverId={activeServer?.id || null}
+                    onClose={pane.close}
+                    onSubmit={async (payload) => {
+                      await onUpdateChannel?.(ch.id, payload);
+                      pane.close();
+                    }}
+                  />
+                );
+              }
+              if (tab === "perms") {
+                return <ChannelPermissionsModal embedded server={activeServer} channel={ch} guardRef={pane.guardRef} onClose={pane.close} />;
+              }
+              if (tab === "delete") {
+                return (
+                  <ChannelDeletePane
+                    channel={ch}
+                    onCancel={pane.back}
+                    onClose={pane.close}
+                    onConfirm={async () => {
+                      await onDeleteChannel?.(ch.id);
+                      pane.close();
+                    }}
+                  />
+                );
+              }
+              return null;
             }}
           />
         </Suspense>
@@ -3206,7 +3229,7 @@ function formatSlowmode(seconds, t) {
   return t("uah.slow.seconds", { n });
 }
 
-function ChannelFormModal({ mode, channel, defaultType = "text", parentId = null, categories = [], serverId = null, onClose, onSubmit }) {
+function ChannelFormModal({ mode, channel, defaultType = "text", parentId = null, categories = [], serverId = null, onClose, onSubmit, embedded = false }) {
   const t = useT();
   const isEdit = mode === "edit";
   const initialType = isEdit ? channel.type : defaultType;
@@ -3298,43 +3321,23 @@ function ChannelFormModal({ mode, channel, defaultType = "text", parentId = null
       ? t("Create category")
       : t("Create channel");
 
-  useEscapeClose(onClose, { enabled: !busy });
+  // Embedded (a pane of the channel settings window): the window owns Esc and the focus trap.
+  useEscapeClose(onClose, { enabled: !busy && !embedded });
   // A real dialog (Dec 2026 audit): focus moves in, Tab stays inside, a scrim click while
   // saving does nothing.
   const formRef = useRef(null);
-  useModalFocus(true, formRef);
+  useModalFocus(!embedded, formRef);
 
   if (typeof document === "undefined") return null;
 
-  return createPortal(
-    <motion.div
-      className="server-modal-overlay"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={() => { if (!busy) onClose?.(); }}
-    >
-      <motion.form
-        ref={formRef}
-        className="server-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="server-channel-form-title"
-        initial={{ scale: 0.94, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.94, opacity: 0 }}
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={submit}
-      >
-        <h3 id="server-channel-form-title">{title}</h3>
-        <p className="server-modal-lead">
-          {type === "category"
-            ? t("Categories group channels in the sidebar.")
-            : type === "stage"
-              ? t("Stage channels are for one-to-many audio, video, and screenshare.")
-              : t("Create text, voice, or stage channels for your server.")}
-        </p>
+  const lead = type === "category"
+    ? t("Categories group channels in the sidebar.")
+    : type === "stage"
+      ? t("Stage channels are for one-to-many audio, video, and screenshare.")
+      : t("Create text, voice, or stage channels for your server.");
 
+  const fields = (
+    <>
         {!typeLocked && (
           <div className="server-type-toggle is-segmented" role="radiogroup" aria-label={t("Channel type")}>
             {[
@@ -3376,7 +3379,7 @@ function ChannelFormModal({ mode, channel, defaultType = "text", parentId = null
                     ? t("General")
                     : t("Text Channels")
             }
-            autoFocus
+            autoFocus={!embedded}
             required
           />
         </label>
@@ -3482,13 +3485,67 @@ function ChannelFormModal({ mode, channel, defaultType = "text", parentId = null
             </div>
           </div>
         ) : null}
+    </>
+  );
+
+  const actions = (
+    <>
+      <button type="button" className="server-ghost-btn" onClick={onClose} disabled={busy}>
+        {t("Cancel")}
+      </button>
+      <button type="submit" className="server-primary-btn" disabled={busy || !name.trim() || syncAsk}>
+        {busy ? t("Please wait...") : isEdit ? t("Save") : t("Create")}
+      </button>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <form ref={formRef} className="tvr-pane-form" aria-labelledby="server-channel-form-title" onSubmit={submit} data-testid="channel-overview-pane">
+        <div className="tvr-whead">
+          <div className="tvr-grow">
+            <h2 className="tvr-wtitle" id="server-channel-form-title">{title}</h2>
+            <p className="tvr-wsub">{lead}</p>
+          </div>
+          <button type="button" className="tvr-btn is-ghost is-icon is-sm" aria-label={t("Close")} onClick={onClose}><X size={16} /></button>
+        </div>
+        <div className="tvr-wbody is-single">
+          <div className="tvr-col">{fields}</div>
+        </div>
+        <div className="tvr-wfoot">
+          <span className="tvr-foot-note" />
+          {actions}
+        </div>
+      </form>
+    );
+  }
+
+  return createPortal(
+    <motion.div
+      className="server-modal-overlay"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={() => { if (!busy) onClose?.(); }}
+    >
+      <motion.form
+        ref={formRef}
+        className="server-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="server-channel-form-title"
+        initial={{ scale: 0.94, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.94, opacity: 0 }}
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={submit}
+      >
+        <h3 id="server-channel-form-title">{title}</h3>
+        <p className="server-modal-lead">{lead}</p>
+
+        {fields}
         <div className="server-modal-actions">
-          <button type="button" className="server-ghost-btn" onClick={onClose} disabled={busy}>
-            {t("Cancel")}
-          </button>
-          <button type="submit" className="server-primary-btn" disabled={busy || !name.trim() || syncAsk}>
-            {busy ? t("Please wait...") : isEdit ? t("Save") : t("Create")}
-          </button>
+          {actions}
         </div>
       </motion.form>
     </motion.div>,

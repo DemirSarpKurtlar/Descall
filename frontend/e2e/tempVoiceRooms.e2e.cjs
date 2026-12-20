@@ -10,7 +10,10 @@
  *      the branch line, crown next to each owner, lock + "3/5", the full and locked room folded
  *      into faces + "dolu · kilitli", an empty room struck through with "boş"
  *   2. "Geçici odalar" settings window (opened from the channel menu): switch, name template with
- *      tags, where rooms open, limit stepper, empty mode, owner rights, live preview, Kaydet
+ *      tags, where rooms open, limit stepper, empty mode, owner rights, live preview, Kaydet;
+ *      the left tabs (Genel bakış / İzinler / Kanalı sil / Geçici odalar) swap the right pane of the
+ *      SAME window (same node and data-window-id, scrim never removed, no open animation replayed,
+ *      no second dialog, focus stays on the pressed tab; owner report Dec 2026)
  *   3. the owner's room: header "Geçici oda · 3 / 5 · kilitli", crown button, the room popover
  *      (name, limit, Açık / Kilitli, people with Devret / remove, Davet et, Odayı kapat)
  *   4. a room I sat in closes: "... kapandı" card
@@ -196,6 +199,46 @@ async function main() {
         check(await page.locator('.tvr-window .tvr-tok').count() >= 3, `${tag} 2: no template tags`);
         await page.waitForTimeout(400);
         await shot(page, `${tag}-settings`, `${tag}-settings`);
+
+        // 2b. tabs stay in one window
+        await page.evaluate(() => {
+          window.__tvrRemoved = 0;
+          window.__tvrObs = new MutationObserver((list) => {
+            for (const m of list) for (const n of m.removedNodes) {
+              if (n.nodeType === 1 && (n.matches?.('.tvr-scrim, .tvr-window') || n.querySelector?.('.tvr-scrim, .tvr-window'))) window.__tvrRemoved += 1;
+            }
+          });
+          window.__tvrObs.observe(document.body, { childList: true, subtree: true });
+        });
+        const winHandle = await win.first().elementHandle();
+        const winId = await win.first().getAttribute('data-window-id');
+        check(Boolean(winId), `${tag} 2b: the window has no data-window-id`);
+        for (const [tab, pane] of [['overview', '[data-testid="channel-overview-pane"]'], ['perms', '[data-testid="channel-perms-v2"]'], ['delete', '[data-testid="channel-delete-pane"]'], ['temp', '.tvr-preview']]) {
+          const btn = page.locator(`.tvr-window .tvr-nav[data-tab="${tab}"]`);
+          await btn.click().catch(() => {});
+          check(await visible(page.locator(`.tvr-window ${pane}`), 4000), `${tag} 2b ${tab}: the pane did not show inside the window`);
+          await page.waitForTimeout(120);
+          const st = await page.evaluate(([el, id, t]) => ({
+            same: el.isConnected && document.querySelector('.tvr-window') === el,
+            id: document.querySelector('.tvr-window')?.getAttribute('data-window-id') === id,
+            windows: document.querySelectorAll('.tvr-window').length,
+            scrims: document.querySelectorAll('.tvr-scrim').length,
+            others: document.querySelectorAll('.server-modal-overlay, .g-alert-scrim').length,
+            removed: window.__tvrRemoved,
+            anims: [document.querySelector('.tvr-scrim'), el].flatMap((n) => (n ? n.getAnimations() : [])).filter((a) => a.playState === 'running').length,
+            current: el.querySelector('.tvr-nav.is-act')?.getAttribute('data-tab'),
+            focusOnTab: document.activeElement?.getAttribute?.('data-tab') === t,
+          }), [winHandle, winId, tab]);
+          check(st.same && st.id, `${tag} 2b ${tab}: the window was replaced`);
+          check(st.windows === 1 && st.scrims === 1, `${tag} 2b ${tab}: ${st.windows} windows / ${st.scrims} scrims`);
+          check(st.others === 0, `${tag} 2b ${tab}: another dialog opened`);
+          check(st.removed === 0, `${tag} 2b ${tab}: the scrim or window left the DOM`);
+          check(st.anims === 0, `${tag} 2b ${tab}: the window replays an animation`);
+          check(st.current === tab, `${tag} 2b ${tab}: the menu marks ${st.current}`);
+          check(st.focusOnTab, `${tag} 2b ${tab}: focus left the pressed tab`);
+          if (tab !== 'temp') await shot(page, `${tag}-tab-${tab}`);
+        }
+        await page.evaluate(() => window.__tvrObs?.disconnect());
         await page.locator('.tvr-wfoot .tvr-btn.is-pri, .tvr-wfoot .tvr-btn').last().click().catch(() => {});
         await page.waitForTimeout(400);
         check(writes.includes('creator PUT'), `${tag} 2: Kaydet sent no request`);
