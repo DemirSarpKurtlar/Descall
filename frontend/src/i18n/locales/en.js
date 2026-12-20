@@ -27,6 +27,7 @@ import { BCEL_EN } from "./bcel.en.js";
 import { STS_EN } from "./sts.en.js";
 import { DWH_EN } from "./dwh.en.js";
 import { CGM_EN } from "./cgm.en.js";
+import { WB_EN } from "./wb.en.js";
 import { SNF_EN } from "./snf.en.js";
 import { STO_EN } from "./sto.en.js";
 import { BDAY_EN } from "./bday.en.js";
@@ -172,6 +173,7 @@ export const nested = {
   sts: STS_EN,
   dwh: DWH_EN,
   cgm: CGM_EN,
+  wb: WB_EN,
   snf: SNF_EN,
   sto: STO_EN,
   bday: BDAY_EN,

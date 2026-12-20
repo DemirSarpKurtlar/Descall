@@ -311,6 +311,11 @@ import {
   EnvelopeSimpleOpen as PEnvelopeSimpleOpen,
   Checks as PChecks,
   ArrowUp as PArrowUp,
+  Chalkboard as PChalkboard,
+  Highlighter as PHighlighter,
+  Shapes as PShapes,
+  ArrowUpRight as PArrowUpRight,
+  ArrowClockwise as PArrowClockwise,
 } from "@phosphor-icons/react/dist/ssr";
 
 function make(Glyph, name) {
@@ -975,3 +980,11 @@ export const EnvelopeSimpleOpen = make(PEnvelopeSimpleOpen, "EnvelopeSimpleOpen"
 export const Checks = make(PChecks, "Checks");
 export const ArrowUp = make(PArrowUp, "ArrowUp");
 export const Hourglass = make(PHourglass, "Hourglass");
+// Ortak beyaz tahta (draft A): board button and tools.
+export const Chalkboard = make(PChalkboard, "Chalkboard");
+export const Highlighter = make(PHighlighter, "Highlighter");
+export const Shapes = make(PShapes, "Shapes");
+export const ArrowUpRight = make(PArrowUpRight, "ArrowUpRight");
+export const Redo2 = make(PArrowClockwise, "Redo2");
+export const RectShape = make(PRectangle, "RectShape");
+export const CircleShape = make(PCircle, "CircleShape");

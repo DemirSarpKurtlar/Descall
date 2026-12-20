@@ -31,6 +31,7 @@ import { BCEL_RU } from "./bcel.ru.js";
 import { STS_RU } from "./sts.ru.js";
 import { DWH_RU } from "./dwh.ru.js";
 import { CGM_RU } from "./cgm.ru.js";
+import { WB_RU } from "./wb.ru.js";
 import { SNF_RU } from "./snf.ru.js";
 import { STO_RU } from "./sto.ru.js";
 import { BDAY_RU } from "./bday.ru.js";
@@ -156,6 +157,7 @@ export const nested = {
   "sts": STS_RU,
   "dwh": DWH_RU,
   "cgm": CGM_RU,
+  "wb": WB_RU,
   "snf": SNF_RU,
   "sto": STO_RU,
   "bday": BDAY_RU,

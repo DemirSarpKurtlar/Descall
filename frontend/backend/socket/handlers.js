@@ -237,6 +237,13 @@ function activeDmPeersOf(userId) {
 
 async function finishDmCall(io, userA, userB, status, { originSocketId = null } = {}) {
   const record = await finalizeCall(userA, userB, status);
+  // Ortak beyaz tahta: the call's board ends with the call (in memory only).
+  try {
+    const wb = require("./whiteboardHandlers");
+    wb.endForKey(io, wb.dmKey(userA, userB), "call_ended");
+  } catch {
+    /* never block the call end */
+  }
   // End-of-call DesCoin summary for both sides (only sessions that earned; never throws).
   // The side that hung up gets it on the device that hung up, the other on its devices.
   void callCoinSessions.finish(io, userA, { context: "dm", peerId: userB }, { originSocketId });
@@ -3150,6 +3157,7 @@ function registerSocketHandlers(io) {
     registerServerChannelHandlers(io, socket);
     registerServerVoiceHandlers(io, socket);
     registerPollHandlers(io, socket);
+    require("./whiteboardHandlers").registerWhiteboardHandlers(io, socket);
   });
 }
 

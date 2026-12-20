@@ -298,6 +298,13 @@ function removeFromVoice(io, channelId, userId, { originSocketId = null, keepCoi
       /* service not loaded */
     }
   }
+  try {
+    const wb = require("./whiteboardHandlers");
+    if (call.participants.size === 0) wb.endForKey(io, wb.serverKey(channelId), "call_ended");
+    else wb.leftCall(io, wb.serverKey(channelId), uid);
+  } catch {
+    /* whiteboard cleanup is best effort */
+  }
   const leavePayload = {
     serverId: call.serverId,
     channelId,
@@ -414,6 +421,12 @@ function endServerVoiceChannel(io, channelId, reason = "channel_deleted") {
     io?.to?.(`user:${uid}`).emit("server:voice:force-disconnected", { serverId, channelId, reason });
   }
   activeServerVoiceCalls.delete(channelId);
+  try {
+    const wb = require("./whiteboardHandlers");
+    wb.endForKey(io, wb.serverKey(channelId), reason);
+  } catch {
+    /* best effort */
+  }
   try {
     io?.in?.(`server-voice:${channelId}`).socketsLeave(`server-voice:${channelId}`);
   } catch {

@@ -89,6 +89,7 @@
 @import './styles/typing-strip.css';
 /* "Okunmadı olarak işaretle" (draft A): moved red line, marked pill, swipe action. */
 @import './styles/mark-unread.css';
+@import './styles/whiteboard.css';
 @import './styles/stories.css';
 @import './styles/chat-games.css';
 @import './styles/interest-servers.css';

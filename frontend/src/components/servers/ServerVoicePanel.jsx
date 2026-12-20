@@ -69,6 +69,10 @@ import SpatialDockButton from "../voice/spatial/SpatialDockButton.jsx";
 import { getSpatialState, setSpatialEnabled, spatialSupported } from "../../lib/spatialVoice.js";
 import { VOICE_ALONE_MS, isDismissed as inviteStripDismissed, voiceStripState } from "../../lib/inviteStrip.js";
 import { isTempCreator, isTempRoom, requestTempRoomOpen } from "../../lib/tempVoiceRooms.js";
+import WhiteboardStage, { WhiteboardDockButton, WhiteboardPersonTile } from "../whiteboard/WhiteboardStage.jsx";
+import { useWhiteboard, useWhiteboardScope } from "../../lib/whiteboard/session.js";
+import { useIsNarrowViewport } from "../../lib/useIsNarrowViewport";
+import { shareTargets } from "../../lib/whiteboard/share.js";
 
 /**
  * 10+ people: measure the room and pick equal tiles that fill it
@@ -886,6 +890,12 @@ export default function ServerVoicePanel({
   const canMuteMembers = voicePermissionsReady && chanCan("MUTE_MEMBERS");
   const canDeafenMembers = voicePermissionsReady && chanCan("DEAFEN_MEMBERS");
 
+  // Ortak beyaz tahta (draft A): the board takes the stage while it is open on this device.
+  const boardScope = inThis && !isStage && server?.id && channel?.id ? { kind: "server", serverId: String(server.id), channelId: String(channel.id) } : null;
+  useWhiteboardScope(boardScope);
+  const wbSnap = useWhiteboard();
+  const boardOn = Boolean(boardScope && wbSnap.viewing && wbSnap.scope?.kind === "server");
+
   const tiles = useMemo(() => {
     const list = [];
     const meId = me?.id != null ? String(me.id) : "";
@@ -962,6 +972,23 @@ export default function ServerVoicePanel({
   }, [tileFullscreen, closeTileFullscreen]);
 
   const sharing = screenSharers.length > 0;
+  const boardPhone = useIsNarrowViewport(768);
+  const boardPeople = useMemo(
+    () => tiles.map((tile) => ({ id: tile.id, name: tile.label, avatarUrl: tile.member?.avatarUrl || tile.member?.avatar_url || null, user: tile.member })),
+    [tiles]
+  );
+  const boardTargets = useMemo(
+    () =>
+      boardOn
+        ? shareTargets({
+            scope: boardScope,
+            server: { channels: (server?.channels || []).map((c) => ({ ...c, label: channelDisplayName(c) || c.name })) },
+            canSend: (c) => channelHasPermission(server, c.id, "SEND_MESSAGES", chanPerms),
+          })
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [boardOn, server, chanPerms]
+  );
   const [gridEl, setGridEl] = useState(null);
   const gridFit = useVoiceGridFit(gridEl, tiles.length, !sharing && tiles.length >= VOICE_GRID_FIT_FROM);
   const fittedAvatar = gridFit ? avatarSizeFor(tiles.length, false, gridFit.tileWidth) : 0;
@@ -1195,6 +1222,55 @@ export default function ServerVoicePanel({
 
       {stripState.show ? <InviteStrip moment="voice_alone" me={me} onDismiss={() => setStripHidden(true)} /> : null}
 
+      {boardOn ? (
+      <motion.div
+        key="board"
+        className="server-voice-room-stage is-board"
+        initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={reduceMotion ? REDUCED_MOTION_FADE : framerSpring(SPRINGS.move)}
+      >
+        <WhiteboardStage
+          people={boardPeople}
+          phone={boardPhone}
+          targets={boardTargets}
+          share={sharing ? (
+              <ServerScreenShareStage
+                sharers={screenSharers}
+                volumes={serverVoice?.screenVolumes || {}}
+                onVolumeChange={(id, value) => serverVoice?.setScreenShareVolume?.(id, value)}
+                sinkId={serverVoice?.selectedAudioOutput || ""}
+                deafened={Boolean(serverVoice?.deafened || serverVoice?.serverDeafened)}
+                expandToken={screenExpand.token}
+                expandSharerId={screenExpand.id}
+              />
+          ) : null}
+          film={tiles.length && boardPhone ? (
+            boardPeople.map((p, i) => (
+              <WhiteboardPersonTile key={p.id} person={p} you={tiles[i]?.isLocal} youLabel={t("wb.you").toLocaleUpperCase()} />
+            ))
+          ) : tiles.length ? (
+            <div className="server-voice-grid is-rail" role="group" aria-label={t("In this channel")}>
+              <div className="server-voice-grid-flow">
+                {tiles.map((tile) => (
+                  <VoiceTile
+                    key={tile.id}
+                    tile={tile}
+                    compact
+                    count={tiles.length}
+                    avatarSize={fittedAvatar}
+                    youLabel={t("You")}
+                    isStage={isStage}
+                    onOpenMenu={openMemberMenu}
+                    onExpandShare={expandShare}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
+        />
+      </motion.div>
+      ) : (
       <motion.div
         key={sharing ? "share" : `voice-grid-${shareEpochRef.current}`}
         className={`server-voice-room-stage${sharing ? " is-sharing" : ""}`}
@@ -1261,6 +1337,7 @@ export default function ServerVoicePanel({
           </div>
         )}
       </motion.div>
+      )}
       </>
       )}
 
@@ -1428,6 +1505,7 @@ export default function ServerVoicePanel({
               ) : null}
               </span>
               )}
+              {boardScope ? <WhiteboardDockButton className="server-voice-dock-btn" /> : null}
               <SpatialDockButton className="server-voice-dock-btn" open={showSpatial} onToggle={toggleSpatial} />
             </div>
             <button
