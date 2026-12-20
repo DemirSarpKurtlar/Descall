@@ -187,6 +187,7 @@ function windowBuilders(direct = /\bWebview(?:Window)?Builder::new\b/) {
   assert.match(args, /--autoplay-policy=no-user-gesture-required/, "ringtones and join sounds play without a gesture");
   assert.match(args, /--disable-background-timer-throttling/, "call timers keep running in the background");
   assert.match(args, /--disable-renderer-backgrounding/, "a minimised call keeps its renderer priority");
+  assert.match(argsSrc, /pub fn browser_args\(\) -> &'static str \{\s*BROWSER_ARGS_RUN\.get\(\)\.map\(String::as_str\)\.unwrap_or\(BROWSER_ARGS\)/, "the run's arguments start from BROWSER_ARGS");
 
   // WebView2 refuses a second environment on the same user data folder with other options
   // (HRESULT_FROM_WIN32(ERROR_INVALID_STATE)): a builder without BROWSER_ARGS does not open at
@@ -195,7 +196,9 @@ function windowBuilders(direct = /\bWebview(?:Window)?Builder::new\b/) {
   for (const f of files) {
     for (const m of f.code.matchAll(/WebviewWindowBuilder::new\(/g)) {
       const chain = f.code.slice(m.index, f.code.indexOf(".build()", m.index));
-      if (!/\.additional_browser_args\(\s*(?:crate::)?BROWSER_ARGS\s*\)/.test(chain) && !/\.window_features\(/.test(chain)) {
+      // browser_args(): BROWSER_ARGS, plus software rendering while the GPU fallback is on
+      // (main.rs, descall_shell::gpu_fallback); the same string for every window of a run.
+      if (!/\.additional_browser_args\(\s*(?:crate::)?browser_args\(\)\s*\)/.test(chain) && !/\.window_features\(/.test(chain)) {
         const line = f.code.slice(0, m.index).split("\n").length;
         missing.push(`${f.stem}.rs:${line}`);
       }

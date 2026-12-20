@@ -6,6 +6,7 @@
 import { clientErrorReportUrl } from '../config/api.js';
 import { getToken } from '../lib/storage.js';
 import { errorReportsEnabled } from '../lib/privacyPrefs.js';
+import { rejectionError } from './rejectionReason.js';
 
 // Error buffer to prevent duplicate errors
 const errorBuffer = new Map();
@@ -275,10 +276,9 @@ export function initErrorHandlers() {
   // Unhandled promise rejection handler
   window.addEventListener('unhandledrejection', (event) => {
     event.preventDefault();
-    const error = event.reason instanceof Error 
-      ? event.reason 
-      : new Error(String(event.reason));
-    
+    const { error, skip } = rejectionError(event.reason);
+    if (skip) return;
+
     captureError(error, {
       action: 'unhandled_promise_rejection',
     });
@@ -362,8 +362,9 @@ export function installGlobalErrorReporting() {
     captureError(error, { component: event.filename, action: 'global_error' });
   });
   window.addEventListener('unhandledrejection', (event) => {
-    const error = event.reason instanceof Error ? event.reason : new Error(String(event.reason));
-    if (!worthReporting(error)) return;
+    // An Event as the reason used to arrive as "[object Event]" (rejectionReason.js).
+    const { error, skip } = rejectionError(event.reason);
+    if (skip || !worthReporting(error)) return;
     captureError(error, { action: 'unhandled_promise_rejection' });
   });
   // Desktop shell errors (electronAPI.onMainError: a Rust panic, a WebView2 crash, the crash

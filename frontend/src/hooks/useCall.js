@@ -113,6 +113,7 @@ import {
 import { createLocalLevelProbe, readRemoteAudioLevel } from "../lib/rtpAudioLevel";
 import { createMediaFlowGate } from "../lib/mediaFlowGate";
 import { emitWithAck } from "../lib/signalAck";
+import { MAX_PENDING_REMOTE_ICE, createRemoteIceTally, flushPendingIce } from "../lib/meshRemoteIce";
 import { hintedRemoteCameraOn } from "../lib/videoPresence";
 import {
   cameraVideoConstraints,
@@ -388,6 +389,12 @@ export function useCall(socket, callOccupancyRef = null) {
   const localVideoRef = useRef(null);
   const screenVideoRef = useRef(null);
   const pendingIceRef = useRef([]);
+  // The peer's candidates that really reached the ICE agent (lib/meshRemoteIce.js):
+  // the link report's "no-remote-cands" read getStats() only, and Chrome drops
+  // every candidate pair once a link failed, so it said "no remote candidates"
+  // for links whose candidates had arrived.
+  const remoteIceTallyRef = useRef(null);
+  if (!remoteIceTallyRef.current) remoteIceTallyRef.current = createRemoteIceTally();
   const incomingOfferRef = useRef(null);
   const incomingCallTypeRef = useRef(null);
   const incomingNotifFromIdRef = useRef(null);
@@ -854,11 +861,20 @@ export function useCall(socket, callOccupancyRef = null) {
     });
   }, []);
 
+  // Parked candidates after a remote description. A candidate the engine refuses
+  // now (it belongs to the ICE session of an offer still being applied, e.g. an
+  // ICE restart) is kept for the next description instead of being dropped, and
+  // the ones parked while this runs are not lost (lib/meshRemoteIce.js, the
+  // same rule as group and server voice links).
+  const pendingIceHolder = {
+    get pendingIce() { return pendingIceRef.current; },
+    set pendingIce(list) { pendingIceRef.current = list; },
+  };
   const flushIce = async (pc) => {
-    for (const c of pendingIceRef.current) {
-      await pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
-    }
-    pendingIceRef.current = [];
+    await flushPendingIce(pc, pendingIceHolder, {
+      makeCandidate: (c) => new RTCIceCandidate(c),
+      onAdded: (c) => remoteIceTallyRef.current?.added("dm", pc, c),
+    });
   };
 
   /**
@@ -1059,7 +1075,8 @@ export function useCall(socket, callOccupancyRef = null) {
     // on this pc, iceConfig.js) and restart ICE right away with them.
     const reportLinkFailure = (trigger) => {
       const gathered = localIceLogRef.current?.gathered(pc) || null;
-      void linkReporterRef.current?.report("dm", pc, { trigger, gathered });
+      const remote = remoteIceTallyRef.current?.counts("dm", pc) || null;
+      void linkReporterRef.current?.report("dm", pc, { trigger, gathered, remote });
       if (!localGatheringFailed(gathered) || gatherRefreshTriedRef.current) return;
       gatherRefreshTriedRef.current = true;
       refreshIceServers()
@@ -1618,7 +1635,17 @@ export function useCall(socket, callOccupancyRef = null) {
         pendingIceRef.current.push(candidate);
         return;
       }
-      try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch { /* ignore */ }
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+        remoteIceTallyRef.current?.added("dm", pc, candidate);
+      } catch {
+        // A restart offer's candidates can arrive while the offer is still being
+        // applied (old remote description): keep it for the next flush.
+        if (pc.connectionState !== "failed" && pc.connectionState !== "closed") {
+          pendingIceRef.current.push(candidate);
+          if (pendingIceRef.current.length > MAX_PENDING_REMOTE_ICE) pendingIceRef.current.shift();
+        }
+      }
     };
 
     const onEnded = ({ fromUserId, reason } = {}) => {

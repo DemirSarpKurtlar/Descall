@@ -53,6 +53,20 @@ pub const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartSc
 --autoplay-policy=no-user-gesture-required --disable-renderer-backgrounding \
 --disable-background-timer-throttling --disable-backgrounding-occluded-windows";
 
+/// The arguments every window of this run passes: BROWSER_ARGS, plus software rendering while
+/// the GPU fallback is on (webview::init_gpu_mode, before the first window is built; WebView2
+/// takes them once per environment, descall_shell::gpu_fallback).
+static BROWSER_ARGS_RUN: OnceLock<String> = OnceLock::new();
+
+pub fn browser_args() -> &'static str {
+    BROWSER_ARGS_RUN.get().map(String::as_str).unwrap_or(BROWSER_ARGS)
+}
+
+/// Called once, before the main window is built.
+pub fn set_browser_args(args: String) {
+    let _ = BROWSER_ARGS_RUN.set(args);
+}
+
 pub const SHIM: &str = include_str!("../../shim/electron-api-shim.js");
 const NATIVE_SHARE: &str = include_str!("../../shim/native-screen-share.js");
 
@@ -227,6 +241,8 @@ fn main() {
             let imported = boot::take_imported(&handle);
             let boot_js = boot::boot_script(&handle, imported.as_ref());
             let script = format!("{boot_js}\n{SHIM}\n{NATIVE_SHARE}");
+            // Repeated GPU process crashes on an earlier run: software rendering for now.
+            webview::init_gpu_mode(&handle);
             let launch = boot::cold_start(&handle, &argv);
             if launch.action == descall_shell::launch::StartAction::Show {
                 state::shell(&handle).show_on_load.store(true, std::sync::atomic::Ordering::Release);
@@ -258,7 +274,7 @@ fn main() {
                 .general_autofill_enabled(false)
                 // <a download> / blob: exports: Downloads + Explorer, no Edge download bubble.
                 .on_download(webview::on_download)
-                .additional_browser_args(BROWSER_ARGS)
+                .additional_browser_args(browser_args())
                 .initialization_script(script)
                 .on_navigation({
                     let app = handle.clone();

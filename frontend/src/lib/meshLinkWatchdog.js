@@ -190,6 +190,35 @@ export async function addCandidates(pc, candidates, { makeCandidate = (c) => c }
 }
 
 /**
+ * Group calls pre-create a link for every member the caller rings
+ * (useGroupCall startGroupCall, `awaitingJoin`), so the first offer can go out
+ * the moment someone accepts. Until that member takes a seat the server drops
+ * every offer to them (group relays need both people in the call). Camera on,
+ * screen share start / stop and network-change restarts used to offer on those
+ * links anyway: the offer vanished, the watchdog reported "answer-timeout" 8 s
+ * later (most of the group answer-timeout reports, Dec 2026: never negotiated,
+ * no remote candidate, own gathering fine), and a member who accepted after it
+ * waited for the next watchdog resend before they heard anyone, because the
+ * accept path skips a link that is already in have-local-offer.
+ * True while such a link has not negotiated anything yet: do not offer on it.
+ * The tracks added to it meanwhile go out with the accept path's first offer.
+ */
+export function linkAwaitsJoin(peerData) {
+  if (!peerData || !peerData.awaitingJoin) return false;
+  const pc = peerData.pc;
+  return !pc?.localDescription && !pc?.remoteDescription;
+}
+
+/**
+ * Has this link started negotiating (an offer or answer on either side)? The
+ * setup telemetry counts only those as link attempts: the pre-created links of
+ * rung members who never joined read as failed links ("peers" without audio).
+ */
+export function linkNegotiationStarted(pc) {
+  return Boolean(pc && (pc.localDescription || pc.remoteDescription));
+}
+
+/**
  * What to do with an offer that never got its answer before offering again.
  *   "resend"   the very first offer of this connection: send the same offer
  *              again. Rolling it back drops the transceivers' mids, the next

@@ -14,14 +14,6 @@
  */
 
 import { registerVoiceCapture, replaceVoiceCapture } from "./voiceCaptureRegistry.js";
-import {
-  GtcrnWorkletNode,
-  RnnoiseWorkletNode,
-  SpeexWorkletNode,
-  loadGtcrn,
-  loadRnnoise,
-  loadSpeex,
-} from "@sapphi-red/web-noise-suppressor";
 import gtcrnWasmPath from "@sapphi-red/web-noise-suppressor/gtcrn.wasm?url";
 import gtcrnWorkletPath from "@sapphi-red/web-noise-suppressor/gtcrnWorklet.js?url";
 import rnnoiseWasmPath from "@sapphi-red/web-noise-suppressor/rnnoise.wasm?url";
@@ -174,14 +166,45 @@ export function getVoiceAudioConstraints({ deviceId } = {}) {
 let wasmPromise = null;
 let workletCtx = null;
 let workletPromise = null;
+let suppressorLibPromise = null;
+
+/**
+ * @sapphi-red/web-noise-suppressor, loaded only where Web Audio worklets exist.
+ * The library defines its node classes as `class extends AudioWorkletNode` at module
+ * level, so evaluating its chunk without the global throws a ReferenceError ("Can't find
+ * variable: AudioWorkletNode", iPhone app on iOS 18.7, Dec 2026). Imported statically it
+ * took every chunk that imports this file down with it (call hooks, voice panel, settings).
+ * Null when worklets are missing or the chunk fails: callers then run the plain DSP chain
+ * or send the raw mic, as wrapStreamWithNoiseSuppression already does without worklets.
+ */
+export function loadSuppressorLib() {
+  if (typeof AudioWorkletNode === "undefined") return Promise.resolve(null);
+  if (!suppressorLibPromise) {
+    suppressorLibPromise = import("@sapphi-red/web-noise-suppressor").catch((err) => {
+      console.warn("[NoiseSuppression] suppressor library failed to load:", err?.message || err);
+      suppressorLibPromise = null;
+      return null;
+    });
+  }
+  return suppressorLibPromise;
+}
+
+const NO_WASM = Object.freeze({ lib: null, gtcrnWasm: null, rnnoiseWasm: null, speexWasm: null });
 
 function ensureWasm() {
   if (!wasmPromise) {
-    wasmPromise = Promise.all([
-      loadGtcrn({ url: gtcrnWasmPath }).catch(() => null),
-      loadRnnoise({ url: rnnoiseWasmPath, simdUrl: rnnoiseSimdWasmPath }).catch(() => null),
-      loadSpeex({ url: speexWasmPath }).catch(() => null),
-    ]).then(([gtcrnWasm, rnnoiseWasm, speexWasm]) => ({ gtcrnWasm, rnnoiseWasm, speexWasm }))
+    wasmPromise = loadSuppressorLib()
+      .then((lib) => {
+        if (!lib) {
+          wasmPromise = null;
+          return NO_WASM;
+        }
+        return Promise.all([
+          lib.loadGtcrn({ url: gtcrnWasmPath }).catch(() => null),
+          lib.loadRnnoise({ url: rnnoiseWasmPath, simdUrl: rnnoiseSimdWasmPath }).catch(() => null),
+          lib.loadSpeex({ url: speexWasmPath }).catch(() => null),
+        ]).then(([gtcrnWasm, rnnoiseWasm, speexWasm]) => ({ lib, gtcrnWasm, rnnoiseWasm, speexWasm }));
+      })
       .catch((err) => {
         wasmPromise = null;
         throw err;
@@ -278,9 +301,9 @@ async function ensureContext() {
 }
 
 const SUPPRESSORS = {
-  gtcrn: (ctx, a) => a.gtcrnWasm && new GtcrnWorkletNode(ctx, { wasmBinary: a.gtcrnWasm, maxChannels: 1 }),
-  rnnoise: (ctx, a) => a.rnnoiseWasm && new RnnoiseWorkletNode(ctx, { wasmBinary: a.rnnoiseWasm, maxChannels: 1 }),
-  speex: (ctx, a) => a.speexWasm && new SpeexWorkletNode(ctx, { wasmBinary: a.speexWasm, maxChannels: 1 }),
+  gtcrn: (ctx, a) => a.lib && a.gtcrnWasm && new a.lib.GtcrnWorkletNode(ctx, { wasmBinary: a.gtcrnWasm, maxChannels: 1 }),
+  rnnoise: (ctx, a) => a.lib && a.rnnoiseWasm && new a.lib.RnnoiseWorkletNode(ctx, { wasmBinary: a.rnnoiseWasm, maxChannels: 1 }),
+  speex: (ctx, a) => a.lib && a.speexWasm && new a.lib.SpeexWorkletNode(ctx, { wasmBinary: a.speexWasm, maxChannels: 1 }),
 };
 
 /**

@@ -6,6 +6,7 @@ import { useSvh } from "./useSvh";
 import { loadImage, getCroppedImageFile } from "../../../lib/cropImage";
 import { useReducedMotionPref } from "./useHubMode";
 import { cssUrl } from "../../../lib/cssUrl";
+import { showToast } from "../../../lib/toastBus";
 
 function useViewport() {
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -97,7 +98,17 @@ export default function Cropper({ src, kind = "icon", onCancel, onConfirm, busy 
   const crop = t && img ? { x: (cx - fw / 2 - t.x) / t.k, y: (cy - fh / 2 - t.y) / t.k, width: fw / t.k, height: fh / t.k } : null;
   const confirm = async () => {
     if (!crop || busy) return;
-    const file = await getCroppedImageFile(src, crop, { mimeType: "image/jpeg", fileName: icon ? "server-icon.jpg" : "server-banner.jpg", maxSize: icon ? 512 : 1600 });
+    let file;
+    try {
+      file = await getCroppedImageFile(src, crop, { mimeType: "image/jpeg", fileName: icon ? "server-icon.jpg" : "server-banner.jpg", maxSize: icon ? 512 : 1600 });
+    } catch (err) {
+      // Decoding the picture a second time can fail on a phone (memory, canvas limits).
+      // It used to be an unhandled rejection ("[object Event]" in Error logs) and the
+      // button did nothing.
+      console.warn("[server-hub] crop failed", err?.message || err);
+      showToast(s.failed, "error");
+      return;
+    }
     onConfirm?.(file);
   };
   const prev = (q) => {

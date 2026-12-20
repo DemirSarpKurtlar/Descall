@@ -104,6 +104,10 @@ assert.equal(linkPlatformTag({ navigator: { userAgent: "Mozilla/5.0" } }), "web"
   assert.equal(classifyLinkFailure({ trigger: "connect-timeout", turnConfigured: true, counts: {}, gathered: hostOnly }), "no-local-cands");
   assert.equal(classifyLinkFailure({ trigger: "failed", turnConfigured: false, counts: { remoteCands: 3 }, gathered: hostOnly }), "no-local-cands");
   assert.equal(classifyLinkFailure({ trigger: "answer-timeout", gathered: hostOnly }), "answer-timeout", "signaling loss stays first");
+  // getStats() still lists a relay / srflx candidate of this side (the log only
+  // covers the ICE session after a restart): gathering did not fail.
+  assert.equal(classifyLinkFailure({ trigger: "failed", turnConfigured: true, counts: { localCands: 8, localRelay: 3, remoteCands: 4, remoteRelay: 3 }, gathered: { total: 14, host: 14, srflx: 0, prflx: 0, relay: 0 } }), "ice-failed");
+  assert.equal(classifyLinkFailure({ trigger: "failed", turnConfigured: true, counts: { localSrflx: 1, remoteCands: 2, remoteRelay: 1 }, gathered: hostOnly }), "no-relay");
   // With srflx gathered, the old reasons are unchanged.
   const ok = { total: 4, host: 2, srflx: 1, prflx: 0, relay: 1 };
   assert.equal(classifyLinkFailure({ trigger: "connect-timeout", turnConfigured: true, counts: {}, gathered: ok }), "no-remote-cands");

@@ -39,6 +39,7 @@
 //! | `macos`             | (new) macOS shell constants             | platform name, traffic lights, menu ids |
 //! | `window_fit`        | main.cjs containRestoredWindow (content bounds) | no drift: inner rect, physical px, settle, give back |
 //! | `channel`           | (new) Descall / Descall Dev identities  | production pinned, nothing shared, configs |
+//! | `gpu_fallback`      | gpuCrashPolicy.cjs (WebView2 GPU crashes) | gpuCrashPolicy.selftest.mjs + runtime key |
 
 pub mod app_lock;
 pub mod bridge;
@@ -52,6 +53,7 @@ pub mod dist_path;
 pub mod download;
 pub mod durable;
 pub mod game_procs;
+pub mod gpu_fallback;
 pub mod i18n;
 pub mod ipc_policy;
 pub mod jump_list;

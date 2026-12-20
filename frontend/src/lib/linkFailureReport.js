@@ -76,8 +76,12 @@ export function localGatheringFailed(gathered) {
  */
 export function classifyLinkFailure({ trigger = "failed", turnConfigured = false, counts = {}, gathered = null, remote = null } = {}) {
   if (trigger === "answer-timeout") return "answer-timeout";
-  if (localGatheringFailed(gathered)) return "no-local-cands";
   const c = counts || {};
+  // `gathered` covers the current ICE session only: right after a restart it can
+  // hold just the new host candidates while getStats() still lists the relay /
+  // srflx ones this side did gather (a web report said no-local-cands with 3
+  // local relay candidates, Dec 2026). Either source showing one is enough.
+  if (localGatheringFailed(gathered) && !c.localRelay && !c.localSrflx) return "no-local-cands";
   const r = remote && typeof remote === "object" ? remote : null;
   const g = gathered && typeof gathered === "object" ? gathered : null;
   if (!c.remoteCands && !(r && r.total)) return "no-remote-cands";

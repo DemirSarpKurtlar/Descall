@@ -104,6 +104,34 @@ pub fn renderer_gone_action(kind: i32, crash_reloads: u32) -> (RendererGone, &'s
     }
 }
 
+/// The WebView2 browser process of the main window died (ProcessFailed kind 0,
+/// production: `browser-process-exited`, a few a week). That WebView cannot come back, only a
+/// new app process can. It used to always wait on a Retry / Quit box, and with the window in
+/// the tray (where the app spends most of its time) nobody saw it: no messages, no calls, no
+/// notifications until the next manual start. Now the shell restarts by itself (window state
+/// kept by the relaunch marker), at most once per [`BROWSER_RESTART_GAP_MS`]: a second one
+/// within that time asks as before, so a browser process that dies at every start never loops.
+pub const BROWSER_RESTART_FILE: &str = "webview-restart.json";
+pub const BROWSER_RESTART_GAP_MS: u64 = 10 * 60 * 1000;
+
+/// Restart on our own now? `last`: when the shell last did (the stamp file), `quitting`: the
+/// app is ending anyway (quit, update install, Windows shutdown: the browser goes first).
+pub fn browser_gone_restarts(last: Option<u64>, now: u64, quitting: bool) -> bool {
+    if quitting {
+        return false;
+    }
+    match last {
+        // A stamp in the future (clock moved back) counts as recent: ask.
+        Some(t) => t <= now && now - t >= BROWSER_RESTART_GAP_MS,
+        None => true,
+    }
+}
+
+/// The stamp file: the time of the last automatic restart, in ms.
+pub fn parse_restart_stamp(text: &str) -> Option<u64> {
+    text.trim().parse().ok()
+}
+
 /// main.cjs 'unresponsive': ask Wait / Reload only after the page stayed hung this long.
 pub const HANG_ASK_AFTER_MS: u64 = 10_000;
 /// No RENDER_PROCESS_UNRESPONSIVE report for this long: the page answered again, and the
@@ -182,6 +210,20 @@ pub fn hang_choice(pressed: i32) -> HangChoice {
 mod tests {
     //! bootWatchdog.selftest.mjs and paintWatchdog.selftest.mjs (logic parts).
     use super::*;
+
+    #[test]
+    fn a_dead_browser_process_restarts_once_then_asks() {
+        let now = 1_766_000_000_000;
+        assert!(browser_gone_restarts(None, now, false), "first time: restart on our own");
+        assert!(!browser_gone_restarts(Some(now - 60_000), now, false), "again within 10 min: ask");
+        assert!(browser_gone_restarts(Some(now - BROWSER_RESTART_GAP_MS), now, false));
+        assert!(!browser_gone_restarts(Some(now + 60_000), now, false), "clock moved back: ask");
+        assert!(!browser_gone_restarts(None, now, true), "quitting: let it end");
+        assert_eq!(parse_restart_stamp(" 1766000000000\n"), Some(now));
+        assert_eq!(parse_restart_stamp("x"), None);
+        // Kind 0 is still the "ask" kind when the shell does not restart itself.
+        assert_eq!(renderer_gone_action(0, 0), (RendererGone::Ask, "browser-process-exited"));
+    }
 
     #[test]
     fn hang_dialog_is_wait_or_reload_like_electron() {

@@ -8,6 +8,8 @@ import {
   OFFER_ANSWER_TIMEOUT_MS,
   addCandidates,
   createEarlyIceBuffer,
+  linkAwaitsJoin,
+  linkNegotiationStarted,
   linkWatchdogDecision,
   missingLinkPeers,
   staleOfferPlan,
@@ -127,6 +129,26 @@ import {
   assert.equal(staleOfferPlan({ signalingState: "have-local-offer", localDescription: offer, currentRemoteDescription: null }), "resend");
   // Later offer: roll back to the agreed state.
   assert.equal(staleOfferPlan({ signalingState: "have-local-offer", localDescription: offer, currentRemoteDescription: { type: "answer" } }), "rollback");
+}
+
+/* ------------------------------------------------ linkAwaitsJoin / linkNegotiationStarted */
+{
+  const offer = { type: "offer", sdp: "v=0" };
+  const fresh = { signalingState: "stable", localDescription: null, remoteDescription: null };
+  assert.equal(linkAwaitsJoin(null), false);
+  // Pre-created link of a rung member: no offer until they accept.
+  assert.equal(linkAwaitsJoin({ pc: fresh, awaitingJoin: true }), true);
+  // Any other link (joined member, link created on their offer) may be offered on.
+  assert.equal(linkAwaitsJoin({ pc: fresh }), false);
+  assert.equal(linkAwaitsJoin({ pc: fresh, awaitingJoin: false }), false);
+  // Once anything was negotiated the flag no longer holds the link back.
+  assert.equal(linkAwaitsJoin({ pc: { ...fresh, localDescription: offer }, awaitingJoin: true }), false);
+  assert.equal(linkAwaitsJoin({ pc: { ...fresh, remoteDescription: offer }, awaitingJoin: true }), false);
+
+  assert.equal(linkNegotiationStarted(null), false);
+  assert.equal(linkNegotiationStarted(fresh), false, "a rung member's stub is not a link attempt");
+  assert.equal(linkNegotiationStarted({ ...fresh, localDescription: offer }), true);
+  assert.equal(linkNegotiationStarted({ ...fresh, remoteDescription: offer }), true);
 }
 
 console.log("meshLinkWatchdog.selftest ok");

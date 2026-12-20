@@ -671,6 +671,13 @@ mod capability_tests {
         // RAM: no idle spare renderer kept warm, no occlusion tracking (one --disable-features
         // switch: a second one would replace the first).
         assert_eq!(args.matches("--disable-features=").count(), 1);
+        // The run's arguments are BROWSER_ARGS, plus the GPU fallback's (no second
+        // --disable-features either).
+        assert!(main.contains("BROWSER_ARGS_RUN.get().map(String::as_str).unwrap_or(BROWSER_ARGS)"));
+        assert_eq!(crate::gpu_fallback::browser_args(&args, true).matches("--disable-features=").count(), 1);
+        for flag in ["remote-debugging", "disable-web-security", "no-sandbox"] {
+            assert!(!crate::gpu_fallback::SAFE_GPU_ARGS.contains(flag));
+        }
         for off in ["CalculateNativeWinOcclusion", "SpareRendererForSitePerProcess"] {
             assert!(args.contains(off), "--disable-features carries {off}");
         }
@@ -690,7 +697,8 @@ mod capability_tests {
             while let Some(i) = rest.find("WebviewWindowBuilder::new(") {
                 let chain = &rest[i..];
                 let chain = &chain[..chain.find(".build()").unwrap_or(chain.len())];
-                assert!(chain.contains("BROWSER_ARGS)") || chain.contains(".window_features("), "{file}: a window builder with WebView2's default arguments");
+                assert!(chain.contains("browser_args())") || chain.contains(".window_features("), "{file}: a window builder with WebView2's default arguments");
+                assert!(!chain.contains("(crate::BROWSER_ARGS)") && !chain.contains("(BROWSER_ARGS)"), "{file}: the run's arguments (browser_args(), GPU fallback included), never the bare constant");
                 assert!(chain.contains(".on_navigation("), "{file}: a window builder without a navigation guard");
                 // IPC_ORIGINS (origin_allows_ipc) expects https pages, the HUD's http page aside.
                 assert!(chain.contains(".use_https_scheme(true)") || (file == "premium/overlay.rs" && src.contains("http://{SCHEME}.localhost")), "{file}: a page origin outside IPC_ORIGINS");

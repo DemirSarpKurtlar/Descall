@@ -118,7 +118,7 @@ pub fn open(h: &Host, o: OpenOpts<'_>) {
                 // Same WebView2 browser arguments as the main window: windows that share its
                 // user data folder with other arguments fail to start (ERROR_INVALID_STATE),
                 // so no HUD, widget or drop zone ever opened.
-                .additional_browser_args(crate::BROWSER_ARGS)
+                .additional_browser_args(crate::browser_args())
                 // The quick drop zone reads dropped files through HTML5 drop events, which
                 // Tauri's own file-drop handler would swallow.
                 .disable_drag_drop_handler()

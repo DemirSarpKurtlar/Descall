@@ -432,7 +432,7 @@ for (const [path, args, cmd, expected] of CASES) {
   assert.match(trayRs, /pub fn quit[\s\S]*?state::exit_after_unload\(app\);\s*\}/, "tray Quit goes through it");
   assert.doesNotMatch(trayRs.slice(trayRs.indexOf("pub fn quit")), /^\s*app\.exit\(0\);/m);
   // Update installs (Restart now, quiet installs, Update and quit) unload first as well.
-  assert.match(updatesRs, /state::after_unload\(app, move \|app\| \{\s*run_install\(&app, update, bytes\);/, "installs wait for the unload");
+  assert.match(updatesRs, /state::after_unload\(&app, move \|app\| \{\s*run_install\(&app, update, bytes\);/, "installs wait for the unload");
 }
 
 // Every restart records how the window was left first: app.restart() reuses this run's
@@ -1441,7 +1441,7 @@ assert.match(mainRs, /\{SHIM\}\\n\{NATIVE_SHARE\}/, "the native lane loads with 
 }
 {
   // Every window: WebView2 shares one browser process per data folder and refuses a second
-  // environment with other arguments, so each builder passes BROWSER_ARGS (the Descall+ portal
+  // environment with other arguments, so each builder passes browser_args() (BROWSER_ARGS + the GPU fallback; the Descall+ portal
   // windows reuse the opener's environment through window_features). Windows that show the app
   // or a drop zone disable Tauri's drop handler, which on Windows swallowed every HTML5 drop
   // (files onto a chat, profile picker, admin sortable lists, quick drop).
@@ -1453,7 +1453,7 @@ assert.match(mainRs, /\{SHIM\}\\n\{NATIVE_SHARE\}/, "the native lane loads with 
     assert.ok(chains.length, `${file} builds a window`);
     for (const chain of chains) {
       if (/\.window_features\(/.test(chain)) continue;
-      assert.match(chain, /\.additional_browser_args\((crate::)?BROWSER_ARGS\)/, `${file}: window without the shared WebView2 browser arguments`);
+      assert.match(chain, /\.additional_browser_args\((crate::)?browser_args\(\)\)/, `${file}: window without the shared WebView2 browser arguments`);
     }
   }
   for (const file of ["main.rs", "admin.rs", "premium/overlay.rs", "premium/features/multi_window.rs", "premium/features/multi_account.rs"]) {
@@ -1631,7 +1631,7 @@ assert.match(mainRs, /\{SHIM\}\\n\{NATIVE_SHARE\}/, "the native lane loads with 
     // WebView2: windows sharing the main window's user data folder with other browser
     // arguments fail to start (ERROR_INVALID_STATE): HUDs, widgets, quick drop, pop-outs and
     // the launcher never opened. Portals reuse the opener's environment (window_features).
-    const ok = /\.additional_browser_args\((crate::)?BROWSER_ARGS\)/.test(c.chain) || /\.window_features\(features\)/.test(c.chain);
+    const ok = /\.additional_browser_args\((crate::)?browser_args\(\)\)/.test(c.chain) || /\.window_features\(features\)/.test(c.chain);
     assert.ok(ok, `${c.file} (${c.label}): same WebView2 environment as the main window`);
   }
   // The app origin is https://tauri.localhost. A webview only serves its custom protocols on
@@ -1782,7 +1782,15 @@ assert.match(mainRs, /\{SHIM\}\\n\{NATIVE_SHARE\}/, "the native lane loads with 
 {
   const web = readFileSync(join(here, "..", "src-tauri", "src", "webview.rs"), "utf8");
   const gone = web.slice(web.indexOf("pub fn on_process_failed"), web.indexOf("static HANG"));
-  assert.match(gone, /if action != RendererGone::ReportOnly \{[\s\S]*?reset_voice\(&app\);[\s\S]*?crate::commands::overlay::hide\(&a\)[\s\S]*?\}\s*crate::errors::report/, "the overlay goes with the page");
+  assert.match(gone, /if action != RendererGone::ReportOnly \{[\s\S]*?reset_voice\(&app\);[\s\S]*?crate::commands::overlay::hide\(&a\)[\s\S]*?\}\s*let summary = descall_shell::main_errors::summary\("render-process-gone"/, "the overlay goes with the page");
+  // A dead WebView2 browser process (kind 0) restarts the app once per 10 min (the report goes
+  // to the crash file first); after that the Retry / Quit box as before.
+  assert.match(gone, /let restart_now = kind == 0 && browser_gone_restart\(&app\);[\s\S]*?crate::errors::report_durable\(summary\)/, "kind 0 restarts, report kept");
+  assert.match(gone, /RendererGone::Ask if restart_now => \{[\s\S]*?crate::state::restart\(&a\)[\s\S]*?RendererGone::Ask => ask\(window, kind\)/, "restart first, the box after");
+  assert.match(web, /fn browser_gone_restart<R: Runtime>[\s\S]*?browser_gone_restarts\(last, now, quitting\)[\s\S]*?std::fs::write\(&path, now\.to_string\(\)\)\.is_ok\(\)/, "stamp written before the restart");
+  // GPU process crashes (kind 6): counted, software mode after repeated ones (gpu_fallback).
+  assert.match(gone, /if kind == descall_shell::gpu_fallback::GPU_PROCESS_EXITED_KIND \{\s*on_gpu_crash\(&app\);/, "GPU crashes counted");
+  assert.match(web, /fn on_gpu_crash<R: Runtime>[\s\S]*?live_busy\(app\)[\s\S]*?gpu_fallback::decide\([\s\S]*?GPU_FALLBACK_FILE[\s\S]*?if plan\.restart && !GPU_RESTARTING\.swap\(true/, "a live call is never cut, one restart");
 }
 
 // The taskbar badge carries the "{count} unread" text for screen readers (main.cjs

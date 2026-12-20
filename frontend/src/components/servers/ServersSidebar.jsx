@@ -3509,12 +3509,6 @@ function ConfirmDeleteChannelDialog({ channel, onConfirm, onCancel }) {
       setBusy(false);
     }
   };
-  const canSubmit = match && (!passwordRequired || Boolean(password)) && !busy;
-  const submitOnEnter = (e) => {
-    if (e.key !== "Enter" || e.nativeEvent?.isComposing) return;
-    e.preventDefault();
-    if (canSubmit) runConfirm();
-  };
 
   if (typeof document === "undefined") return null;
   return (
