@@ -20,6 +20,14 @@ const readySubs = new Set();
 const pendingMessages = new Set();
 const pendingIds = new Set();
 const requested = new Set();
+// Loads that failed (offline, 5xx, breaker): retried with backoff and on every reconnect,
+// so a card never stays a skeleton for the rest of the session.
+const failedMessages = new Set();
+const failedIds = new Set();
+const RETRY_DELAYS_MS = [3000, 10000, 30000, 60000];
+let retryDelays = RETRY_DELAYS_MS;
+let retryAttempt = 0;
+let retryTimer = 0;
 let flushTimer = 0;
 let apiOverride = null;
 const api = {
@@ -40,16 +48,27 @@ function bump() {
   for (const fn of [...versionSubs]) fn();
 }
 
+/**
+ * The viewer's own pick of the open quiz question: the broadcast view never carries it, so a
+ * newer version (another player answered) must not drop it. Kept only for the same question
+ * and while the newer view still lists the viewer among those who answered.
+ */
+function keepQuizPick(prev, next) {
+  if (next.kind !== "quiz" || !prev.game || !next.game) return next;
+  if (next.game.mine != null || prev.game.mine == null || prev.game.index !== next.game.index) return next;
+  const answered = Array.isArray(next.game.answered) ? next.game.answered.map(String) : null;
+  if (meId && answered && !answered.includes(meId)) return next;
+  return { ...next, game: { ...next.game, mine: prev.game.mine } };
+}
+
 function merge(prev, next) {
   if (!prev) return next;
   const pv = Number(prev.version) || 0;
   const nv = Number(next.version) || 0;
   if (nv < pv) return prev;
-  if (nv === pv && next.kind === "quiz" && prev.game && next.game && next.game.mine == null && prev.game.mine != null && prev.game.index === next.game.index) {
-    return { ...next, game: { ...next.game, mine: prev.game.mine } };
-  }
-  if (nv === pv && !next.people && prev.people) return { ...next, people: prev.people };
-  return next;
+  let out = keepQuizPick(prev, next);
+  if (nv === pv && !out.people && prev.people) out = { ...out, people: prev.people };
+  return out;
 }
 
 /** Keeps a game view from the server (REST answer or socket event). */
@@ -120,14 +139,60 @@ async function flush() {
   pendingMessages.clear();
   pendingIds.clear();
   const jobs = [];
-  for (let i = 0; i < msgIds.length; i += 100) jobs.push(api.call("getGamesByMessages", msgIds.slice(i, i + 100)));
-  for (let i = 0; i < ids.length; i += 100) jobs.push(api.call("getGamesByIds", ids.slice(i, i + 100)));
-  const out = await Promise.allSettled(jobs);
-  for (const r of out) {
-    if (r.status !== "fulfilled") continue;
-    if (r.value?.ready === false) setReady(false);
-    for (const g of r.value?.games || []) putGame(g);
+  for (let i = 0; i < msgIds.length; i += 100) jobs.push({ kind: "m", ids: msgIds.slice(i, i + 100), run: api.call("getGamesByMessages", msgIds.slice(i, i + 100)) });
+  for (let i = 0; i < ids.length; i += 100) jobs.push({ kind: "g", ids: ids.slice(i, i + 100), run: api.call("getGamesByIds", ids.slice(i, i + 100)) });
+  const out = await Promise.allSettled(jobs.map((j) => Promise.resolve(j.run)));
+  let failed = false;
+  out.forEach((r, i) => {
+    const job = jobs[i];
+    if (r.status !== "fulfilled" || !r.value || !Array.isArray(r.value.games)) {
+      failed = true;
+      for (const id of job.ids) (job.kind === "m" ? failedMessages : failedIds).add(id);
+      return;
+    }
+    if (r.value.ready === false) setReady(false);
+    for (const g of r.value.games) putGame(g);
+  });
+  if (failed) scheduleRetry();
+  else retryAttempt = 0;
+}
+
+/** Puts the failed loads back in the queue (backoff timer or a socket reconnect). */
+function retryFailed() {
+  clearRetryTimer(retryTimer);
+  retryTimer = 0;
+  let any = false;
+  for (const id of failedMessages) {
+    if (!getGameByMessage(id)) {
+      pendingMessages.add(id);
+      any = true;
+    }
   }
+  for (const id of failedIds) {
+    if (!games.has(id)) {
+      pendingIds.add(id);
+      any = true;
+    }
+  }
+  failedMessages.clear();
+  failedIds.clear();
+  if (any) scheduleFlush();
+}
+
+function scheduleRetry() {
+  if (retryTimer) return;
+  const delay = retryDelays[Math.min(retryAttempt, retryDelays.length - 1)];
+  retryAttempt += 1;
+  retryTimer = setTimeout(retryFailed, delay);
+}
+
+function clearRetryTimer(id) {
+  if (id) clearTimeout(id);
+}
+
+export function __setRetryDelaysForTests(list) {
+  retryDelays = Array.isArray(list) && list.length ? list : RETRY_DELAYS_MS;
+  retryAttempt = 0;
 }
 
 /** Loads the card of a message once (batched). */
@@ -200,6 +265,8 @@ export function bindChatGameSocket(socket, me) {
   };
   const onConnect = () => {
     for (const g of games.values()) if (g.phase !== "ended") ensureById(g.id, { force: true });
+    retryAttempt = 0;
+    retryFailed();
   };
   socket.on("chatgame:update", onUpdate);
   socket.on("connect", onConnect);
@@ -236,8 +303,14 @@ export function __resetChatGamesStore(over = null) {
   requested.clear();
   pendingMessages.clear();
   pendingIds.clear();
+  failedMessages.clear();
+  failedIds.clear();
   clearTimeout(flushTimer);
   flushTimer = 0;
+  clearTimeout(retryTimer);
+  retryTimer = 0;
+  retryAttempt = 0;
+  retryDelays = RETRY_DELAYS_MS;
   version = 0;
   readyState = null;
   readyPromise = null;

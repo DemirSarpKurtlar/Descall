@@ -156,12 +156,14 @@ export function QuizBody({ g, meId, canAnswer, onPick, t }) {
   const q = g.question;
   if (!q) return null;
   const reveal = g.correct != null;
+  // The broadcast view of a revealed question has everyone's picks but no `mine`.
+  const own = g.mine != null ? g.mine : reveal && g.picks && meId ? g.picks[String(meId)] : null;
   return (
     <div className="cgm-quiz">
       <div className="cgm-q">{q.q}</div>
       <div className="cgm-ans">
         {q.options.map((opt, i) => {
-          const mine = g.mine === i;
+          const mine = own === i;
           const cls = [
             mine ? "is-me" : "",
             reveal && i === g.correct ? "is-ok" : "",
