@@ -1,0 +1,27 @@
+{
+  "version": "4.8.7",
+  "date": "2026-12-20",
+  "hero": "CheckCircle",
+  "tr": {
+    "title": "Düzeltmeler",
+    "summary": "Sohbet oyunları, geçici sesli odalar, Mağaza ve Descall Yılın daha sağlam çalışıyor.",
+    "items": [
+      { "kind": "fix", "icon": "Play", "title": "Sohbet içi oyunlar", "text": "Skorlar doğru sayılıyor, sahte kartlar görünmüyor, yüklenemeyen kart sohbeti bozmuyor." },
+      { "kind": "fix", "icon": "Plus", "title": "Geçici sesli odalar", "text": "Oda her zaman açanın, izinler hemen uygulanıyor, oda adı kendi dilinde." },
+      { "kind": "fix", "icon": "Storefront", "title": "Mağaza", "text": "Set önizlemesi fiyatın ve düğmelerin üstüne binmiyor." },
+      { "kind": "fix", "icon": "ShareNetwork", "title": "Yılını paylaş", "text": "Görsel ve Sohbete gönder video beklemeden çalışıyor, tüm düğmeler tıklanıyor." },
+      { "kind": "fix", "icon": "Gear", "title": "Kanal ayarları ve davet bandı", "text": "Sekme değişince pencere kapanmıyor; davet bandı başlığın altına girmiyor." }
+    ]
+  },
+  "en": {
+    "title": "Fixes",
+    "summary": "Chat games, temporary voice rooms, the Store and Descall Year work more reliably.",
+    "items": [
+      { "kind": "fix", "icon": "Play", "title": "Games in chat", "text": "Scores count correctly, fake cards no longer show and a card that fails to load no longer breaks the chat." },
+      { "kind": "fix", "icon": "Plus", "title": "Temporary voice rooms", "text": "A room always belongs to its opener, permission changes apply at once and room names follow your language." },
+      { "kind": "fix", "icon": "Storefront", "title": "Store", "text": "The set preview no longer covers the price and buttons." },
+      { "kind": "fix", "icon": "ShareNetwork", "title": "Share your year", "text": "Image and Send to chat work without waiting for the video, and every button responds." },
+      { "kind": "fix", "icon": "Gear", "title": "Channel settings and invite strip", "text": "Switching tabs no longer closes the window, and the invite strip no longer hides under the header." }
+    ]
+  }
+}

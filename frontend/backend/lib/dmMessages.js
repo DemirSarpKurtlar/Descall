@@ -73,7 +73,8 @@ function formatDmPreview(msg, viewerId = null) {
   const raw = String(msg.text || "").trim();
   if (msg.type === "call_summary" || callSummaryType(raw)) return "📞 Call";
   // Spoiler (draft A): the hidden parts never reach a list preview ("[spoiler]").
-  if (raw && !raw.startsWith("__voice__:")) return spoilerLib.maskSpoilers(raw);
+  // A typed "__game__:xox:<id>" is text, never a game card (only media_type chat_game is).
+  if (raw && !raw.startsWith("__voice__:")) return require("./chatGames/model").plainPreview(spoilerLib.maskSpoilers(raw), msg.mediaType || msg.media_type);
   if (!raw) {
     const story = storyReactionOf(msg);
     if (story) {

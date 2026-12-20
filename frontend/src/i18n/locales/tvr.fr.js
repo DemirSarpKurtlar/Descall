@@ -1,6 +1,16 @@
 /** Salons vocaux temporaires ("tvr.*"). Same keys in every tvr.<locale>.js. */
 export const TVR_FR = {
   menu: "Salons temporaires",
+  /**
+   * Name tags and the default room name, written [tag] / bare so the catalog formatter leaves
+   * them alone (the form shows {tag}). Same as backend LOCALE_TAGS; every language's tags work.
+   */
+  tpl: {
+    default: "Salon de [nom]",
+    name: "nom",
+    game: "jeu",
+    number: "numéro",
+  },
   nav: {
     title: "Paramètres du salon",
     overview: "Vue d’ensemble",
@@ -111,6 +121,7 @@ export const TVR_FR = {
     inviteSearch: "Rechercher des membres",
     inviteNone: "Personne à inviter",
     inviteSent: "Invitation envoyée",
+    inviteNoAccess: "Ne peut ni voir ni rejoindre ce salon",
     inviteBack: "Retour aux paramètres du salon",
     lockedRow: "Verrouillé",
     lockedRowSub: "Personne de nouveau ne peut entrer",
@@ -134,6 +145,9 @@ export const TVR_FR = {
     invited: "{name} t’appelle dans son salon",
     join: "Rejoindre",
     kickedOut: "Tu as été retiré du salon",
+    joinLost: "Impossible d'entrer dans ton salon",
+    joinLostSub: "La connexion a été perdue. Le salon va bientôt se fermer.",
+    retry: "Réessayer",
   },
   capsule: {
     owner: "Tu en es propriétaire",

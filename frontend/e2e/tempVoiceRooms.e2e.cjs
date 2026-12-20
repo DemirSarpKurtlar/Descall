@@ -10,10 +10,15 @@
  *      the branch line, crown next to each owner, lock + "3/5", the full and locked room folded
  *      into faces + "dolu · kilitli", an empty room struck through with "boş"
  *   2. "Geçici odalar" settings window (opened from the channel menu): switch, name template with
- *      tags, where rooms open, limit stepper, empty mode, owner rights, live preview, Kaydet
+ *      tags, where rooms open, limit stepper, empty mode, owner rights, live preview, Kaydet;
+ *      the left tabs (Genel bakış / İzinler / Kanalı sil / Geçici odalar) swap the right pane of the
+ *      SAME window (same node and data-window-id, scrim never removed, no open animation replayed,
+ *      no second dialog, focus stays on the pressed tab; owner report Dec 2026)
  *   3. the owner's room: header "Geçici oda · 3 / 5 · kilitli", crown button, the room popover
  *      (name, limit, Açık / Kilitli, people with Devret / remove, Davet et, Odayı kapat)
  *   4. a room I sat in closes: "... kapandı" card
+ *   5. "Sese katıl" from the creator's right-click menu opens one room and never joins the
+ *      creator itself (the server refuses that join with TEMP_CREATOR and the user saw an error)
  * iPhone 393x852: channel list, the settings page, the room sheet, "Oda artık senin" card.
  *
  *   VITE_API_BASE_URL=http://127.0.0.1:5361 VITE_SOCKET_URL=http://127.0.0.1:5361 npx vite build --outDir dist-e2e
@@ -78,6 +83,13 @@ function extraApi(p, method) {
     if (method === 'PUT') { writes.push('creator PUT'); return { ...creatorCfg, channel: CREATOR }; }
     return creatorCfg;
   }
+  if (p === '/api/webrtc/ice-config') return { iceServers: [{ urls: 'turn:127.0.0.1:3478', username: 'e2e', credential: 'e2e' }], ttl: 3600 };
+  if (p === `/api/servers/${SID}/temp-rooms` && method === 'POST') { writes.push('room open'); return { channel: MINE, reused: true }; }
+  // The invite list asks which members an invite would take: Onur cannot see the creator.
+  if (new RegExp(`^/api/servers/${SID}/temp-rooms/[0-9a-f-]{36}/invitable$`).test(p)) {
+    writes.push('room invitable');
+    return { invitable: Object.values(P).filter((u) => u.id !== P.onur.id).map((u) => u.id), refused: [P.onur.id] };
+  }
   const m = p.match(new RegExp(`^/api/servers/${SID}/temp-rooms/([0-9a-f-]{36})(/\\w+)?$`));
   if (m) { writes.push(`room ${method}${m[2] || ''}`); return { channel: MINE }; }
   if (new RegExp(`^/api/servers/${SID}/members`).test(p)) return { members: Object.values(P).map((u) => ({ userId: u.id, user: u, username: u.username, displayName: u.displayName, roles: [] })), total: 9 };
@@ -86,7 +98,9 @@ function extraApi(p, method) {
 }
 
 const statesNow = () => Object.entries(voice).map(([channelId, members]) => ({ channelId, members, memberCount: members.length }));
+const voiceJoins = [];
 function onSocket(socket) {
+  socket.on('server:voice:join', ({ channelId } = {}) => voiceJoins.push(String(channelId)));
   socket.on('server:voice:subscribe', ({ serverId } = {}) => {
     if (serverId !== SID) return;
     socket.emit('server:voice:states', { serverId: SID, states: statesNow() });
@@ -101,7 +115,7 @@ async function main() {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   const srv = await mock.start({ dist: DIST, port: PORT, extraApi, onSocket });
   const baseUrl = `http://127.0.0.1:${srv.port}`;
-  const browser = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
+  const browser = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   const fails = [];
   const errors = [];
   const shots = [];
@@ -196,6 +210,46 @@ async function main() {
         check(await page.locator('.tvr-window .tvr-tok').count() >= 3, `${tag} 2: no template tags`);
         await page.waitForTimeout(400);
         await shot(page, `${tag}-settings`, `${tag}-settings`);
+
+        // 2b. tabs stay in one window
+        await page.evaluate(() => {
+          window.__tvrRemoved = 0;
+          window.__tvrObs = new MutationObserver((list) => {
+            for (const m of list) for (const n of m.removedNodes) {
+              if (n.nodeType === 1 && (n.matches?.('.tvr-scrim, .tvr-window') || n.querySelector?.('.tvr-scrim, .tvr-window'))) window.__tvrRemoved += 1;
+            }
+          });
+          window.__tvrObs.observe(document.body, { childList: true, subtree: true });
+        });
+        const winHandle = await win.first().elementHandle();
+        const winId = await win.first().getAttribute('data-window-id');
+        check(Boolean(winId), `${tag} 2b: the window has no data-window-id`);
+        for (const [tab, pane] of [['overview', '[data-testid="channel-overview-pane"]'], ['perms', '[data-testid="channel-perms-v2"]'], ['delete', '[data-testid="channel-delete-pane"]'], ['temp', '.tvr-preview']]) {
+          const btn = page.locator(`.tvr-window .tvr-nav[data-tab="${tab}"]`);
+          await btn.click().catch(() => {});
+          check(await visible(page.locator(`.tvr-window ${pane}`), 4000), `${tag} 2b ${tab}: the pane did not show inside the window`);
+          await page.waitForTimeout(120);
+          const st = await page.evaluate(([el, id, t]) => ({
+            same: el.isConnected && document.querySelector('.tvr-window') === el,
+            id: document.querySelector('.tvr-window')?.getAttribute('data-window-id') === id,
+            windows: document.querySelectorAll('.tvr-window').length,
+            scrims: document.querySelectorAll('.tvr-scrim').length,
+            others: document.querySelectorAll('.server-modal-overlay, .g-alert-scrim').length,
+            removed: window.__tvrRemoved,
+            anims: [document.querySelector('.tvr-scrim'), el].flatMap((n) => (n ? n.getAnimations() : [])).filter((a) => a.playState === 'running').length,
+            current: el.querySelector('.tvr-nav.is-act')?.getAttribute('data-tab'),
+            focusOnTab: document.activeElement?.getAttribute?.('data-tab') === t,
+          }), [winHandle, winId, tab]);
+          check(st.same && st.id, `${tag} 2b ${tab}: the window was replaced`);
+          check(st.windows === 1 && st.scrims === 1, `${tag} 2b ${tab}: ${st.windows} windows / ${st.scrims} scrims`);
+          check(st.others === 0, `${tag} 2b ${tab}: another dialog opened`);
+          check(st.removed === 0, `${tag} 2b ${tab}: the scrim or window left the DOM`);
+          check(st.anims === 0, `${tag} 2b ${tab}: the window replays an animation`);
+          check(st.current === tab, `${tag} 2b ${tab}: the menu marks ${st.current}`);
+          check(st.focusOnTab, `${tag} 2b ${tab}: focus left the pressed tab`);
+          if (tab !== 'temp') await shot(page, `${tag}-tab-${tab}`);
+        }
+        await page.evaluate(() => window.__tvrObs?.disconnect());
         await page.locator('.tvr-wfoot .tvr-btn.is-pri, .tvr-wfoot .tvr-btn').last().click().catch(() => {});
         await page.waitForTimeout(400);
         check(writes.includes('creator PUT'), `${tag} 2: Kaydet sent no request`);
@@ -218,6 +272,17 @@ async function main() {
         check(await pop.locator('.tvr-person').count() >= 3, `${tag} 3: the popover lists fewer than 3 people`);
         await page.waitForTimeout(400);
         await shot(page, `${tag}-room`, `${tag}-room`);
+        // 3b. Davet et: people the invite would refuse are greyed, with the reason, no button.
+        await pop.locator('button', { hasText: 'Davet et' }).first().click().catch(() => {});
+        const onur = pop.locator('[data-testid="tvr-invite-person"][data-refused="1"]');
+        check(await visible(onur, 6000), `${tag} 3b: Onur is not marked as not invitable`);
+        if (await onur.count()) {
+          check(/Onur/.test(await onur.first().textContent()) && /erişimi yok/.test(await onur.first().textContent()), `${tag} 3b: the refused row lacks the name or the reason`);
+          check(await onur.first().locator('button').isDisabled(), `${tag} 3b: the refused row can still be invited`);
+        }
+        const okRows = pop.locator('[data-testid="tvr-invite-person"]:not([data-refused])');
+        check((await okRows.count()) >= 1 && !(await okRows.first().locator('button').isDisabled()), `${tag} 3b: invitable people lost their button`);
+        check(writes.includes('room invitable'), `${tag} 3b: the list never asked /invitable`);
         await page.keyboard.press('Escape').catch(() => {});
         await page.waitForTimeout(250);
 
@@ -237,6 +302,36 @@ async function main() {
         check(await visible(page.locator('[data-testid="tvr-closed-toast"], .tvr-toast.is-closed')), `${tag} 4: no "kapandı" card`);
         await page.waitForTimeout(500);
         await shot(page, `${tag}-closed`, `${tag}-closed`);
+
+        // 5. "Sese katıl" on the creator: one room, never a join of the creator
+        if (theme === 'dark') {
+          const opensBefore = writes.filter((w) => w === 'room open').length;
+          voiceJoins.length = 0;
+          // A slow network (phone, Render cold path): the room answer comes after the mic is up.
+          await page.route(`${baseUrl}/api/servers/${SID}/temp-rooms`, async (r) => { await new Promise((res) => setTimeout(res, 1500)); return r.continue(); });
+          await reveal(page, CREATOR);
+          // "Sohbeti aç" on a creator must not drop the user into voice (it opened a room, mic on).
+          await row(page, CREATOR).click({ button: 'right' }).catch(() => {});
+          const chatItem = page.locator('.server-channel-menu [role="menuitem"]').filter({ hasText: 'Sohbeti aç' });
+          if (await visible(chatItem, 2000)) {
+            await chatItem.first().click().catch(() => {});
+            await page.waitForTimeout(2500);
+          } else await page.keyboard.press('Escape').catch(() => {});
+          check(writes.filter((w) => w === 'room open').length === opensBefore && !voiceJoins.length, `${tag} 5: "Sohbeti aç" on the creator opened a room / joined voice (joins: ${voiceJoins.join(', ') || 'none'})`);
+          await page.waitForTimeout(300);
+          const joinsFrom = writes.filter((w) => w === 'room open').length;
+          voiceJoins.length = 0;
+          await row(page, CREATOR).click({ button: 'right' }).catch(() => {});
+          const joinItem = page.locator('.server-channel-menu [role="menuitem"]').filter({ hasText: 'Sese katıl' });
+          check(await visible(joinItem), `${tag} 5: the creator menu has no "Sese katıl"`);
+          await joinItem.first().click().catch(() => {});
+          await page.waitForTimeout(4000);
+          const opens = writes.filter((w) => w === 'room open').length - joinsFrom;
+          if (process.env.TVR_DEBUG) console.log("[tvr5] joins", voiceJoins, "opens", opens);
+          check(opens === 1, `${tag} 5: "Sese katıl" opened ${opens} rooms (want 1)`);
+          check(!voiceJoins.includes(CREATOR.id), `${tag} 5: the app tried to join the creator itself (joins: ${voiceJoins.join(', ') || 'none'})`);
+          check(voiceJoins.includes(MINE.id), `${tag} 5: the app did not join the opened room (joins: ${voiceJoins.join(', ') || 'none'})`);
+        }
       }
       await ctx.close();
     }

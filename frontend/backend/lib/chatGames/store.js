@@ -158,9 +158,52 @@ async function getScores(lo, hi) {
   return res.data || [];
 }
 
-async function upsertScore(row) {
+const SCORE_COUNTERS = Object.freeze(["lo_wins", "hi_wins", "draws", "lo_points", "hi_points"]);
+
+/**
+ * Adds one finished game to a pair score without losing a concurrent one: the row is created
+ * once (ON CONFLICT DO NOTHING), then every change is a compare-and-set on all five counters
+ * (they only grow, so an unchanged set means nobody wrote in between). Two games of the same
+ * pair and kind ending at once (a DM game and a group game, two nodes) both count; the plain
+ * read-then-upsert this replaces kept only the last write.
+ * `next(row)` returns the new row; returns the stored row.
+ */
+async function bumpScore(lo, hi, kind, next, { attempts = 8 } = {}) {
   assertReady();
-  check(await db().from("chat_game_scores").upsert({ ...row, updated_at: new Date().toISOString() }, { onConflict: "user_lo,user_hi,kind" }));
+  const table = () => db().from("chat_game_scores");
+  for (let i = 0; i < attempts; i += 1) {
+    let row = (await getScores(lo, hi)).find((r) => r.kind === kind) || null;
+    if (!row) {
+      const zero = { user_lo: lo, user_hi: hi, kind, lo_wins: 0, hi_wins: 0, draws: 0, lo_points: 0, hi_points: 0, updated_at: new Date().toISOString() };
+      check(await table().upsert(zero, { onConflict: "user_lo,user_hi,kind", ignoreDuplicates: true }));
+      continue;
+    }
+    const want = next(row);
+    const patch = { updated_at: new Date().toISOString() };
+    for (const c of SCORE_COUNTERS) patch[c] = Number(want[c]) || 0;
+    let q = table().update(patch).eq("user_lo", lo).eq("user_hi", hi).eq("kind", kind);
+    for (const c of SCORE_COUNTERS) q = q.eq(c, Number(row[c]) || 0);
+    const res = check(await q.select(SCORE_COLS));
+    const stored = (res.data || [])[0];
+    if (stored) return stored;
+  }
+  throw storeError("busy", 409);
+}
+
+/**
+ * A server or channel was deleted: its games go too (chat_games has no FK to servers or
+ * channels). Returns the number of rows removed.
+ */
+async function deleteByServer(serverId) {
+  assertReady();
+  const res = check(await db().from("chat_games").delete().eq("server_id", serverId).select("id"));
+  return (res.data || []).length;
+}
+
+async function deleteByChannel(channelId) {
+  assertReady();
+  const res = check(await db().from("chat_games").delete().eq("channel_id", channelId).select("id"));
+  return (res.data || []).length;
 }
 
 /** Last finished games of a pair, newest first. */
@@ -194,8 +237,10 @@ module.exports = {
   listDue,
   nextDeadline,
   getScores,
-  upsertScore,
+  bumpScore,
   recentPairGames,
+  deleteByServer,
+  deleteByChannel,
   storeError,
   _setDbForTests,
   _resetForTests,

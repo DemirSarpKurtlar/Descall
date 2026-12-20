@@ -161,6 +161,8 @@ export const YEAR_RECAP_EN = {
   "shServers": "Show server names",
   "shFoot": "No message content on the card: only numbers, names and your invite link ({url}).",
   "shPreparing": "Preparing the video",
+  "shWaitHint": "The share buttons open once the video is ready. Image and Send to a chat work now.",
+  "shNoVideo": "This device couldn't make the video: the image is shared instead.",
   "shPosted": "Added to your story",
   "shFailed": "Could not share, try again",
   "shSaved": "Saved",

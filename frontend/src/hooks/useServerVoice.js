@@ -130,6 +130,7 @@ import { readDeafenPref, writeDeafenPref } from "../lib/userVoicePanel";
 import { setScreenCeiling } from "../plus2/screenCeiling.js";
 import { beginScreenStart, dismissScreenStartFor, SCREEN_START_BUDGET_MS } from "../lib/screenShareStart.js";
 import { platformHeaders } from "../plus2/platform.js";
+import { isTempCreator, requestTempRoomOpen } from "../lib/tempVoiceRooms.js";
 import {
   isScreenCompanionIdentity,
   parseLiveKitIdentity,
@@ -1849,7 +1850,17 @@ export function useServerVoice(socket) {
 
   const join = useCallback(
     async (serverId, channel) => {
-      if (!socket?.connected || !channel?.id || !serverId) return;
+      if (!channel?.id || !serverId) return;
+      // false = could not start (socket down): a caller that must get in (a fresh temp room
+      // waiting for its owner) waits for the reconnect and tries again (joinWhenConnected).
+      if (!socket?.connected) return false;
+      // "Oda oluştur" (geçici odalar): nobody sits in a creator. Every join path (menus,
+      // sheets, deep links, events, shortcuts) opens the caller's own room instead; the
+      // server refuses a creator join (TEMP_CREATOR).
+      if (isTempCreator(channel)) {
+        requestTempRoomOpen(serverId, channel);
+        return;
+      }
       if (activeChannelIdRef.current === channel.id) return;
       if (activeChannelIdRef.current) leave();
       const epoch = ++voiceJoinEpochRef.current;

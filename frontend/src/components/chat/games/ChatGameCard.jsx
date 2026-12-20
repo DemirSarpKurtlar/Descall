@@ -17,6 +17,7 @@ import { putGame, chatGamesMe } from "../../../lib/chatGames/store";
 import {
   c4WinCells,
   clock,
+  endGlowStep,
   isMyTurn,
   isPlayer,
   markOf,
@@ -92,22 +93,28 @@ function ChatGameCard({ message, compact = false, scope, onOpenScore = openGameS
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(null);
   const [word, setWord] = useState("");
-  const endedSeen = useRef(game?.phase === "ended" ? game.id : null);
+  const seenRef = useRef(null);
+  const cardRef = useRef(null);
   const [glow, setGlow] = useState(false);
   const replay = useReplay(game);
 
-  // The winning line glows gold once (600 ms) when the game ends on screen.
+  // The winning line glows gold once (600 ms) only when this card saw the game end live
+  // (open -> ended) while it was on screen; a finished card from history stays still.
   useEffect(() => {
     if (!game) return undefined;
-    if (game.phase === "ended" && endedSeen.current !== game.id) {
-      endedSeen.current = game.id;
-      noteGameEnded(game);
-      setGlow(true);
-      const id = window.setTimeout(() => setGlow(false), 700);
-      return () => window.clearTimeout(id);
-    }
-    if (game.phase !== "ended") endedSeen.current = null;
-    return undefined;
+    if (game.phase === "ended") noteGameEnded(game);
+    const el = cardRef.current;
+    const box = el ? el.getBoundingClientRect() : null;
+    const onScreen = Boolean(
+      box && box.width > 0 && box.bottom > 0 && box.top < (window.innerHeight || 0)
+      && (typeof document === "undefined" || document.visibilityState !== "hidden")
+    );
+    const step = endGlowStep(seenRef.current, game, onScreen);
+    seenRef.current = step.seen;
+    if (!step.glow) return undefined;
+    setGlow(true);
+    const id = window.setTimeout(() => setGlow(false), 700);
+    return () => window.clearTimeout(id);
   }, [game]);
 
   useEffect(() => {
@@ -457,6 +464,7 @@ function ChatGameCard({ message, compact = false, scope, onOpenScore = openGameS
       data-kind={kind}
       data-phase={game.phase}
       data-game-id={game.id}
+      ref={cardRef}
       onPointerDown={(e) => e.stopPropagation()}
     >
       <div className="cgm-gh">

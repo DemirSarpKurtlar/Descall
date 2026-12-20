@@ -3,6 +3,14 @@
  * settings window (left menu Genel bakış / İzinler / Geçici odalar / Kanalı sil, form + live
  * channel list preview); phone = a full page with grouped rows. Saves through
  * PUT /servers/:id/channels/:channelId/temp-creator (MANAGE_CHANNELS on the server side).
+ *
+ * One window for every tab (Dec 2026, owner report "sekme değişince başka pencere açılıp diğeri
+ * kapanıyor"): with `renderPane` the left menu only swaps the right pane (Genel bakış = the channel
+ * form, İzinler = the channel permissions, Kanalı sil = the delete pane, all `embedded`); the scrim
+ * and the window stay mounted, so nothing plays its open / close animation again and the focus
+ * stays on the menu button that was pressed. A pane with unsaved edits registers a guard in
+ * `guardRef` (return false = stay, e.g. the permissions pane shakes its unsaved bar). The pure
+ * tab rules live in lib/channelSettingsTabs.js.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import OverlayPortal from "../../ui/OverlayPortal.jsx";
@@ -18,9 +26,10 @@ import {
   UserX, ArrowRightLeft, EyeOff, Users, Volume2, X,
 } from "../../ui/Icon.jsx";
 import {
-  DEFAULT_TEMPLATE, ROOMS_PER_SERVER, TOKENS, configFrom, errorKeyFor, previewName, templateError,
+  ROOMS_PER_SERVER, configFrom, errorKeyFor, localDefaultTemplate, localTags, previewName, splitTemplate, templateError,
 } from "../../../lib/tempVoiceRooms.js";
 import { CreatorTile, LimitStepper, OwnerCrown, RoomCount, Seg, Switch } from "./TempRoomBits.jsx";
+import { CHANNEL_SETTINGS_TABS, nextChannelSettingsTab } from "../../../lib/channelSettingsTabs.js";
 
 // Sample people of the preview (names, not copy: the same in every language).
 const SAMPLE = ["Deniz", "Elif", "Mert"];
@@ -33,14 +42,13 @@ const PERMS = [
   ["hide", "permHide", "permHideShort", EyeOff],
 ];
 
-/** The template as chips: "{ad}" tokens drawn as brand chips, the rest as text. */
+/** The template as chips: tags (of any language) drawn as brand chips, the rest as text. */
 function TemplateView({ template }) {
-  const parts = String(template || "").split(/(\{ad\}|\{oyun\}|\{say\u0131\})/);
   return (
     <>
-      {parts.filter(Boolean).map((p, i) =>
-        TOKENS.includes(p) ? <span key={i} className="tvr-tok">{p}</span> : <span key={i}>{p}</span>
-      )}
+      {splitTemplate(template).map((p, i) => (
+        <span key={i} className={p.tag ? "tvr-tok" : undefined}>{p.text}</span>
+      ))}
     </>
   );
 }
@@ -74,7 +82,15 @@ function Preview({ t, template, limit, categoryName, creatorName }) {
   );
 }
 
-export default function TempCreatorSettings({ server, channel, phone = false, onClose, onSaved, onOverview, onPermissions, onDelete }) {
+const NAV_ICONS = { overview: Settings2, perms: Shield, temp: Hourglass, delete: Trash2 };
+const NAV_LABELS = { overview: "tvr.nav.overview", perms: "tvr.nav.perms", temp: "tvr.nav.temp", delete: "tvr.nav.delete" };
+
+let windowSerial = 0;
+
+export default function TempCreatorSettings({
+  server, channel, phone = false, onClose, onSaved, onOverview, onPermissions, onDelete,
+  renderPane = null, initialTab = "temp",
+}) {
   const t = useT();
   const { toast } = useToast();
   const ref = useRef(null);
@@ -82,14 +98,34 @@ export default function TempCreatorSettings({ server, channel, phone = false, on
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(true);
   const [enabled, setEnabled] = useState(Boolean(channel?.tempCreator));
-  const [cfg, setCfg] = useState(() => configFrom(channel));
+  const defaultTemplate = localDefaultTemplate(t);
+  const [cfg, setCfg] = useState(() => configFrom(channel, { defaultTemplate }));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [editName, setEditName] = useState(false);
   const [maxRooms, setMaxRooms] = useState(ROOMS_PER_SERVER);
+  // Desktop window tabs (one window, the right pane swaps; lib/channelSettingsTabs.js).
+  const [tab, setTab] = useState(() => (renderPane && CHANNEL_SETTINGS_TABS.includes(initialTab) ? initialTab : "temp"));
+  const backTabRef = useRef("temp");
+  const guardRef = useRef(null);
+  const windowIdRef = useRef(null);
+  if (windowIdRef.current == null) windowIdRef.current = `tvr-w${(windowSerial += 1)}`;
+  const canLeave = () => (typeof guardRef.current === "function" ? guardRef.current() !== false : true);
+  const closeWindow = () => {
+    if (!canLeave()) return;
+    onClose?.();
+  };
+  const goTab = (next) => {
+    const to = nextChannelSettingsTab(tab, next, { canLeave });
+    if (to === tab) return;
+    guardRef.current = null;
+    backTabRef.current = tab;
+    setTab(to);
+  };
+  const goBack = () => goTab(backTabRef.current && backTabRef.current !== tab ? backTabRef.current : "temp");
   // Focus the surface itself: no ring on the first control, no keyboard on phones.
   useModalFocus(true, ref, { allowTextFocus: false, initialFocus: () => ref.current });
-  useEscapeClose(onClose);
+  useEscapeClose(closeWindow);
 
   useEffect(() => {
     let alive = true;
@@ -98,7 +134,8 @@ export default function TempCreatorSettings({ server, channel, phone = false, on
         if (!alive) return;
         setReady(r?.ready !== false);
         if (r?.enabled != null) setEnabled(Boolean(r.enabled));
-        if (r?.config) setCfg(configFrom({ tempCreator: r.config }));
+        // Not set up yet: the default room name in the reader's language, not the server's.
+        if (r?.config) setCfg(configFrom({ tempCreator: r.enabled === false ? { ...r.config, template: "" } : r.config }, { defaultTemplate }));
         if (r?.maxRooms) setMaxRooms(r.maxRooms);
       })
       .catch((e) => {
@@ -151,7 +188,7 @@ export default function TempCreatorSettings({ server, channel, phone = false, on
           onKeyDown={(e) => { if (e.key === "Enter") setEditName(false); }}
         />
       ) : (
-        <span className="tvr-inp-view"><TemplateView template={cfg.template || DEFAULT_TEMPLATE} /></span>
+        <span className="tvr-inp-view"><TemplateView template={cfg.template || defaultTemplate} /></span>
       )}
       <button type="button" className="tvr-inp-end" aria-label={t("tvr.set.nameEdit")} disabled={off} onClick={(e) => { e.stopPropagation(); setEditName((v) => !v); }}>
         {editName ? <Check size={16} weight="bold" /> : <Pencil size={16} />}
@@ -229,19 +266,28 @@ export default function TempCreatorSettings({ server, channel, phone = false, on
     );
   }
 
-  return (
-    <OverlayPortal>
-      <div className="tvr-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
-        <div ref={ref} tabIndex={-1} className="tvr-window" role="dialog" aria-modal="true" aria-label={t("tvr.set.title")}>
-          <nav className="tvr-wnav" aria-label={t("tvr.nav.title")}>
-            <div className="tvr-sec-t">{t("tvr.nav.title")}</div>
-            <div className="tvr-wnav-head"><CreatorTile size={22} /><span className="tvr-ellip">{creatorName}</span></div>
-            <button type="button" className="tvr-nav" onClick={onOverview}><Settings2 size={19} /><span>{t("tvr.nav.overview")}</span></button>
-            <button type="button" className="tvr-nav" onClick={onPermissions}><Shield size={19} /><span>{t("tvr.nav.perms")}</span></button>
-            <button type="button" className="tvr-nav is-act" aria-current="page"><Hourglass size={19} /><span>{t("tvr.nav.temp")}</span><span className="tvr-end"><span className="tvr-tag">{t("tvr.nav.fresh")}</span></span></button>
-            <button type="button" className="tvr-nav is-danger" onClick={onDelete}><Trash2 size={19} /><span>{t("tvr.nav.delete")}</span></button>
-          </nav>
-          <div className="tvr-wmain">
+  const navFor = (id) => {
+    const Ico = NAV_ICONS[id];
+    const active = tab === id;
+    const legacy = { overview: onOverview, perms: onPermissions, delete: onDelete }[id];
+    const onClick = renderPane ? () => goTab(id) : active ? undefined : legacy;
+    return (
+      <button
+        key={id}
+        type="button"
+        className={`tvr-nav${active ? " is-act" : ""}${id === "delete" ? " is-danger" : ""}`}
+        aria-current={active ? "page" : undefined}
+        data-tab={id}
+        onClick={onClick}
+      >
+        <Ico size={19} /><span>{t(NAV_LABELS[id])}</span>
+        {id === "temp" ? <span className="tvr-end"><span className="tvr-tag">{t("tvr.nav.fresh")}</span></span> : null}
+      </button>
+    );
+  };
+
+  const tempPane = (
+    <>
             <div className="tvr-whead">
               <div className="tvr-grow">
                 <h2 className="tvr-wtitle">{t("tvr.set.title")}</h2>
@@ -268,7 +314,7 @@ export default function TempCreatorSettings({ server, channel, phone = false, on
                         const [pre, post = ""] = String(t("tvr.set.nameExample", { example: "\u0001" })).split("\u0001");
                         return <>{pre}<b>{previewName(cfg.template, { name: SAMPLE[0] })}</b>{post}</>;
                       })()}{" "}{t("tvr.set.tokens")}{" "}
-                      {TOKENS.map((tok) => <span key={tok} className="tvr-tok is-sm">{tok}</span>)}
+                      {localTags(t).map((tok) => <span key={tok} className="tvr-tok is-sm">{tok}</span>)}
                     </div>
                   </div>
                   <div className="tvr-fld" role="radiogroup" aria-label={t("tvr.set.where")}>
@@ -331,6 +377,33 @@ export default function TempCreatorSettings({ server, channel, phone = false, on
               <button type="button" className="tvr-btn is-ghost" onClick={onClose}>{t("tvr.set.cancel")}</button>
               <button type="button" className="tvr-btn" disabled={saving || !ready || loading} onClick={save}>{saving ? t("tvr.set.saving") : t("tvr.set.save")}</button>
             </div>
+    </>
+  );
+
+  const pane = tab === "temp" || !renderPane
+    ? tempPane
+    : renderPane(tab, { close: closeWindow, back: goBack, guardRef, channel, server });
+
+  return (
+    <OverlayPortal>
+      <div className="tvr-scrim" onMouseDown={(e) => e.target === e.currentTarget && closeWindow()}>
+        <div
+          ref={ref}
+          tabIndex={-1}
+          className="tvr-window"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("tvr.nav.title")}
+          data-window-id={windowIdRef.current}
+          data-tab={tab}
+        >
+          <nav className="tvr-wnav" aria-label={t("tvr.nav.title")}>
+            <div className="tvr-sec-t">{t("tvr.nav.title")}</div>
+            <div className="tvr-wnav-head"><CreatorTile size={22} /><span className="tvr-ellip">{creatorName}</span></div>
+            {CHANNEL_SETTINGS_TABS.map(navFor)}
+          </nav>
+          <div className={`tvr-wmain is-${tab}`} data-pane={tab}>
+            {pane}
           </div>
         </div>
       </div>

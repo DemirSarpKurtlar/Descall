@@ -16,7 +16,7 @@ import { resolveDisplayName } from "../../../lib/userProfile";
 import { confirmAction } from "../../../lib/glassConfirm";
 import { foldTr } from "../../../lib/friendFilter.js";
 import {
-  closeTempRoom, getServerMembers, inviteToTempRoom, kickFromTempRoom, transferTempRoom, updateTempRoom,
+  closeTempRoom, getServerMembers, inviteToTempRoom, kickFromTempRoom, tempRoomInvitable, transferTempRoom, updateTempRoom,
 } from "../../../api/servers";
 import {
   Check, ChevronLeft, ChevronRight, Crown, Lock, LockOpen, Pencil, Search, Trash2, UserPlus, UserX, Users, X, EyeOff,
@@ -33,10 +33,12 @@ function joinedText(t, member, now) {
   return min < 1 ? t("tvr.pop.joinedNow") : t("tvr.pop.joinedMin", { n: min });
 }
 
-function InvitePicker({ t, server, room, members, onBack, onInvited }) {
+function InvitePicker({ t, server, room, members, meId, onBack, onInvited }) {
   const [all, setAll] = useState(null);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(null);
+  // Ids the server would refuse (cannot see or join the creator); null = not known yet.
+  const [refused, setRefused] = useState(null);
   const { toast } = useToast();
   useEffect(() => {
     let alive = true;
@@ -45,13 +47,29 @@ function InvitePicker({ t, server, room, members, onBack, onInvited }) {
   }, [server.id]);
   const seated = new Set((members || []).map((m) => String(m.id).toLowerCase()));
   const invited = new Set((room?.temp?.invited || []).map((id) => String(id).toLowerCase()));
-  const list = (all || [])
+  const people = (all || [])
     .map((m) => ({ ...(m.user || m), id: m.userId || m.user?.id || m.id }))
-    .filter((u) => u?.id && !seated.has(String(u.id).toLowerCase()))
+    .filter((u) => u?.id && !seated.has(String(u.id).toLowerCase()) && !sameId(u.id, meId));
+  const idsKey = people.map((u) => String(u.id).toLowerCase()).sort().join(",");
+  useEffect(() => {
+    if (!idsKey) return undefined;
+    let alive = true;
+    const ids = idsKey.split(",");
+    const chunks = [];
+    for (let i = 0; i < ids.length && i < 200; i += 50) chunks.push(ids.slice(i, i + 50));
+    Promise.all(chunks.map((c) => tempRoomInvitable(server.id, room.id, c)))
+      .then((rs) => alive && setRefused(new Set(rs.flatMap((r) => r?.refused || []).map((id) => String(id).toLowerCase()))))
+      .catch(() => alive && setRefused(new Set()));
+    return () => { alive = false; };
+  }, [server.id, room?.id, idsKey]);
+  const isRefused = (u) => Boolean(refused && refused.has(String(u.id).toLowerCase()));
+  const list = people
     .filter((u) => !q || foldTr(`${resolveDisplayName(u) || ""} ${u.username || ""}`).includes(foldTr(q)))
+    // People the invite would accept first; the others stay listed, greyed, with the reason.
+    .sort((a, b) => Number(isRefused(a)) - Number(isRefused(b)))
     .slice(0, 40);
   const send = async (u) => {
-    if (busy) return;
+    if (busy || isRefused(u)) return;
     setBusy(u.id);
     try {
       await inviteToTempRoom(server.id, room.id, u.id);
@@ -74,15 +92,22 @@ function InvitePicker({ t, server, room, members, onBack, onInvited }) {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("tvr.pop.inviteSearch")} aria-label={t("tvr.pop.inviteSearch")} />
       </label>
       <div className="tvr-invite-list">
-        {all === null ? null : list.length === 0 ? <p className="tvr-dim tvr-invite-none">{t("tvr.pop.inviteNone")}</p> : list.map((u) => (
-          <div key={u.id} className="tvr-person">
-            <Avatar name={resolveDisplayName(u) || u.username} size={30} user={u} />
-            <div className="tvr-grow"><div className="tvr-person-nm">{resolveDisplayName(u) || u.username}</div></div>
-            <button type="button" className="tvr-btn is-ghost is-xs" disabled={busy === u.id || invited.has(String(u.id).toLowerCase())} onClick={() => send(u)}>
-              {invited.has(String(u.id).toLowerCase()) ? <Check size={14} /> : <UserPlus size={14} />}{t("tvr.pop.invite")}
-            </button>
-          </div>
-        ))}
+        {all === null ? null : list.length === 0 ? <p className="tvr-dim tvr-invite-none">{t("tvr.pop.inviteNone")}</p> : list.map((u) => {
+          const no = isRefused(u);
+          const done = invited.has(String(u.id).toLowerCase());
+          return (
+            <div key={u.id} className={`tvr-person${no ? " is-off" : ""}`} data-testid="tvr-invite-person" data-refused={no ? "1" : undefined}>
+              <Avatar name={resolveDisplayName(u) || u.username} size={30} user={u} />
+              <div className="tvr-grow">
+                <div className="tvr-person-nm">{resolveDisplayName(u) || u.username}</div>
+                {no ? <div className="tvr-dim tvr-person-sub">{t("tvr.pop.inviteNoAccess")}</div> : null}
+              </div>
+              <button type="button" className="tvr-btn is-ghost is-xs" disabled={no || busy === u.id || done} aria-disabled={no || undefined} onClick={() => send(u)}>
+                {done ? <Check size={14} /> : <UserPlus size={14} />}{t("tvr.pop.invite")}
+              </button>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -205,7 +230,7 @@ export default function TempRoomPanel({ server, room, creator, members = [], meI
           <div ref={ref} tabIndex={-1} className="tvr-sheet" role="dialog" aria-modal="true" aria-label={t("tvr.pop.title")}>
             <div className="tvr-grab" aria-hidden="true" />
             {view === "invite" ? (
-              <InvitePicker t={t} server={server} room={room} members={members} onBack={() => setView("main")} onInvited={() => setView("main")} />
+              <InvitePicker t={t} server={server} room={room} members={members} meId={meId} onBack={() => setView("main")} onInvited={() => setView("main")} />
             ) : (
               <>
                 {head}
@@ -272,7 +297,7 @@ export default function TempRoomPanel({ server, room, creator, members = [], meI
         style={pos ? { top: pos.top, right: pos.right } : { visibility: "hidden" }}
       >
         {view === "invite" ? (
-          <InvitePicker t={t} server={server} room={room} members={members} onBack={() => setView("main")} onInvited={() => setView("main")} />
+          <InvitePicker t={t} server={server} room={room} members={members} meId={meId} onBack={() => setView("main")} onInvited={() => setView("main")} />
         ) : (
           <>
             {head}

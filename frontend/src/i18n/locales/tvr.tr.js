@@ -1,6 +1,16 @@
 /** Geçici sesli odalar (docs/design/temp-voice-rooms draft A, "tvr.*"). Same keys in every tvr.<locale>.js. */
 export const TVR_TR = {
   menu: "Geçici odalar",
+  /**
+   * Name tags and the default room name, written [tag] / bare so the catalog formatter leaves
+   * them alone (the form shows {tag}). Same as backend LOCALE_TAGS; every language's tags work.
+   */
+  tpl: {
+    default: "[ad]'in odası",
+    name: "ad",
+    game: "oyun",
+    number: "sayı",
+  },
   nav: {
     title: "Kanal ayarları",
     overview: "Genel bakış",
@@ -111,6 +121,7 @@ export const TVR_TR = {
     inviteSearch: "Üye ara",
     inviteNone: "Davet edecek kimse bulunamadı",
     inviteSent: "Davet gönderildi",
+    inviteNoAccess: "Bu kanala erişimi yok",
     inviteBack: "Oda ayarlarına dön",
     lockedRow: "Kilitli",
     lockedRowSub: "Yeni kimse giremez",
@@ -134,6 +145,9 @@ export const TVR_TR = {
     invited: "{name} seni odaya çağırıyor",
     join: "Katıl",
     kickedOut: "Odadan çıkarıldın",
+    joinLost: "Odana girilemedi",
+    joinLostSub: "Bağlantı koptu. Oda kısa süre içinde kapanacak.",
+    retry: "Tekrar dene",
   },
   capsule: {
     owner: "Sahibi sensin",

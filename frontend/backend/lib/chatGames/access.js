@@ -109,9 +109,10 @@ async function resolveChatForStart(userId, input = {}) {
     if (!isUuid(channelId)) throw accessError(400, "BAD_TARGET");
     // Seeing first (404 for a hidden channel), then the send check.
     await channelAccess(uid, channelId, Permissions.READ_MESSAGE_HISTORY);
-    const { channel } = await channelAccess(uid, channelId, Permissions.SEND_MESSAGES);
+    const { channel, permissions } = await channelAccess(uid, channelId, Permissions.SEND_MESSAGES);
     if (input.serverId && String(input.serverId) !== String(channel.server_id)) throw accessError(404, "NOT_FOUND");
-    return { scope, serverId: String(channel.server_id), channelId, convKey: `channel:${channelId}` };
+    // channel + bits ride along for the slow mode check of the card message (index.js).
+    return { scope, serverId: String(channel.server_id), channelId, convKey: `channel:${channelId}`, channel, channelBits: permissions };
   }
   throw accessError(400, "BAD_SCOPE");
 }

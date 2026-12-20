@@ -248,6 +248,29 @@ function tick(w, ctx = {}) {
   return C.ok(s, r.events);
 }
 
+/**
+ * The card message of an open game was deleted (DM, group or server channel): the game ends
+ * as "cancelled" without points, the same result as the starter's "İptal" (reason
+ * "card_deleted"). A finished game stays as it is. Returns { state, events } like apply.
+ */
+function cancelForDeletedCard(w, ctx = {}) {
+  if (!isOpen(w)) return C.ok(w, []);
+  return C.ok(end(w, "cancelled", { now: C.nowOf(ctx), reason: "card_deleted" }), [{ type: "cancelled" }]);
+}
+
+/**
+ * The list / notification text of a stored message (`text`, `mediaType` of the row). Only a
+ * card the server made (media type "chat_game") may read as a game: a typed
+ * "__game__:xox:<id>" is plain text, so its preview gets PLAIN_TOKEN_MARK (U+2060 word joiner,
+ * invisible) in front and the apps never map it to a game line.
+ */
+const PLAIN_TOKEN_MARK = "\u2060";
+function plainPreview(text, mediaType) {
+  const s = String(text ?? "");
+  if (String(mediaType || "").toLowerCase() === "chat_game") return s;
+  return parseToken(s) ? PLAIN_TOKEN_MARK + s : s;
+}
+
 /** Next time something happens by itself, ms (null when nothing will). */
 function deadline(w) {
   if (w.phase === "invite" || w.phase === "lobby") return w.inviteExpiresAt;
@@ -368,4 +391,5 @@ module.exports = {
   INVITE_MS, PHASES, OPEN_PHASES, SCOPES, POINTS, META, ALIASES, COMMAND_WORDS, KINDS,
   parseCommand, previewToken, parseToken, isKind, create, apply, tick, deadline, isOpen, turnOf,
   view, pairOf, scoreDelta, addScore, scoreBoard, convKeyOf, canAccept, maxPlayers,
+  cancelForDeletedCard, plainPreview, PLAIN_TOKEN_MARK,
 };

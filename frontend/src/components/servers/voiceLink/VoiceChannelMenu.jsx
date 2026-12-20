@@ -253,10 +253,12 @@ export function VoiceChannelMenuItems({
         {channel.type === "stage" ? <Radio size={14} /> : <Volume2 size={14} />}
         {t("vlk.menuJoin")}
       </button>
-      <button type="button" role="menuitem" className="server-dropdown-item" onClick={run(onOpenChat)} onMouseEnter={closeSoon}>
-        <MessageCircle size={14} />
-        {t("vlk.menuOpenChat")}
-      </button>
+      {onOpenChat ? (
+        <button type="button" role="menuitem" className="server-dropdown-item" onClick={run(onOpenChat)} onMouseEnter={closeSoon}>
+          <MessageCircle size={14} />
+          {t("vlk.menuOpenChat")}
+        </button>
+      ) : null}
       {canInvite ? (
         <>
           <div className="vlk-msep" role="separator" />

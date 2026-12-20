@@ -276,6 +276,51 @@ async function run() {
       assert.deepEqual(r.body.game.result.winners, ["u-alice"]);
     });
 
+    await check("GET /open settles a game whose time ran out, like the sweeper (no stale running game)", async () => {
+      service._resetForTests();
+      const g = (await call("alice", "POST", "/api/chat-games/start", { scope: "dm", kind: "xox", peerId: "u-bob" })).body.game;
+      const row = rows("chat_games").find((x) => x.id === g.id);
+      row.state.inviteExpiresAt = Date.now() - 1;
+      row.deadline_at = new Date(Date.now() - 1).toISOString();
+      emitted.length = 0;
+      const r = await call("bob", "GET", "/api/chat-games/open?scope=dm&peerId=u-alice");
+      assert.equal(r.status, 200);
+      assert.equal(r.body.game, null, "an expired invite is not the chat's open game");
+      const stored = rows("chat_games").find((x) => x.id === g.id);
+      assert.equal(stored.status, "ended");
+      assert.equal(stored.state.result.outcome, "expired");
+      assert.ok(emitted.some((e) => e.event === "chatgame:update" && e.payload.game.id === g.id && e.payload.game.phase === "ended"), "everyone in the chat sees the expiry");
+      // The same row through the sweeper gives the same result (already settled: nothing to do).
+      assert.equal(await sweeper.sweep({ io, service, store, now: Date.now() }), 0);
+    });
+    await check("deleting the card message of an open game ends it like a cancel (DM, group, server)", async () => {
+      service._resetForTests();
+      // DM: the card goes, the game ends "cancelled" without points and the chat gets the update.
+      const g = (await call("alice", "POST", "/api/chat-games/start", { scope: "dm", kind: "xox", peerId: "u-bob" })).body.game;
+      await call("bob", "POST", `/api/chat-games/${g.id}/accept`);
+      emitted.length = 0;
+      const scoresBefore = JSON.stringify(rows("chat_game_scores"));
+      const out = await service.onCardDeleted(io, { messageId: g.messageId, mediaType: "chat_game" });
+      assert.equal(out.status, "ended");
+      assert.equal(out.state.result.outcome, "cancelled");
+      assert.equal(out.state.result.reason, "card_deleted");
+      assert.equal(JSON.stringify(rows("chat_game_scores")), scoresBefore, "no points");
+      assert.ok(emitted.some((e) => e.room === "user:u-bob" && e.event === "chatgame:update" && e.payload.game.phase === "ended"));
+      assert.equal((await call("alice", "POST", `/api/chat-games/${g.id}/move`, { cell: 0 })).body.code, "GAME_OVER");
+      // A message that is not a card costs no read and changes nothing.
+      assert.equal(await service.onCardDeleted(io, { messageId: "m-plain", mediaType: null }), null);
+      // A finished game stays as it is.
+      const again = await service.onCardDeleted(io, { messageId: g.messageId });
+      assert.equal(again.version, out.version);
+      // The socket delete handlers call it for card rows (DM / group in socket/handlers.js).
+      const src = require("fs").readFileSync(require.resolve("../socket/handlers.js"), "utf8");
+      const dmDel = src.slice(src.indexOf('socket.on("dm:message:delete"'), src.indexOf('socket.on("dm:message:pin"'));
+      const grDel = src.slice(src.indexOf('socket.on("group:message:delete"'), src.indexOf('socket.on("group:message:pin"'));
+      assert.match(dmDel, /onCardDeleted\(io, \{ messageId, mediaType: data\.media_type \}\)/);
+      assert.match(grDel, /onCardDeleted\(io, \{ messageId, mediaType: data\.media_type \}\)/);
+      assert.match(dmDel, /select\("id, media_type"\)/);
+      assert.match(grDel, /select\("id, media_type"\)/);
+    });
     // ---- Group
     let groupGame = null;
     await check("group: lobby, outsiders cannot start / join / see", async () => {
@@ -354,6 +399,29 @@ async function run() {
       assert.equal((await call("bob", "POST", "/api/chat-games/start", { scope: "group", kind: "xox", groupId: "g1", opponentUsername: "nobody" })).body.code, "BAD_OPPONENT");
       await call("bob", "POST", `/api/chat-games/${ok.body.game.id}/cancel`);
     });
+    await check("server: deleting the card through server:channel:message:delete ends the game", async () => {
+      service._resetForTests();
+      const { registerServerChannelHandlers } = require("../socket/serverChannelHandlers");
+      const g = (await call("bob", "POST", "/api/chat-games/start", { scope: "server", kind: "xox", serverId: "srv-B", channelId: "cB-text", opponentId: "u-dave" })).body.game;
+      assert.ok(g && g.messageId, "card posted");
+      const handlers = new Map();
+      const sock = {
+        id: "sock-bob", user: { id: "u-bob", username: "bob" }, handshake: { auth: {}, headers: {} }, data: {}, rooms: new Set(["user:u-bob"]),
+        on(ev, fn) { handlers.set(ev, fn); }, emit() {}, join() {}, leave() {}, to: (room) => io.to(room), broadcast: { emit() {}, to: (room) => io.to(room) },
+      };
+      registerServerChannelHandlers(io, sock);
+      await handlers.get("server:channel:message:delete")({ serverId: "srv-B", channelId: "cB-text", messageId: g.messageId });
+      await tick();
+      assert.equal(rows("server_messages").some((m) => m.id === g.messageId), false, "card deleted");
+      const stored = rows("chat_games").find((x) => x.id === g.id);
+      assert.equal(stored.status, "ended");
+      assert.equal(stored.state.result.reason, "card_deleted");
+      // The channel is free for a new game at once.
+      const next = await call("bob", "POST", "/api/chat-games/start", { scope: "server", kind: "c4", serverId: "srv-B", channelId: "cB-text", opponentId: "u-dave" });
+      assert.equal(next.status, 201, JSON.stringify(next.body));
+      await call("bob", "POST", `/api/chat-games/${next.body.game.id}/cancel`);
+    });
+
     await check("server: read-only member can see but not join", async () => {
       const ro = rows("server_channel_overrides").find((o) => o.id === "ov-ro");
       ro.channel_id = "cA-text";
@@ -374,6 +442,120 @@ async function run() {
       assert.equal(a.body.game.game.picks, null, "others' picks hidden while open");
       const again = await call("carol", "POST", `/api/chat-games/${quiz.id}/move`, { pick: 1 });
       assert.equal(again.status, 409);
+    });
+
+    // ---- Platform switches and channel slow mode: a game card is a message.
+    await check("chat frozen: no new game card, no moves (admins exempt)", async () => {
+      const shared = require("../runtime/sharedState");
+      const g = (await call("alice", "POST", "/api/chat-games/start", { scope: "dm", kind: "xox", peerId: "u-bob" })).body.game;
+      assert.ok(g && g.id, "game before the freeze");
+      await call("bob", "POST", `/api/chat-games/${g.id}/accept`);
+      shared.systemConfig.chatFrozen = true;
+      try {
+        const cards = rows("group_messages").length;
+        const r = await call("alice", "POST", "/api/chat-games/start", { scope: "group", kind: "words", groupId: "g1" });
+        assert.equal(r.status, 403, JSON.stringify(r.body));
+        assert.equal(r.body.code, "CHAT_FROZEN");
+        assert.equal(rows("group_messages").length, cards, "no card posted while chat is frozen");
+        const mv = await call("alice", "POST", `/api/chat-games/${g.id}/move`, { cell: 4 });
+        assert.equal(mv.status, 403, JSON.stringify(mv.body));
+        assert.equal(mv.body.code, "CHAT_FROZEN");
+      } finally {
+        shared.systemConfig.chatFrozen = false;
+      }
+      assert.equal((await call("alice", "POST", `/api/chat-games/${g.id}/move`, { cell: 4 })).status, 200);
+      await call("alice", "POST", `/api/chat-games/${g.id}/forfeit`);
+    });
+    await check("DMs switched off platform-wide: no DM game card", async () => {
+      const shared = require("../runtime/sharedState");
+      shared.systemConfig.dmEnabled = false;
+      try {
+        const r = await call("alice", "POST", "/api/chat-games/start", { scope: "dm", kind: "xox", peerId: "u-bob" });
+        assert.equal(r.status, 403, JSON.stringify(r.body));
+        assert.equal(r.body.code, "DMS_DISABLED");
+      } finally {
+        shared.systemConfig.dmEnabled = true;
+      }
+    });
+    await check("server channel slow mode: a second game card waits like a message", async () => {
+      const ch = rows("server_channels").find((c) => c.id === "cA-text");
+      ch.slowmode_seconds = 300;
+      try {
+        // The open quiz lobby of #general is finished first, so only slow mode can refuse.
+        for (const g of rows("chat_games").filter((x) => x.channel_id === "cA-text" && x.status !== "ended")) {
+          g.status = "ended";
+          g.state = { ...g.state, phase: "ended" };
+        }
+        const first = await call("carol", "POST", "/api/chat-games/start", { scope: "server", kind: "xox", serverId: "srv-A", channelId: "cA-text" });
+        assert.equal(first.status, 201, JSON.stringify(first.body));
+        assert.equal((await call("carol", "POST", `/api/chat-games/${first.body.game.id}/cancel`)).status, 200);
+        const cards = rows("server_messages").filter((m) => m.channel_id === "cA-text").length;
+        const second = await call("carol", "POST", "/api/chat-games/start", { scope: "server", kind: "c4", serverId: "srv-A", channelId: "cA-text" });
+        assert.equal(second.status, 429, JSON.stringify(second.body));
+        assert.equal(second.body.code, "SLOWMODE");
+        assert.ok(second.body.retryAfterSeconds > 0);
+        assert.equal(rows("server_messages").filter((m) => m.channel_id === "cA-text").length, cards, "no card posted");
+        // The owner bypasses slow mode, as for messages.
+        const owner = await call("alice", "POST", "/api/chat-games/start", { scope: "server", kind: "c4", serverId: "srv-A", channelId: "cA-text" });
+        assert.equal(owner.status, 201, JSON.stringify(owner.body));
+        await call("alice", "POST", `/api/chat-games/${owner.body.game.id}/cancel`);
+      } finally {
+        ch.slowmode_seconds = 0;
+      }
+    });
+
+    // ---- Scores: two games of one pair ending at once both count.
+    await check("pair score: concurrent finishes never lose a win", async () => {
+      const kind = "words";
+      const found = rows("chat_game_scores").find((x) => x.kind === kind && x.user_lo === "u-alice" && x.user_hi === "u-bob");
+      const before = found ? { ...found } : null;
+      const base = before ? before.lo_wins + before.hi_wins : 0;
+      const ended = (winner) => ({ ...M.create({ kind, scope: "group", creatorId: "u-alice", now: 0 }), phase: "ended", players: ["u-alice", "u-bob"], result: { outcome: "win", winners: [winner], draw: false, reason: "last", points: { [winner]: 3 } } });
+      await Promise.all([service._recordScoreForTests(ended("u-alice")), service._recordScoreForTests(ended("u-bob")), service._recordScoreForTests(ended("u-alice"))]);
+      const row = rows("chat_game_scores").find((x) => x.kind === kind && x.user_lo === "u-alice" && x.user_hi === "u-bob");
+      assert.equal(row.lo_wins + row.hi_wins, base + 3, `all three wins counted (${JSON.stringify(row)})`);
+      assert.equal(row.lo_points, (before?.lo_points || 0) + 6);
+      assert.equal(row.hi_points, (before?.hi_points || 0) + 3);
+    });
+
+    // ---- Server / channel deletion takes the games along (no FK on chat_games).
+    await check("channel delete and server delete remove that channel's / server's games", async () => {
+      service._resetForTests();
+      // A text channel of srv-B with a game, then the channel goes through the real route.
+      fake._tables.server_channels.rows.push({ id: "cB-games", server_id: "srv-B", name: "games", type: "text", position: 5 });
+      const g = (await call("bob", "POST", "/api/chat-games/start", { scope: "server", kind: "quiz", serverId: "srv-B", channelId: "cB-games" })).body.game;
+      assert.ok(g && g.id, "game in the channel");
+      const serversRouter = require("../routes/servers");
+      const app2 = express();
+      app2.use(express.json());
+      app2.set("io", io);
+      app2.use("/servers", serversRouter);
+      const srv2 = http.createServer(app2);
+      await new Promise((r) => srv2.listen(0, r));
+      try {
+        const res = await fetch(`http://127.0.0.1:${srv2.address().port}/servers/srv-B/channels/cB-games`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${signToken({ id: "u-dave", username: "dave", sid: "s-dave" })}` },
+        });
+        assert.equal(res.status, 200, await res.text());
+      } finally {
+        srv2.close();
+      }
+      assert.equal(rows("chat_games").some((x) => x.channel_id === "cB-games"), false, "the channel's games are gone");
+      assert.ok(rows("chat_games").some((x) => x.server_id === "srv-B"), "other channels of the server keep theirs");
+      // Server delete: every game of the server goes.
+      await require("../lib/serverDeletion").deleteServerFully(io, { id: "srv-B", name: "Dave Den", owner_id: "u-dave" }, { actorId: "u-dave" });
+      assert.equal(rows("chat_games").some((x) => x.server_id === "srv-B"), false, "the server's games are gone");
+      assert.ok(rows("chat_games").some((x) => x.server_id === "srv-A"), "another server keeps its games");
+      // Best effort: a store error never throws out of the cleanup.
+      store._setDbForTests({ from: () => { throw new Error("boom"); } });
+      try {
+        assert.equal(await service.removeForServer("srv-A"), 0);
+        assert.equal(await service.removeForChannel("cA-text"), 0);
+        assert.equal(await service.onCardDeleted(io, { messageId: "x" }), null);
+      } finally {
+        store._setDbForTests(null);
+      }
     });
 
     // ---- Not ready

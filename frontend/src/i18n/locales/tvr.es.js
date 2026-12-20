@@ -1,6 +1,16 @@
 /** Salas de voz temporales ("tvr.*"). Same keys in every tvr.<locale>.js. */
 export const TVR_ES = {
   menu: "Salas temporales",
+  /**
+   * Name tags and the default room name, written [tag] / bare so the catalog formatter leaves
+   * them alone (the form shows {tag}). Same as backend LOCALE_TAGS; every language's tags work.
+   */
+  tpl: {
+    default: "Sala de [nombre]",
+    name: "nombre",
+    game: "juego",
+    number: "número",
+  },
   nav: {
     title: "Ajustes del canal",
     overview: "Resumen",
@@ -111,6 +121,7 @@ export const TVR_ES = {
     inviteSearch: "Buscar miembros",
     inviteNone: "No hay nadie a quien invitar",
     inviteSent: "Invitación enviada",
+    inviteNoAccess: "No puede ver ni unirse a este canal",
     inviteBack: "Volver a los ajustes de la sala",
     lockedRow: "Bloqueada",
     lockedRowSub: "No entra nadie nuevo",
@@ -134,6 +145,9 @@ export const TVR_ES = {
     invited: "{name} te llama a su sala",
     join: "Entrar",
     kickedOut: "Te sacaron de la sala",
+    joinLost: "No se pudo entrar en tu sala",
+    joinLostSub: "Se perdió la conexión. La sala se cerrará pronto.",
+    retry: "Reintentar",
   },
   capsule: {
     owner: "Eres el dueño",

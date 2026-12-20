@@ -6,6 +6,10 @@
  *  - moment "new_server": a server with fewer than 3 members you can invite to -> a server
  *    invite link (reuses a listed one, else creates a 7-day one on the first press).
  * X hides it until the next local day. Never covers the voice dock or the composer.
+ * Desktop chat: ChatPanel renders it as a row of the panel under the floating header, never
+ * inside the scrolling list (owner report Dec 2026: an empty channel scrolled it under the
+ * header pills). The strip is its own size container (invites.css): narrow strips drop the
+ * link chip, then the subline and the WhatsApp label, then put the buttons on a second row.
  * Analytics: onboarding_invite_strip_shown once per mount, onboarding_invite_shared with
  * slot voice_alone / new_server and channel copy / wa / qr / other.
  */
@@ -134,6 +138,7 @@ export default function InviteStrip({ moment, me, server = null, onDismiss }) {
 
   return (
     <section className={`istrip dvt-gl${isMobile ? " is-phone" : ""}`} role="region" aria-label={title} data-moment={moment}>
+      <div className="istrip-row">
       <span className="istrip-ic" aria-hidden="true">
         <UserPlus size={18} />
       </span>
@@ -160,7 +165,7 @@ export default function InviteStrip({ moment, me, server = null, onDismiss }) {
         )}
         <button type="button" className="dvt-btn istrip-wa" onClick={() => void share("wa")} disabled={busy} aria-label={t("istrip.whatsapp")} title={t("istrip.whatsapp")}>
           <MessageCircle size={15} aria-hidden="true" />
-          {isMobile ? null : t("istrip.whatsapp")}
+          {isMobile ? null : <span className="istrip-btn-label">{t("istrip.whatsapp")}</span>}
         </button>
         {voice ? (
           <button type="button" className="dvt-btn" onClick={() => void share("qr")} aria-label={t("istrip.qr")} title={t("istrip.qr")}>
@@ -175,6 +180,7 @@ export default function InviteStrip({ moment, me, server = null, onDismiss }) {
       <button type="button" className="istrip-x" onClick={dismiss} aria-label={t("istrip.close")} title={t("istrip.close")}>
         <X size={16} />
       </button>
+      </div>
     </section>
   );
 }

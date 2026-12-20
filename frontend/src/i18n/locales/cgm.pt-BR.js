@@ -85,6 +85,8 @@ export const CGM_PT_BR = {
   "correct": "Resposta certa",
   "points": "{n} pts",
   "leaderboard": "Classificação",
+  "loadFailed": "Não foi possível carregar o jogo.",
+  "retry": "Tentar de novo",
   "err": {
     "GAME_OPEN": "Já existe um jogo neste chat.",
     "NOT_FRIENDS": "Você só pode jogar com seus amigos.",
@@ -94,6 +96,9 @@ export const CGM_PT_BR = {
     "ANNOUNCEMENT_READ_ONLY": "Você não pode escrever neste canal.",
     "TIMED_OUT": "Você está silenciado agora.",
     "RULES_REQUIRED": "Aceite as regras do servidor primeiro.",
+    "CHAT_FROZEN": "O chat está pausado pelo Descall agora. Tente de novo mais tarde.",
+    "DMS_DISABLED": "As mensagens diretas estão desativadas agora.",
+    "SLOWMODE": "O modo lento está ativado aqui. Tente de novo daqui a pouco.",
     "BAD_WORD": "Isso não é uma palavra.",
     "WRONG_LETTER": "Tem que começar com {letter}.",
     "not_ready": "Os jogos ainda não estão abertos.",

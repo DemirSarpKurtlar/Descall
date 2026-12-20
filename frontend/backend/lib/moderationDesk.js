@@ -777,6 +777,8 @@ async function deleteFlaggedMessage(io, row) {
       /* best effort */
     }
   }
+  // A removed game card ends its game (one read by message id; never throws).
+  void require("./chatGames").onCardDeleted(io, { messageId: id });
 }
 
 async function decideFlagged({ io, id, decision, note, actor }) {

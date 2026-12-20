@@ -151,9 +151,7 @@ async function recordScore(state) {
   const delta = M.scoreDelta(state);
   if (!delta) return;
   try {
-    const rows = await store.getScores(delta.lo, delta.hi);
-    const row = rows.find((r) => r.kind === delta.kind) || null;
-    await store.upsertScore(M.addScore(row, delta));
+    await store.bumpScore(delta.lo, delta.hi, delta.kind, (row) => M.addScore(row, delta));
     scoreCache.delete(`${delta.lo}:${delta.hi}:${delta.kind}`);
   } catch (e) {
     console.warn("[chatGames] score update failed:", e?.message || e);
@@ -205,6 +203,67 @@ async function status() {
   return { ready: await store.probe() };
 }
 
+/** Platform admin (the same rule as the message handlers): exempt from the chat switches. */
+async function isPlatformAdmin(me) {
+  if (me?.username === "admin") return true;
+  try {
+    const { data } = await require("../../db/supabase").from("users").select("is_admin").eq("id", String(me?.id || "")).maybeSingle();
+    return Boolean(data?.is_admin);
+  } catch {
+    return false;
+  }
+}
+
+function policyError(verdict) {
+  const code = verdict.code === "SLOW_MODE" ? "SLOWMODE" : verdict.code;
+  const status = code === "SLOWMODE" || code === "RATE_LIMITED" ? 429 : 403;
+  const e = err(status, code);
+  if (verdict.retryAfterMs) e.retryAfterSeconds = Math.max(1, Math.ceil(verdict.retryAfterMs / 1000));
+  return e;
+}
+
+/**
+ * A game card is a message: Yönetici Paneli switches (chat frozen / read-only lock, DMs off,
+ * global slow mode, messages per minute) apply as for dm:send, group:message and
+ * server:channel:message. Before, starting a game posted a card while chat was frozen.
+ */
+async function assertCardAllowed(me, scope) {
+  const { checkMessageSend } = require("../platformPolicy");
+  const { systemConfig } = require("../../runtime/sharedState");
+  const verdict = checkMessageSend({ config: systemConfig, userId: String(me?.id || ""), isAdmin: me?.username === "admin", kind: scope });
+  if (verdict.ok || (await isPlatformAdmin(me))) return;
+  throw policyError(verdict);
+}
+
+/** Moves and joins are writes too: none while chat is frozen (same rule as the casino games). */
+async function assertNotFrozen(me) {
+  const { checkChatFrozen } = require("../platformPolicy");
+  const { systemConfig } = require("../../runtime/sharedState");
+  const verdict = checkChatFrozen({ config: systemConfig, isAdmin: me?.username === "admin" });
+  if (verdict.ok || (await isPlatformAdmin(me))) return;
+  throw policyError(verdict);
+}
+
+/**
+ * Server channel slow mode for the card message (socket/serverChannelHandlers assertSlowmode:
+ * same history, same MANAGE_MESSAGES / ADMINISTRATOR bypass). Returns the reservation
+ * ({ commit, undo }) or throws 429 SLOWMODE.
+ */
+async function reserveSlowmode(uid, chat) {
+  const noop = { commit() {}, undo() {} };
+  if (chat.scope !== "server" || !chat.channel) return noop;
+  const { assertSlowmode } = require("../../socket/serverChannelHandlers");
+  let refusal = null;
+  const socket = { emit: (_event, payload) => (refusal = payload) };
+  const r = await assertSlowmode({ userId: uid, channel: chat.channel, channelId: chat.channelId, channelBits: chat.channelBits, socket });
+  if (r.blocked) {
+    const e = err(429, "SLOWMODE");
+    if (refusal?.retryAfterSeconds) e.retryAfterSeconds = refusal.retryAfterSeconds;
+    throw e;
+  }
+  return r;
+}
+
 /** "/oyun xox @ayse": the account named ayse (exact, case-folded), or null. */
 async function idOfUsername(name) {
   const u = String(name || "").replace(/^@/, "").trim().toLowerCase();
@@ -246,6 +305,8 @@ async function start(io, me, input = {}) {
   }
   let lang = String(input.lang || "tr").slice(0, 8);
   if (kind === "words") lang = dictionary.dictLang(lang);
+  await assertCardAllowed(me, chat.scope);
+  const slow = await reserveSlowmode(uid, chat);
   const now = Date.now();
   const state = M.create({ kind, scope: chat.scope, creatorId: uid, peerId: chat.peerId || null, opponentId, lang, now, rematchOf: input.rematchOf || null });
   const id = crypto.randomUUID();
@@ -270,6 +331,7 @@ async function start(io, me, input = {}) {
   try {
     row = await store.insertGame(rowIn);
   } catch (e) {
+    slow.undo();
     if (e.code === "conflict") throw err(409, "GAME_OPEN");
     throw e;
   }
@@ -279,11 +341,13 @@ async function start(io, me, input = {}) {
     await store.setMessageId(id, messageId);
     row = { ...row, message_id: String(messageId) };
   } catch (e) {
+    slow.undo();
     if (messageId) await messages.dropCard(row, messageId);
     await store.deleteGame(id).catch(() => {});
     console.warn("[chatGames] card failed:", e?.message || e);
     throw err(502, "NOT_SENT");
   }
+  slow.commit();
   noteDeadline(state);
   await emitUpdate(io, row);
   const people = await peopleOf([uid]);
@@ -306,8 +370,10 @@ async function act(io, me, gameId, op, payload = {}) {
   if (limited(actHits, uid, ACT_LIMIT)) throw err(429, "RATE_LIMITED");
   let row = await store.getGame(gameId);
   if (!row) throw err(404, "NOT_FOUND");
-  if (PLAY_OPS.has(op)) await access.assertCanPlay(uid, row);
-  else if (!(await access.canSee(uid, row))) throw err(404, "NOT_FOUND");
+  if (PLAY_OPS.has(op)) {
+    await access.assertCanPlay(uid, row);
+    await assertNotFrozen(me);
+  } else if (!(await access.canSee(uid, row))) throw err(404, "NOT_FOUND");
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const r = M.apply(row.state, uid, op, payload, ctxFor());
     if (r.error) {
@@ -395,7 +461,7 @@ async function getOne(io, me, gameId) {
 }
 
 /** The open game of a chat, if any (the composer greys "Oyun başlat" out while one runs). */
-async function openFor(me, input) {
+async function openFor(io, me, input) {
   const uid = String(me?.id || "");
   if (!store.ready()) return { ready: false, game: null };
   let chat;
@@ -404,8 +470,15 @@ async function openFor(me, input) {
   } catch (e) {
     throw e;
   }
-  const row = await store.getOpenByConv(chat.convKey);
-  return { ready: true, game: row ? await present(row, uid) : null };
+  let row = await store.getOpenByConv(chat.convKey);
+  // The clock runs on read here too (the same tickRow the sweeper uses): an invite or a turn
+  // whose time ran out is settled and stored first, so /open never answers a stale running game.
+  if (row) {
+    const d = M.deadline(row.state);
+    if (d != null && d <= Date.now()) row = await tickRow(io, row);
+  }
+  if (!row || row.status === "ended") return { ready: true, game: null };
+  return { ready: true, game: await present(row, uid) };
 }
 
 async function accessForRead(uid, input) {
@@ -453,6 +526,56 @@ async function scoreWith(me, peerId) {
   }
 }
 
+/**
+ * The card message of a game was deleted (DM / group / server delete, moderation removal):
+ * an open game ends like a cancel (no points, "cancelled", reason card_deleted) and everyone in
+ * the chat gets the update, instead of the game running on until its timers end.
+ * `mediaType` (when the caller knows it) skips every non-card message without a read.
+ * Best effort: never throws.
+ */
+async function onCardDeleted(io, { messageId, mediaType } = {}) {
+  try {
+    if (!messageId || !store.ready()) return null;
+    if (mediaType !== undefined && String(mediaType || "").toLowerCase() !== messages.MEDIA_TYPE) return null;
+    let row = (await store.listByMessageIds([String(messageId)]))[0] || null;
+    for (let attempt = 0; row && attempt < 3; attempt += 1) {
+      const r = M.cancelForDeletedCard(row.state, ctxFor());
+      if (r.state === row.state) return row;
+      const next = await store.casUpdate(row.id, row.version, patchOf(r.state));
+      if (next) {
+        await afterChange(io, row, next, null);
+        return next;
+      }
+      row = await store.getGame(row.id);
+    }
+    return row;
+  } catch (e) {
+    console.warn("[chatGames] card delete cleanup failed:", e?.message || e);
+    return null;
+  }
+}
+
+/** A deleted server / channel takes its games with it. Best effort: never throws. */
+async function removeForServer(serverId) {
+  try {
+    if (!serverId || !store.ready()) return 0;
+    return await store.deleteByServer(String(serverId));
+  } catch (e) {
+    if (e?.code !== "not_ready") console.warn("[chatGames] server cleanup failed:", e?.message || e);
+    return 0;
+  }
+}
+
+async function removeForChannel(channelId) {
+  try {
+    if (!channelId || !store.ready()) return 0;
+    return await store.deleteByChannel(String(channelId));
+  } catch (e) {
+    if (e?.code !== "not_ready") console.warn("[chatGames] channel cleanup failed:", e?.message || e);
+    return 0;
+  }
+}
+
 function onDeadline(fn) {
   deadlineListener = typeof fn === "function" ? fn : null;
 }
@@ -463,4 +586,4 @@ function _resetForTests() {
   scoreCache.clear();
 }
 
-module.exports = { start, act, rematch, forMessages, forGames, getOne, openFor, scoreWith, status, tickRow, emitUpdate, present, onDeadline, _resetForTests };
+module.exports = { start, act, rematch, forMessages, forGames, getOne, openFor, scoreWith, status, tickRow, emitUpdate, present, onDeadline, onCardDeleted, removeForServer, removeForChannel, _resetForTests, _recordScoreForTests: recordScore };

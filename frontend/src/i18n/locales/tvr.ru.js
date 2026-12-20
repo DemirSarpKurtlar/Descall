@@ -1,6 +1,16 @@
 /** Временные голосовые комнаты ("tvr.*"). Same keys in every tvr.<locale>.js. */
 export const TVR_RU = {
   menu: "Временные комнаты",
+  /**
+   * Name tags and the default room name, written [tag] / bare so the catalog formatter leaves
+   * them alone (the form shows {tag}). Same as backend LOCALE_TAGS; every language's tags work.
+   */
+  tpl: {
+    default: "Комната: [имя]",
+    name: "имя",
+    game: "игра",
+    number: "номер",
+  },
   nav: {
     title: "Настройки канала",
     overview: "Обзор",
@@ -111,6 +121,7 @@ export const TVR_RU = {
     inviteSearch: "Поиск участников",
     inviteNone: "Некого пригласить",
     inviteSent: "Приглашение отправлено",
+    inviteNoAccess: "Не может видеть этот канал или войти в него",
     inviteBack: "Назад к настройкам комнаты",
     lockedRow: "Закрыта",
     lockedRowSub: "Новые люди не войдут",
@@ -134,6 +145,9 @@ export const TVR_RU = {
     invited: "{name} зовёт вас в комнату",
     join: "Войти",
     kickedOut: "Вас удалили из комнаты",
+    joinLost: "Не удалось войти в вашу комнату",
+    joinLostSub: "Соединение прервалось. Комната скоро закроется.",
+    retry: "Повторить",
   },
   capsule: {
     owner: "Вы владелец",

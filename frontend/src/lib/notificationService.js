@@ -15,11 +15,15 @@ import { premiumNotifyGate, setDeferredFlusher } from "../premium/notify/premium
 import { allowNotify } from "./notifyPrefs";
 import { stickerPreviewText as stickerText } from "./descallStickers";
 import { gamePreviewText } from "./chatGames/store.js";
+import { isGameMessage } from "./chatGames/model.js";
 import { maskSpoilers } from "./spoiler.js";
 
-/** Notification body: a chat game card reads "XOX · sıra sende", stickers read as words. */
-function stickerPreviewText(text, tr) {
-  return gamePreviewText(text, tr) || stickerText(text, tr);
+/**
+ * Notification body: a chat game card (media type "chat_game" only) reads "XOX · sıra sende",
+ * stickers read as words. A typed "__game__:xox:<id>" stays the text it is.
+ */
+function stickerPreviewText(text, tr, mediaType = null) {
+  return (isGameMessage({ mediaType }) ? gamePreviewText(text, tr) : null) || stickerText(text, tr);
 }
 
 /** Spoiler (draft A): ||hidden|| parts become "[spoiler]" before any cut, on every card. */
@@ -303,13 +307,13 @@ class NotificationService {
 
   // ─── Typed notification helpers ───────────────────────────────────────────
 
-  async dm({ from, text, conversationId, fromId = null, avatarUrl = null }) {
+  async dm({ from, text, conversationId, fromId = null, avatarUrl = null, mediaType = null }) {
     if (isDndMuted()) return;
     if (readUserSettings().msgNotifications === false) return;
     if (!allowNotify("dm", conversationId)) return;
     await this.show({
       title: from,
-      body: (!hidePreviews() && stickerPreviewText(spoilerSafe(text), t)?.substring(0, 120)) || t("New message"),
+      body: (!hidePreviews() && stickerPreviewText(spoilerSafe(text), t, mediaType)?.substring(0, 120)) || t("New message"),
       tag: `dm-${conversationId}`,
       avatarUrl,
       // fromId: letter-avatar colour (same as the app); avatarUrl: desktop capsule photo.
@@ -318,15 +322,15 @@ class NotificationService {
   }
 
   // Legacy alias used in existing App.jsx calls
-  async newMessage({ from, text, preview, conversationId, fromId, avatarUrl }) {
-    await this.dm({ from, text: preview || text, conversationId, fromId, avatarUrl });
+  async newMessage({ from, text, preview, conversationId, fromId, avatarUrl, mediaType = null }) {
+    await this.dm({ from, text: preview || text, conversationId, fromId, avatarUrl, mediaType });
   }
 
-  async groupMessage({ groupName, from, text, groupId, fromId = null, avatarUrl = null }) {
+  async groupMessage({ groupName, from, text, groupId, fromId = null, avatarUrl = null, mediaType = null }) {
     if (isDndMuted()) return;
     if (readUserSettings().msgNotifications === false) return;
     if (!allowNotify("group", groupId)) return;
-    const preview = ((!hidePreviews() && stickerPreviewText(spoilerSafe(text), t)) || t("New message")).substring(0, 100);
+    const preview = ((!hidePreviews() && stickerPreviewText(spoilerSafe(text), t, mediaType)) || t("New message")).substring(0, 100);
     await this.show({
       title: groupName,
       body: `${from}: ${preview}`,

@@ -85,6 +85,8 @@ export const CGM_TR = {
   "correct": "Doğru cevap",
   "points": "{n} puan",
   "leaderboard": "Sıralama",
+  "loadFailed": "Oyun yüklenemedi.",
+  "retry": "Tekrar dene",
   "err": {
     "GAME_OPEN": "Bu sohbette zaten bir oyun var.",
     "NOT_FRIENDS": "Oyun sadece arkadaşlarınla oynanır.",
@@ -94,6 +96,9 @@ export const CGM_TR = {
     "ANNOUNCEMENT_READ_ONLY": "Bu kanalda yazma iznin yok.",
     "TIMED_OUT": "Şu an susturulmuşsun.",
     "RULES_REQUIRED": "Önce sunucu kurallarını kabul et.",
+    "CHAT_FROZEN": "Sohbet şu an Descall tarafından durduruldu. Sonra tekrar dene.",
+    "DMS_DISABLED": "Özel mesajlar şu an kapalı.",
+    "SLOWMODE": "Burada yavaş mod açık. Biraz sonra tekrar dene.",
     "BAD_WORD": "Bu bir kelime değil.",
     "WRONG_LETTER": "{letter} ile başlamalı.",
     "not_ready": "Oyunlar henüz açık değil.",

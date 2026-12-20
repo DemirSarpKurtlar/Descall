@@ -234,12 +234,24 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_PORT: "5361"
         run: node e2e/closeFriends.e2e.cjs --dist=dist-e2e --port=5361
+      - name: Temporary voice rooms selftests + integration (rules, seat hooks, edge cases)
+        run: |
+          node backend/lib/tempVoiceRooms/model.selftest.cjs
+          node src/lib/tempVoiceRooms.selftest.mjs
+          node backend/test/tempVoiceRooms.integration.test.cjs
+          node backend/test/tempVoiceRoomsEdge.integration.test.cjs
       - name: Temporary voice rooms e2e (creator channel, room capsule, owner popover, settings; desktop dark + light, iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_PORT: "5361"
         run: node e2e/tempVoiceRooms.e2e.cjs --dist=dist-e2e --port=5361
+      - name: Invite strip under the floating header e2e (widths 760-1400, members open / closed, dark + light)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_PORT: "5361"
+        run: node e2e/inviteStripHeader.e2e.cjs --dist=dist-e2e --port=5361
       - name: Chat games e2e (invite card, boards, quiz leaderboard; desktop dark + light, iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
@@ -545,6 +557,7 @@ jobs:
         run: |
           set -euo pipefail
           node src/lib/callHistoryCache.selftest.mjs
+          node src/lib/channelSettingsTabs.selftest.mjs
           node src/styles/shop2Titlebar.selftest.mjs
           node src/components/admin/adminTabOrder.selftest.mjs
           node src/lib/antibotTab.selftest.mjs

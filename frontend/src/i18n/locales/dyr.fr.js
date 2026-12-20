@@ -161,6 +161,8 @@ export const YEAR_RECAP_FR = {
   "shServers": "Afficher les noms des serveurs",
   "shFoot": "Aucun contenu de message sur la carte : seulement des nombres, des noms et ton lien d'invitation ({url}).",
   "shPreparing": "Vidéo en préparation",
+  "shWaitHint": "Les boutons de partage s’activent quand la vidéo est prête. « Image » et « Envoyer dans une discussion » marchent déjà.",
+  "shNoVideo": "Cet appareil n’a pas pu créer la vidéo : l’image est partagée à la place.",
   "shPosted": "Ajoutée à ta story",
   "shFailed": "Partage impossible, réessaie",
   "shSaved": "Enregistré",

@@ -231,6 +231,43 @@ async function run() {
       assert.equal(emitted.filter((e) => e.event === "chatgame:update" && e.room !== "server-channel:cB-secret").length, 0, "updates only to the VIEW-checked room");
     });
 
+    await check("chat game ids of B's hidden channel: every id route answers 404 and changes nothing", async () => {
+      const row = rows("chat_games").find((g) => g.channel_id === "cB-secret");
+      assert.ok(row, "carol's #secret game from the previous case");
+      const version = row.version;
+      const id = row.id;
+      assert.equal((await call("alice", "GET", `/api/chat-games/${id}`)).status, 404);
+      assert.equal((await call("alice", "GET", `/api/chat-games/games?ids=${id}`)).body.games.length, 0);
+      for (const op of ["accept", "decline", "join", "leave", "begin", "forfeit", "cancel", "rematch"]) {
+        const r = await call("alice", "POST", `/api/chat-games/${id}/${op}`);
+        assert.equal(r.status, 404, `${op}: ${JSON.stringify(r.body)}`);
+        assert.equal(r.body.game, undefined, `${op} leaks no game view`);
+      }
+      const mv = await call("alice", "POST", `/api/chat-games/${id}/move`, { cell: 4 });
+      assert.equal(mv.status, 404);
+      assert.equal(mv.body.game, undefined);
+      assert.equal(rows("chat_games").find((g) => g.id === id).version, version, "the game was not touched");
+      assert.equal(rows("chat_games").filter((g) => g.rematch_of === id).length, 0, "no rematch card");
+    });
+    await check("chat game open / start: a channel of B under server A -> 404 even where Alice can read it", async () => {
+      // Alice is a member of B and reads #lobby; under A's id it is still another server's channel.
+      assert.equal((await call("alice", "GET", "/api/chat-games/open?scope=server&serverId=srv-B&channelId=cB-text")).status, 200);
+      assert.equal((await call("alice", "GET", "/api/chat-games/open?scope=server&serverId=srv-A&channelId=cB-text")).status, 404);
+      const before = rows("chat_games").length;
+      assert.equal((await call("alice", "POST", "/api/chat-games/start", { scope: "server", kind: "quiz", serverId: "srv-A", channelId: "cB-text" })).status, 404);
+      assert.equal(rows("chat_games").length, before);
+    });
+    await check("chat game of B's #lobby: a rematch keeps it in B's channel", async () => {
+      const g = await call("alice", "POST", "/api/chat-games/start", { scope: "server", kind: "xox", serverId: "srv-B", channelId: "cB-text" });
+      assert.equal(g.status, 201, JSON.stringify(g.body));
+      assert.equal((await call("alice", "POST", `/api/chat-games/${g.body.game.id}/cancel`)).status, 200);
+      const r = await call("alice", "POST", `/api/chat-games/${g.body.game.id}/rematch`);
+      assert.equal(r.status, 201, JSON.stringify(r.body));
+      assert.equal(r.body.game.serverId, "srv-B");
+      assert.equal(r.body.game.channelId, "cB-text");
+      await call("alice", "POST", `/api/chat-games/${r.body.game.id}/cancel`);
+    });
+
     // ---- Channels
     await check("channel PATCH via foreign server → 404", async () => {
       const r = await call("alice", "PATCH", "/servers/srv-A/channels/cB-secret", { name: "pwned" });
@@ -490,6 +527,22 @@ async function run() {
       assert.equal(room.name, "Bob room");
       assert.equal(room.temp_owner_id, "u-bob");
       assert.ok(rows("server_channels").find((c) => c.id === "cB-maker").temp_creator);
+    });
+
+    await check("temp voice rooms: own server's route with another server's member / channel ids → refused, untouched", async () => {
+      // Erin is a member of srv-A only: Bob's room in srv-B cannot take her in any way.
+      for (const action of ["invite", "kick", "transfer"]) {
+        const r = await call("bob", "POST", `/servers/srv-B/temp-rooms/cB-room/${action}`, { userId: "u-erin" });
+        assert.equal(r.status, 404, `${action} of a member of another server: ${r.status}`);
+      }
+      const room = rows("server_channels").find((c) => c.id === "cB-room");
+      assert.deepEqual(room.temp_invited || [], []);
+      assert.equal(room.temp_owner_id, "u-bob");
+      // A channel of srv-A as srv-B's creator or as the category rooms open in.
+      assert.equal((await call("bob", "POST", "/servers/srv-B/temp-rooms", { creatorId: "cA-voice" })).status, 404);
+      const cat = await call("bob", "PUT", "/servers/srv-B/channels/cB-maker/temp-creator", { enabled: true, config: { template: "{ad}", placement: "category", categoryId: "cA-text" } });
+      assert.equal(cat.status, 400, JSON.stringify(cat.body));
+      assert.equal(rows("server_channels").find((c) => c.id === "cB-maker").temp_creator?.categoryId ?? null, null);
     });
 
     // ---- Permission resolver

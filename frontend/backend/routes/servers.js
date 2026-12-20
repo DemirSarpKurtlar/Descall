@@ -110,6 +110,7 @@ const rulesScreening = require("../lib/rulesScreening");
 const MAX_OWNED_SERVERS = 10;
 const { acquireCapLock } = require("../lib/capLock");
 const tempRoomModel = require("../lib/tempVoiceRooms/model");
+const tempRoomsService = () => require("../lib/tempVoiceRooms");
 const { apiError, apiText, templatedError, errorFields } = require("../lib/apiError");
 const { recordJoinedViaInvite } = require("../lib/inviteAttribution");
 const MAX_CHANNELS_PER_SERVER = 500;
@@ -1017,6 +1018,9 @@ function getIo(req) {
 
 function notifyAccess(req, serverId, extra = {}) {
   void notifyServerAccessChanged(getIo(req), serverId, extra);
+  // Geçici odalar copy their creator's rules: a change to the creator (or its category)
+  // is copied into its open rooms (lib/tempVoiceRooms onAccessChanged, never throws).
+  if (extra?.channelId || extra?.channelIds) void tempRoomsService().onAccessChanged(getIo(req), serverId, extra);
 }
 
 async function assertServerChannelRef(serverId, channelId, allowedTypes) {
@@ -5354,6 +5358,9 @@ router.delete("/:id/channels/:channelId", requireAuth, async (req, res) => {
         .eq("conversation_id", String(channelId));
       if (reactErr) console.warn("[SERVERS] reaction cleanup after channel delete failed:", reactErr.message);
     }
+    // Chat game rows of the channel (no FK; games only live in text channels, but every
+    // non-category type is cleared). Best effort, never throws.
+    if (existing.type !== "category") await require("../lib/chatGames").removeForChannel(channelId);
     // A deleted voice channel used to keep its call (and LiveKit room) running.
     try {
       const io = req.app?.get?.("io");

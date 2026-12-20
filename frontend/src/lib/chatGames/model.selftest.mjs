@@ -61,6 +61,16 @@ test("tokens", () => {
   assert.deepEqual(M.parseToken(B.previewToken("c4", id)), { kind: "c4", gameId: id });
   assert.ok(M.isGameMessage({ mediaType: "chat_game", text: "" }));
   assert.ok(!M.isGameMessage({ text: "__game__:chess:" + id }));
+  assert.ok(M.isGameMessage({ media_type: "chat_game", content: B.previewToken("xox", id) }));
+});
+
+test("a typed card token is plain text, never a live card (only the server makes cards)", () => {
+  const id = "0a1b2c3d-1111-2222-3333-444455556666";
+  // Anyone can type the token into a DM / group / channel; drawing it as a card would show
+  // (and let people play) a game of another chat, or a card that never loads.
+  assert.ok(!M.isGameMessage({ text: B.previewToken("xox", id) }));
+  assert.ok(!M.isGameMessage({ text: B.previewToken("quiz", id), mediaType: null }));
+  assert.ok(!M.isGameMessage({ content: B.previewToken("c4", id), media_type: "image" }));
 });
 
 test("winning lines", () => {
@@ -101,6 +111,40 @@ test("score bars", () => {
   assert.equal(bars[0].me, 4);
   assert.equal(bars[0].total, 7);
   assert.equal(bars.length, 4);
+});
+
+test("the win glow runs only on a live open -> ended change seen on screen", () => {
+  const g = (phase, id = "g1") => ({ id, phase });
+  // Loaded from history: first sight is already ended.
+  assert.equal(M.endGlowStep(null, g("ended"), true).glow, false);
+  // Card mounted while loading (game null), then the finished game arrives.
+  let st = M.endGlowStep(null, null, true);
+  assert.equal(M.endGlowStep(st.seen, g("ended"), true).glow, false);
+  // Live end on screen.
+  st = M.endGlowStep(null, g("active"), true);
+  const live = M.endGlowStep(st.seen, g("ended"), true);
+  assert.equal(live.glow, true);
+  // Same ended game again (version bump / re-render): no second glow.
+  assert.equal(M.endGlowStep(live.seen, g("ended"), true).glow, false);
+  // Live end while scrolled away / tab hidden: no glow.
+  assert.equal(M.endGlowStep(M.endGlowStep(null, g("active"), true).seen, g("ended"), false).glow, false);
+  // Another game id in the same card slot (rematch) does not glow from the old one.
+  assert.equal(M.endGlowStep({ id: "g0", phase: "active" }, g("ended", "g1"), true).glow, false);
+  for (const ph of ["invite", "lobby"]) assert.equal(M.endGlowStep({ id: "g1", phase: ph }, g("ended"), true).glow, true);
+});
+
+test("game ends are tracked per pair, not with one global time", () => {
+  const tr = M.createEndTracker();
+  const a = { phase: "ended", players: ["me", "ayse"], endedAt: 2000 };
+  const b = { phase: "ended", players: ["mert", "me"], endedAt: 1000 };
+  assert.equal(tr.note(a), true);
+  // An older end of ANOTHER pair still counts (the global "last end seen" dropped it).
+  assert.equal(tr.note(b), true);
+  assert.equal(tr.note({ ...b }), false, "same end again");
+  assert.equal(tr.note({ ...b, players: ["me", "mert"], endedAt: 1500 }), true, "player order does not matter");
+  assert.equal(tr.note({ ...a, endedAt: 1999 }), false);
+  assert.equal(tr.note({ phase: "active", players: ["x", "y"], endedAt: 9 }), false);
+  assert.equal(M.pairKeyOf({ players: ["b", "a"] }), "a|b");
 });
 
 console.log(`chatGames client model selftest: ${n} passed`);
