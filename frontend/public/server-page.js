@@ -108,11 +108,51 @@ export function pageMeta(page, lang) {
   const title =
     oneLine(page.seo?.title, 70) ||
     (cat ? fill(c.catTitle, { name: page.name, cat }) : fill(c.defaultTitle, { name: page.name }));
-  const description =
-    oneLine(page.seo?.description, 170) ||
-    oneLine(page.description, 155) ||
-    fill(c.defaultDescription, { name: page.name });
+  const description = oneLine(page.seo?.description, 170) || describeServer(page, c);
   return { title, description, category: cat };
+}
+
+/** Meta description bounds: Google shows about 155-160 characters; under 140 reads thin. */
+export const DESC_MIN = 140;
+export const DESC_MAX = 160;
+
+/**
+ * Description from the page's own public data when the owner set none: the owner's
+ * "About" text (or the default line), then, while it is shorter than DESC_MIN, the channel
+ * counts, the voice room names, the upcoming event count and "free to join", each only
+ * while the whole stays within DESC_MAX. Nothing is invented: every fact is on the page.
+ */
+export function describeServer(page, c) {
+  const own = oneLine(page.description, DESC_MAX);
+  let out = own || fill(c.defaultDescription, { name: page.name });
+  if (out.length >= DESC_MIN) return out;
+  if (!/[.!?…:]$/.test(out)) out += ".";
+  const add = (part) => {
+    if (part && out.length + 1 + part.length <= DESC_MAX) out = `${out} ${part}`;
+  };
+  const text = page.channels?.text?.length || 0;
+  const voiceRooms = (page.channels?.voice || []).map((v) => oneLine(v?.name, 40)).filter(Boolean);
+  const join = own ? c.descJoin : "";
+  const reserve = join ? join.length + 1 : 0;
+  if (text || voiceRooms.length) {
+    const part = fill(c.descChannels, { text, voice: voiceRooms.length });
+    if (out.length + 1 + part.length + reserve <= DESC_MAX) out = `${out} ${part}`;
+  }
+  // As many voice room names as fit (at least one), in the owner's order.
+  const names = [];
+  for (const name of voiceRooms.slice(0, 4)) {
+    const part = fill(c.descVoice, { names: [...names, name].join(", ") });
+    if (out.length + 1 + part.length + reserve > DESC_MAX) break;
+    names.push(name);
+  }
+  if (names.length) out = `${out} ${fill(c.descVoice, { names: names.join(", ") })}`;
+  const events = (page.events || []).length;
+  if (events) {
+    const part = fill(c.descEvents, { n: events });
+    if (out.length + 1 + part.length + reserve <= DESC_MAX) out = `${out} ${part}`;
+  }
+  add(join);
+  return out;
 }
 
 /**

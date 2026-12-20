@@ -133,7 +133,9 @@ assert.equal(lp.localizedPathFor("/blog", "de", ALL_ON), "/de/blog", "a served b
 assert.equal(lp.localizedPathFor("/blog/discord-competitors", "pt-BR", ALL_ON), "/pt-br/blog/discord-competitors", "English slug kept");
 assert.equal(lp.localizedPathFor("/apps-like-discord", "ru", ALL_ON), "/ru/apps-like-discord");
 assert.equal(lp.localizedPathFor("/apps-like-discord", "tr", ALL_ON), null, "niche pages have no Turkish twin");
-assert.equal(lp.localizedPathFor("/de/blog/discord-competitors", "tr", ALL_ON), "/tr/blog/discord-competitors");
+assert.equal(lp.localizedPathFor("/de/blog/leave-nitro-keep-voice-chat", "tr", ALL_ON), "/tr/blog/leave-nitro-keep-voice-chat");
+// Dec 2026: the Turkish discord-competitors post was merged into /tr/discord-alternatifleri.
+assert.equal(lp.localizedPathFor("/de/blog/discord-competitors", "tr", ALL_ON), null, "merged Turkish post: no twin");
 assert.equal(
   lp.localizedPathFor("/blog", "de", { locales: LIVE, pageDrafts: { blog: ["de"] } }),
   null,
@@ -151,7 +153,8 @@ assert.equal(lp.destinationForLocale("/features", "de", ALL), "/de/features");
 assert.equal(lp.destinationForLocale("/blog/discord-competitors", "de", ALL), "/de", "no twin -> that language's home");
 assert.equal(lp.destinationForLocale("/blog/discord-competitors", "de", ALL_ON), "/de/blog/discord-competitors", "picker twin once served");
 assert.equal(lp.destinationForLocale("/de/apps-like-discord", "fr", ALL_ON), "/fr/apps-like-discord");
-assert.equal(lp.destinationForLocale("/de/blog/discord-competitors", "tr", ALL_ON), "/tr/blog/discord-competitors");
+assert.equal(lp.destinationForLocale("/de/blog/leave-nitro-keep-voice-chat", "tr", ALL_ON), "/tr/blog/leave-nitro-keep-voice-chat");
+assert.equal(lp.destinationForLocale("/de/blog/discord-competitors", "tr", ALL_ON), "/blog/discord-competitors", "merged Turkish post: English page, Turkish chrome");
 assert.equal(lp.destinationForLocale("/de/apps-like-discord", "en", ALL_ON), "/apps-like-discord");
 assert.equal(lp.destinationForLocale("/tr/discord-acildi-mi", "fr", ALL), "/fr");
 assert.equal(lp.destinationForLocale("/de/features", "en", ALL), "/features");
@@ -184,8 +187,8 @@ assert.deepEqual(set("/blog"), { en: "/blog", tr: "/tr/blog", "x-default": "/blo
 assert.deepEqual(set("/apps-like-discord"), {}, "staged niche: English only");
 // Served page groups: prefixed twins with English slugs; Turkish only where hreflangPair pairs.
 assert.deepEqual(set("/blog/discord-competitors", ALL_ON), {
+  // No tr: the Turkish post was merged into /tr/discord-alternatifleri (Dec 2026).
   en: "/blog/discord-competitors",
-  tr: "/tr/blog/discord-competitors",
   de: "/de/blog/discord-competitors",
   es: "/es/blog/discord-competitors",
   fr: "/fr/blog/discord-competitors",
@@ -203,7 +206,8 @@ assert.deepEqual(set("/apps-like-discord", ALL_ON), {
   ru: "/ru/apps-like-discord",
   "x-default": "/apps-like-discord",
 }, "niche: no Turkish twin");
-assert.equal(set("/tr/blog/discord-competitors", ALL_ON).de, "/de/blog/discord-competitors", "Turkish post lists the new twins");
+assert.equal(set("/tr/blog/leave-nitro-keep-voice-chat", ALL_ON).de, "/de/blog/leave-nitro-keep-voice-chat", "Turkish post lists the new twins");
+assert.equal(set("/blog/leave-nitro-keep-voice-chat", ALL_ON).tr, "/tr/blog/leave-nitro-keep-voice-chat");
 assert.deepEqual(set("/de/apps-like-discord", ALL), {}, "a staged twin is not a page");
 for (const p of sl.ALL_MIRROR_PATHS) {
   const alts = lp.hreflangAlternates(p, ALL_ON);
@@ -221,11 +225,18 @@ for (const p of sl.SITE_MIRROR_PATHS) {
     assert.deepEqual(lp.hreflangAlternates(a.path, ALL), alts, `reciprocal set for ${a.path}`);
   }
 }
-// Today's served set (drafts excluded) is the old en/tr pair.
+// Today's set (drafts and SITE_NOINDEX_LOCALES excluded, Dec 2026) is the en/tr pair: the
+// served de / es / fr / pt-BR / ru pages are noindex,follow and in no hreflang set.
 assert.deepEqual(
   lp.hreflangAlternates("/features").map((a) => a.hreflang),
-  ["en", ...sl.SITE_LOCALES.filter((id) => id !== "en"), "x-default"]
+  ["en", ...sl.INDEXED_SITE_LOCALES.filter((id) => id !== "en"), "x-default"]
 );
+assert.deepEqual(lp.hreflangAlternates("/features").map((a) => a.hreflang), ["en", "tr", "x-default"]);
+for (const id of sl.SITE_NOINDEX_LOCALES) {
+  assert.ok(sl.isSiteLocale(id) && sl.isNoindexLocale(id), `${id} is served but not indexed`);
+  assert.deepEqual(lp.hreflangAlternates(sl.withLocalePrefix("/features", id)), [], `${id} page: no hreflang set`);
+  assert.equal(lp.destinationForLocale("/features", id), sl.withLocalePrefix("/features", id), `the picker still links ${id}`);
+}
 
 // --- resolveMarketingLocale ---------------------------------------------------------
 assert.equal(resolveMarketingLocale({ pathname: "/de/faq", stored: "en", ...ALL }), "de", "a prefix forces its locale");
@@ -249,7 +260,8 @@ const hrefStaged = (to, locale, pathname = "/") => marketingHref(to, { locale, p
 assert.equal(hrefStaged("/blog/discord-competitors", "de"), "/blog/discord-competitors", "staged: English URL");
 assert.equal(hrefOn("/blog/discord-competitors", "de"), "/de/blog/discord-competitors", "served: the twin");
 assert.equal(hrefOn("/apps-like-discord", "pt-BR"), "/pt-br/apps-like-discord");
-assert.equal(hrefOn("/blog/discord-competitors", "tr"), "/tr/blog/discord-competitors", "Turkish unchanged");
+assert.equal(hrefOn("/blog/leave-nitro-keep-voice-chat", "tr"), "/tr/blog/leave-nitro-keep-voice-chat", "Turkish unchanged");
+assert.equal(hrefOn("/blog/discord-competitors", "tr"), "/blog/discord-competitors", "merged Turkish post: the English URL");
 assert.equal(href("/de/faq", "de"), "/de/faq", "already localized");
 assert.equal(href("/features", "en", "/de/faq"), "/de/features", "the URL locale wins");
 assert.equal(href("/features", "es"), "/features", "es is not served in this call");
@@ -364,8 +376,10 @@ try {
   const postShell = injectMeta(base, post);
   assert.match(postShell, /<html lang="de"/);
   assert.match(postShell, /<link rel="canonical" href="https:\/\/descall\.com\/de\/blog\/discord-competitors" \/>/);
-  assert.match(postShell, /hreflang="tr" href="https:\/\/descall\.com\/tr\/blog\/discord-competitors"/);
-  assert.match(postShell, /hreflang="de" href="https:\/\/descall\.com\/de\/blog\/discord-competitors"/);
+  // Dec 2026: de is a SITE_NOINDEX_LOCALES language, so its shells are noindex,follow and
+  // carry no hreflang set.
+  assert.match(postShell, /<meta name="robots" content="noindex,follow" data-noindex-path="\/de\/blog\/discord-competitors"/);
+  assert.doesNotMatch(postShell, /hreflang=/, "a noindex page is in no hreflang set");
   assert.match(postShell, /<h1>Discord-Konkurrenten 2026<\/h1>/);
   assert.match(postShell, /<h2>Was es braucht<\/h2>/);
   assert.match(postShell, /Veroeffentlicht: <time datetime="2026-08-11">11\. August 2026<\/time>/, "dates are written with Intl in the page language");
@@ -410,9 +424,11 @@ assert.match(
   "served niche: prefixed alternates"
 );
 assert.doesNotMatch(alternateLinks("https://descall.com/apps-like-discord", ALL_ON), /hreflang="tr"/);
-assert.match(alternateLinks("https://descall.com/blog/discord-competitors", ALL_ON), /hreflang="tr" href="https:\/\/descall\.com\/tr\/blog\/discord-competitors"/);
+assert.match(alternateLinks("https://descall.com/blog/leave-nitro-keep-voice-chat", ALL_ON), /hreflang="tr" href="https:\/\/descall\.com\/tr\/blog\/leave-nitro-keep-voice-chat"/);
+assert.doesNotMatch(alternateLinks("https://descall.com/blog/discord-competitors", ALL_ON), /hreflang="tr"/, "merged Turkish post");
 const served = alternateLinks("https://descall.com/features");
-assert.equal((served.match(/<xhtml:link /g) || []).length, sl.SITE_LOCALES.length + 1, "served set only");
+assert.equal((served.match(/<xhtml:link /g) || []).length, sl.INDEXED_SITE_LOCALES.length + 1, "indexed set only");
+assert.doesNotMatch(served, /hreflang="(de|es|fr|pt-BR|ru)"/, "no sitemap alternate points to a noindex language");
 
 text.resetSiteCatalogs();
 console.log("siteLocales.selftest ok");

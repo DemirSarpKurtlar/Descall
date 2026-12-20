@@ -35,7 +35,7 @@ const PAGES = [
   '/', '/features', '/faq', '/download', '/status', '/privacy', '/terms', '/copyright',
   '/de/faq', '/es/download', '/fr/status', '/pt-br/features', '/ru/privacy',
   '/tr', '/tr/features', '/gizlilik', '/discord-alternative-for-friends', '/tr/discord-alternatifi',
-  '/blog/discord-competitors', '/de/blog/leave-nitro-keep-voice-chat', '/tr/blog/discord-competitors',
+  '/blog/discord-competitors', '/de/blog/leave-nitro-keep-voice-chat', '/tr/blog/leave-nitro-keep-voice-chat',
   // Round 3 (Nov 2026): seo/landingTwins.js and seo/infoTwins.js.
   '/compare/discord', '/alternatives', '/discord-alternative', '/best-discord-alternative-for-gamers', '/blog',
   '/about', '/security', '/who-owns-descall',

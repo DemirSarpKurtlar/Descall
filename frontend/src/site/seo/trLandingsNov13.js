@@ -31,10 +31,8 @@ const L = {
   lol: { to: "/tr/lol-sesli-sohbet", label: "League of Legends sesli sohbet" },
   pubg: { to: "/tr/pubg-mobile-sesli-sohbet", label: "PUBG Mobile sesli sohbet" },
   voiceApp: { to: "/tr/sesli-sohbet-uygulamasi", label: "Sesli sohbet uygulaması" },
-  gamers: { to: "/tr/oyuncu-sohbet-uygulamasi", label: "Oyuncu sohbet uygulaması" },
   alt: { to: "/tr/discord-alternatifi", label: "Discord alternatifi" },
   alts: { to: "/tr/discord-alternatifleri", label: "Discord alternatifleri karşılaştırması" },
-  instead: { to: "/tr/discord-yerine-ne-kullanilir", label: "Discord yerine ne kullanılır?" },
   download: { to: "/tr/download", label: "Descall’ı indir" },
   guideTeam: { to: "/tr/blog/game-team-voice-setup", label: "Oyun takımı için sesli sohbet kurulumu" },
   guideVoice: { to: "/tr/blog/descall-voice-settings-guide", label: "Descall ses ayarları rehberi" },
@@ -54,7 +52,7 @@ export const TR_LANDINGS_NOV13 = {
     kicker: "Windows · Oyun · Ücretsiz",
     short: "Oyun için sesli sohbet programı",
     lead:
-      "Oyun oynarken arkadaşlarınla konuşmak için ayrı bir sesli sohbet programı mı arıyorsun? Descall, Windows’ta arka planda sessizce çalışan ücretsiz bir programdır: maç bittiğinde kapanmayan ses kanalları, yapay zekâ gürültü bastırma, bas-konuş, kişi bazlı ses düzeyi ve oyun sesiyle birlikte ekran paylaşımı tek yerde. Aynı hesapla iPhone, Android ve tarayıcıdan da bağlanırsın.",
+      "Oyun oynarken arkadaşlarınla konuşmak için ayrı bir sesli sohbet programı mı arıyorsun? Descall, Windows’ta arka planda sessizce çalışan ücretsiz bir programdır: maç bittiğinde kapanmayan ses kanalları, yapay zekâ gürültü bastırma, bas-konuş, kişi bazlı ses düzeyi ve oyun sesiyle birlikte ekran paylaşımı tek yerde. Aynı hesapla iPhone, Android ve tarayıcıdan da bağlanırsın. Klanın ya da takımın için rolleri ve kanalları hazır bir sunucu da kurarsın; bot ya da abonelik gerekmez.",
     sections: [
       {
         h: "Oyun içi ses varken neden ayrı bir program?",
@@ -121,6 +119,42 @@ export const TR_LANDINGS_NOV13 = {
           "Descall belirli bir oyuna bağlı değil; oyunun yanında açık duran bir ses odası. Yine de oyuna göre ihtiyaç değişiyor: uzun Minecraft oturumlarında rahat ve çok odalı bir düzen, CS2 gibi rekabetçi FPS oyunlarında kısa ve net bildirimler, League of Legends’ta hazır grubun dışındaki arkadaşlarınla buluşma, PUBG Mobile’da ise maç dışında da açık kalan bir klan odası işe yarar. Her biri için ayrı sayfalarda önerilen kanal düzenini ve ayarları anlattık.",
         ],
       },
+      // 20 Dec 2026: /tr/oyuncu-sohbet-uygulamasi was merged into this page (seo/mergedPages.js);
+      // its clan sections follow, so nothing was lost with the 301.
+      {
+        h: "Klan sunucusu: roller, izinler ve moderasyon",
+        p: [
+          "Klan ve takımlar için ses kanallarının yanında düzen de gerekir: duyuru kanalı, yetkili odası, roller, maç ya da etkinlik planlama. Kanal bazlı izinlerle yetkili odasını sadece yöneticilere, duyuru kanalında yazmayı sadece liderlere açabilirsin.",
+          "Davet bağlantısı oluşturup klan üyelerine gönderdiğinde, bağlantıyı açan kişi sunucuyu önizler ve giriş yaptıktan sonra katılır. Moderasyon tarafında atma, yasaklama, zaman aşımı ve denetim kayıtları yerleşik olarak bulunur; bunlar için bot kurman gerekmez.",
+        ],
+      },
+      {
+        h: "Klan sunucusu için örnek yapı",
+        p: ["Oyun merkezi şablonundan başlayıp kendi klanına göre şöyle bir düzen kurabilirsin:"],
+        list: [
+          "Bilgi kategorisi: duyurular (sadece liderler yazar), kurallar, yeni üyeler",
+          "Sohbet kategorisi: genel sohbet, ekran görüntüleri ve klipler, oyun dışı muhabbet",
+          "Ses kategorisi: rekabetçi takım 1, rekabetçi takım 2, rahat oyun, AFK",
+          "Yönetim kategorisi: yetkili sohbeti ve yetkili ses odası (sadece moderatörler)",
+          "Etkinlik: turnuva veya klan gecesi için sahne kanalı",
+        ],
+      },
+      {
+        h: "Yeni oyuncular, turnuvalar ve etkinlik geceleri",
+        p: [
+          "Birlikte birkaç oyun oynadığın ve anlaştığın oyunculara davet bağlantısı gönderip klan sunucuna çağırabilirsin. Yeni gelenler için “yeni üyeler” kanalında kısa bir karşılama mesajı ve kurallar, uyum sürecini kolaylaştırır. Deneme süresi uygulamak istiyorsan yeni üyelere ayrı bir rol verip bazı kanalları sadece kalıcı üyelere açabilirsin.",
+          "Klan içi turnuva veya topluluk gecesi düzenlerken duyuru kanalından tarih ve kuralları paylaş, takımları ayrı ses kanallarına dağıt, sonuçları sohbet kanalında topla. Sahne kanalı, açılış konuşması veya ödül anonsu gibi bir kişinin konuşup diğerlerinin dinlediği anlar için uygun. Ekran paylaşımıyla final maçını herkesin izleyebileceği bir kanalda yayınlayabilirsin.",
+        ],
+      },
+      {
+        h: "Discord’dan gelen klanlar için geçiş planı",
+        p: [
+          "Birinci gün: Klan liderleri Descall’da hesap açar, Oyun merkezi şablonuyla sunucuyu kurar ve rolleri eski düzene benzer şekilde adlandırır. Duyuru kanalına kuralları ve kısa bir hoş geldin mesajı yazılır.",
+          "İkinci gün: Davet bağlantısı klanın mevcut mesajlaşma grubunda paylaşılır. Aktif üyeler katılır, ses kanallarında ilk buluşma yapılır. Mikrofon ve gürültü bastırma ayarları birlikte kontrol edilir.",
+          "Birinci hafta: Tüm klan akşamları ve maçlar Descall ses kanallarında yapılır. Moderatörler denetim kayıtlarını ve izinleri gözden geçirir.",
+          "Sonrası: Kullanılmayan kanallar silinir, ihtiyaç duyulan yenileri eklenir. Klanın kendi alışkanlıkları oturdukça sunucu da kendiliğinden şekillenir.",
+        ],
+      },
       {
         h: "Sistem gereksinimleri",
         p: ["Descall bugün şu cihazlarda çalışıyor; hepsi aynı ücretsiz hesabı kullanır:"],
@@ -154,8 +188,16 @@ export const TR_LANDINGS_NOV13 = {
         q: "Descall ücretsiz mi?",
         a: "Evet. Ses kanalları, sesli ve görüntülü arama, ekran paylaşımı ve sunucular ücretsiz. Descall+ ve Ultra isteğe bağlı ek araçlar sunar; konuşmak için gerekmez.",
       },
+      {
+        q: "Klan düzeni için bot gerekiyor mu?",
+        a: "Hayır. Roller, kanal izinleri, moderasyon ve hazır oyun şablonu uygulamanın içinde yerleşik olarak bulunur; bot kurmana gerek yoktur.",
+      },
+      {
+        q: "Ekran paylaşımında oyun akıcı görünür mü?",
+        a: "Ekran paylaşımında kalite ön ayarları var; akıcılığı veya netliği öncelikleyen ayarı seçebilirsin. Sonuç bağlantı hızına da bağlıdır.",
+      },
     ],
-    related: [L.cs2, L.minecraft, L.lol, L.pubg, L.teamspeak, L.screen, L.gamers, L.guideTeam, L.guideVoice, L.download],
+    related: [L.cs2, L.minecraft, L.lol, L.pubg, L.teamspeak, L.screen, L.guideTeam, L.guideServer, L.guideVoice, L.download],
   },
 
   "/tr/teamspeak-alternatifi": {
@@ -269,7 +311,7 @@ export const TR_LANDINGS_NOV13 = {
         a: "Hayır. Sunucu açmak, ses kanalı kullanmak ve üye eklemek için slot ya da kişi başı ücret yok; temel iletişim ücretsiz.",
       },
     ],
-    related: [L.program, L.alts, L.gamers, L.cs2, L.screen, L.guideMigrate, L.guideTeam, L.instead, L.download],
+    related: [L.program, L.alts, L.cs2, L.screen, L.guideMigrate, L.guideTeam, L.download],
   },
 
   "/tr/ekran-paylasimi-programi": {
@@ -488,7 +530,7 @@ export const TR_LANDINGS_NOV13 = {
         a: "Evet. Grup araması sürerken sohbette canlı bir arama kartı görünür; ona dokunarak istediğin zaman katılırsın.",
       },
     ],
-    related: [L.voiceApp, L.screen, L.program, L.alt, L.guideMic, L.guideDevices, L.instead, L.download],
+    related: [L.voiceApp, L.screen, L.program, L.alt, L.alts, L.guideMic, L.guideDevices, L.download],
   },
 
   "/tr/minecraft-sesli-sohbet": {
@@ -611,7 +653,7 @@ export const TR_LANDINGS_NOV13 = {
         a: "Evet. Sunucu, ses kanalları, görüntülü arama ve ekran paylaşımı ücretsiz.",
       },
     ],
-    related: [L.guideTeam, L.program, L.screen, L.gamers, L.cs2, L.pubg, L.guideServer, L.download],
+    related: [L.guideTeam, L.program, L.screen, L.cs2, L.pubg, L.guideServer, L.download],
   },
 
   "/tr/cs2-sesli-sohbet": {
@@ -722,7 +764,7 @@ export const TR_LANDINGS_NOV13 = {
         a: "Hayır. Ses kanalları, ekran paylaşımı, roller ve Oyun merkezi şablonu ücretsiz.",
       },
     ],
-    related: [L.guideTeam, L.program, L.lol, L.minecraft, L.teamspeak, L.gamers, L.guideVoice, L.download],
+    related: [L.guideTeam, L.program, L.lol, L.minecraft, L.teamspeak, L.guideVoice, L.download],
   },
 
   "/tr/lol-sesli-sohbet": {
@@ -846,7 +888,7 @@ export const TR_LANDINGS_NOV13 = {
         a: "Evet. Sunucu, ses kanalları, sahne kanalı ve ekran paylaşımı ücretsiz.",
       },
     ],
-    related: [L.guideTeam, L.program, L.cs2, L.pubg, L.screen, L.gamers, L.guideServer, L.download],
+    related: [L.guideTeam, L.program, L.cs2, L.pubg, L.screen, L.guideServer, L.download],
   },
 
   "/tr/pubg-mobile-sesli-sohbet": {
@@ -969,6 +1011,6 @@ export const TR_LANDINGS_NOV13 = {
         a: "Hayır. Sunucu, roller, ses kanalları ve duyuru kanalları ücretsiz.",
       },
     ],
-    related: [L.group, L.program, L.lol, L.minecraft, L.gamers, L.guideDevices, L.guideServer, L.download],
+    related: [L.group, L.program, L.lol, L.minecraft, L.guideDevices, L.guideServer, L.download],
   },
 };

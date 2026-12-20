@@ -31,8 +31,11 @@ for (const [p, lang, home, blog] of [
   ["/discord-alternative-for-friends", "en", "/"],
   ["/blog/discord-competitors", "en", "/", true],
   ["/pt-br/blog/discord-competitors", "pt-BR", "/pt-br", true],
-  ["/tr/blog/discord-competitors", "tr", "/tr", true],
+  // The Turkish discord-competitors post was merged into /tr/discord-alternatifleri (Dec 2026).
+  ["/tr/blog/leave-nitro-keep-voice-chat", "tr", "/tr", true],
   ["/tr/discord-alternatifi", "tr", "/tr"],
+  ["/tr/discord-alternatifleri", "tr", "/tr"],
+  ["/tr/sesli-sohbet-programi", "tr", "/tr"],
 ]) {
   assert.ok(route(p), `${p} is a route`);
   assert.deepEqual(checkStructuredData(shell(p), pageOf(p, lang, home, blog)), [], `${p} structured data`);

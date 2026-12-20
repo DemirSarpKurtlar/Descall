@@ -5,7 +5,7 @@
  * The page body shows it; the monthly review in seo/trLandings.js moves it. The
  * description no longer names the month (a month-old date in the snippet reads stale).
  */
-export const DISCORD_TR_STATUS_MONTH = "Ekim 2026";
+export const DISCORD_TR_STATUS_MONTH = "Aralık 2026";
 
 /*
  * Titles <= 60 characters, descriptions <= 160. The four money pages (discord-alternatifi,
@@ -15,6 +15,8 @@ export const DISCORD_TR_STATUS_MONTH = "Ekim 2026";
  * about 16 to 7-12 a day in the days after it. Keep the main query words in these titles.
  */
 
+// 20 Dec 2026: /tr/discord-yerine-ne-kullanilir and /tr/oyuncu-sohbet-uygulamasi were merged
+// into /tr/discord-alternatifleri and /tr/sesli-sohbet-programi (seo/mergedPages.js).
 export const TR_LANDING_META = [
   {
     "path": "/tr/discord-alternatifi",
@@ -29,22 +31,10 @@ export const TR_LANDING_META = [
     "h1": "Türk sohbet uygulaması Descall: Türkiye’de geliştirilen, Türkçe ve ücretsiz"
   },
   {
-    "path": "/tr/discord-yerine-ne-kullanilir",
-    "title": "Descall Rehberi: Discord Yerine Ne Kullanılır?",
-    "description": "Discord yerine ne kullanılır? Arkadaş sesli sohbeti, oyun klanı, okul grubu ya da sadece mesajlaşma için doğru uygulamayı seçmene yardım eden rehber.",
-    "h1": "Discord yerine ne kullanılır? İhtiyacına göre doğru uygulama"
-  },
-  {
     "path": "/tr/sesli-sohbet-uygulamasi",
     "title": "Sesli Sohbet Uygulaması: Arkadaşlarla Ücretsiz | Descall",
     "description": "Ücretsiz sesli sohbet uygulaması Descall: arkadaşlarınla kalıcı ses odaları, görüntülü arama, ekran paylaşımı ve gürültü bastırma. iPhone, Android, Windows.",
     "h1": "Sesli sohbet uygulaması: arkadaşlarınla ücretsiz, her akşam aynı odada"
-  },
-  {
-    "path": "/tr/oyuncu-sohbet-uygulamasi",
-    "title": "Descall: Oyuncu Sohbet Uygulaması, Ses ve Klan Sunucusu",
-    "description": "Oyuncular için ücretsiz sohbet uygulaması: klan sunucusu, rollerle düzen, oyun içi sesli sohbet ve ekran paylaşımı tek uygulamada.",
-    "h1": "Oyuncular için sohbet uygulaması: klan sunucusu, ses ve ekran paylaşımı tek yerde"
   },
   {
     "path": "/tr/discord-acildi-mi",
@@ -109,6 +99,8 @@ export const TR_LANDING_META = [
   }
 ];
 
+// 20 Dec 2026: the Turkish best-discord-alternatives-2026 and discord-competitors posts were
+// merged into /tr/discord-alternatifleri (seo/mergedPages.js); the English posts stay.
 export const TR_BLOG_META = [
   // 8 Kasım 2026 rehberleri; bodies in seo/trGuideBodies.js.
   {
@@ -222,30 +214,6 @@ export const TR_BLOG_META = [
     "tags": [
       "Uygulamalar",
       "İndirme"
-    ]
-  },
-  {
-    "slug": "best-discord-alternatives-2026",
-    "title": "Descall Blog: 2026’nın En İyi Discord Alternatifleri",
-    "h1": "2026’nın en iyi Discord alternatifleri: dürüst kısa liste",
-    "description": "Arkadaş grupları, sunucular, sesli sohbet için 2026’nın en iyi Discord alternatifleri; Descall, TeamSpeak, Telegram ve diğerleri gerçekte nasıl kıyaslanıyor?",
-    "date": "2026-08-11",
-    "updated": "2026-11-07",
-    "tags": [
-      "Discord alternatifleri",
-      "Liste"
-    ]
-  },
-  {
-    "slug": "discord-competitors",
-    "title": "Descall Blog: Discord’un Rakipleri 2026’da Kim?",
-    "h1": "Discord’un rakipleri: 2026’da kim gerçekten rekabet ediyor?",
-    "description": "2026’da Discord’un rakiplerinin haritası: hafif arkadaş uygulamaları, oyun toplulukları için araçlar ve klasik ses yazılımları. Descall’ın dürüst konumu.",
-    "date": "2026-08-11",
-    "updated": "2026-11-07",
-    "tags": [
-      "Discord rakipleri",
-      "Pazar"
     ]
   },
   {

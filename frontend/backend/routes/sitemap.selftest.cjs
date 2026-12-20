@@ -59,6 +59,9 @@ assert.ok(byLang("tr").includes(`${ORIGIN}/gizlilik`), "Turkish-only pages are T
 assert.ok(byLang("de").every((l) => l.startsWith(`${ORIGIN}/de`)));
 assert.ok(byLang("pt-br").every((l) => l.startsWith(`${ORIGIN}/pt-br`)));
 assert.strictEqual(["en", "tr", "de", "es", "fr", "pt-br", "ru"].reduce((n, l) => n + byLang(l).length, 0), pages.length, "each page in exactly one language");
+// Noindex mirror languages (SITE_NOINDEX_LOCALES, 20 Dec 2026) are in no sitemap.
+for (const l of ["de", "es", "fr", "pt-br", "ru"]) assert.strictEqual(byLang(l).length, 0, `${l}: noindex mirrors left out`);
+assert.ok(!locs.some((l) => /^https:\/\/descall\.com\/(de|es|fr|pt-br|ru)(\/|$)/.test(l)), "no noindex mirror URL");
 
 // Hard SEO invariants
 assert.ok(pages.length >= 28);
@@ -105,7 +108,10 @@ assert.ok(lastmodOf(`${ORIGIN}/download`) >= "2026-12-13", `download lastmod ${l
     Promise.resolve(layer.route.stack[0].handle({ headers: {} }, res)).catch(reject);
   });
   const mods = [...body.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]);
-  assert.ok(mods.length >= 7, "one child per language");
+  // One child per indexed language (en, tr); the noindex mirrors have no child.
+  const children = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.deepStrictEqual(children, [`${ORIGIN}/sitemap-en.xml`, `${ORIGIN}/sitemap-tr.xml`], `children: ${children.join(", ")}`);
+  assert.strictEqual(mods.length, children.length, "one lastmod per child");
   // Content dates are YYYY-MM-DD; the request time would be a full ISO timestamp.
   assert.ok(mods.every((m) => /^\d{4}-\d{2}-\d{2}(T00:00:00(\.000)?Z)?$/.test(m)), `no request-time lastmod: ${mods.join(", ")}`);
 }

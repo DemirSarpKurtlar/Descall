@@ -10,13 +10,14 @@ import { fileURLToPath } from "node:url";
 import worker from "../../public/_worker.js";
 import { mergedPageRedirects } from "./seo/mergedPages.js";
 import { PUBLIC_ROUTES } from "./seoConfig.js";
+import { SITE_NOINDEX_LOCALES, localePrefix } from "./siteLocales.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const vercel = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
 const redirectsFile = fs.readFileSync(path.join(root, "public/_redirects"), "utf8");
 
 const SHELL = "<!doctype html><title>shell</title>";
-const FILES = new Set(["/", "/404.html", "/tr/download.html"]);
+const FILES = new Set(["/", "/404.html", "/tr/download.html", "/download.html", "/de/faq.html", "/pt-br.html", "/ru/blog/discord-competitors.html"]);
 const env = {
   ASSETS: {
     async fetch(request) {
@@ -61,6 +62,25 @@ assert.equal((await get("/assets/App-X.js")).status, 404, "files are never case-
 assert.equal((await get("/s/AbC")).status, 200, "invite codes keep their case (app shell)");
 assert.equal((await get("/")).status, 200, "the root is served, never redirected");
 assert.equal((await get("/")).headers.get("x-robots-tag"), null, "marketing pages stay indexable");
+
+// SEO round 2 (Dec 2026): the languages of SITE_NOINDEX_LOCALES are served (200) with
+// X-Robots-Tag noindex, follow; English and Turkish pages stay indexable.
+{
+  const src = fs.readFileSync(path.join(root, "public/_worker.js"), "utf8");
+  const listed = JSON.parse(src.match(/const NOINDEX_LOCALE_PREFIXES = (\[[^\]]*\]);/)[1]);
+  assert.deepEqual(listed, SITE_NOINDEX_LOCALES.map(localePrefix), "worker NOINDEX_LOCALE_PREFIXES = SITE_NOINDEX_LOCALES");
+  for (const p of ["/de/faq", "/pt-br", "/ru/blog/discord-competitors"]) {
+    const res = await get(p);
+    assert.equal(res.status, 200, `${p} stays live for people`);
+    assert.equal(res.headers.get("x-robots-tag"), "noindex, follow", `${p} is noindex, follow`);
+  }
+  for (const p of ["/download", "/tr/download"]) {
+    const res = await get(p);
+    assert.equal(res.status, 200, p);
+    assert.equal(res.headers.get("x-robots-tag"), null, `${p} stays indexable`);
+  }
+  assert.equal((await get("/derp")).headers.get("x-robots-tag"), "noindex", "a /de lookalike is not a locale page (plain 404)");
+}
 
 const owner = {
   "/founder": "/who-owns-descall",

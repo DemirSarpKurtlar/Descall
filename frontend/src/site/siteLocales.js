@@ -15,7 +15,9 @@
  * has no twin of those pages yet (isMirrorPath(path, locale) is false for them).
  */
 import { ALL_LOCALES, getLocaleMeta } from "../i18n/registry.js";
-import { SITE_DRAFT_LOCALES, SITE_DRAFT_PAGE_GROUPS } from "./siteDraftLocales.js";
+import { SITE_DRAFT_LOCALES, SITE_DRAFT_PAGE_GROUPS, SITE_NOINDEX_LOCALES } from "./siteDraftLocales.js";
+
+export { SITE_NOINDEX_LOCALES };
 
 /** English pages that get a twin under every prefixed locale (/de, /de/features, ...). */
 export const SITE_MIRROR_PATHS = [
@@ -93,6 +95,21 @@ export const SITE_LOCALES = Object.freeze(siteLocaleIds());
 
 /** Served prefixed locales (de, es, ... once they leave the draft list). */
 export const PREFIXED_SITE_LOCALES = Object.freeze(SITE_LOCALES.filter((id) => !NAMED_LOCALES.has(id)));
+
+/**
+ * Served languages whose pages are in the search index (sitemaps, hreflang). A locale of
+ * SITE_NOINDEX_LOCALES (siteDraftLocales.js) is served but noindex,follow.
+ */
+export function indexedSiteLocaleIds({ locales = SITE_LOCALES, noindex = SITE_NOINDEX_LOCALES } = {}) {
+  return locales.filter((id) => !noindex.includes(id));
+}
+
+export const INDEXED_SITE_LOCALES = Object.freeze(indexedSiteLocaleIds());
+
+/** True for a served locale kept out of the index (SITE_NOINDEX_LOCALES). */
+export function isNoindexLocale(id) {
+  return SITE_NOINDEX_LOCALES.includes(id);
+}
 
 export function isSiteDraftLocale(id) {
   return SITE_DRAFT_LOCALES.includes(id);
