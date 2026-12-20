@@ -13,13 +13,15 @@
  *   invite        a member may enter while the room is locked / hidden
  *   closeRoom     "Odayı kapat" / empty room: voice ended, row + overwrites deleted, deleted event
  *   setCreator    channel settings "Geçici odalar" (MANAGE_CHANNELS on that channel)
+ *   onAccessChanged  the creator's (or its category's) overrides changed: rooms re-copy them
  *   onSeatJoined / onSeatLeft   hooks from socket/serverVoiceHandlers.js (seat map changes):
  *                 a room is "empty" only once its last seat is gone, i.e. after the 45 s seat
  *                 reconnect grace (a dropped member keeps the seat until then), then it waits
  *                 the creator's empty delay (never shorter than the 0.6 s fade) and closes. The
  *                 owner leaving hands the room to the person in it longest.
  *   start         leader sweeper (opsJobs "tempVoiceRoomsSweep"): rooms left without a timer
- *                 (node restart) close; 15 min between passes, skipped while the breaker is open.
+ *                 (node restart) are marked empty and close after their delay (at least the
+ *                 60 s orphan grace); 15 min between passes, skipped while the breaker is open.
  *
  * Sockets go only to people who can VIEW the room (lib/channelViewers.js) or to the user.
  */
@@ -52,6 +54,10 @@ const timers = new Map();
 const seenEmpty = new Set();
 /** Creator config cache (creatorId -> { at, config }) for the close delay. */
 const creatorCache = new Map();
+/** Rooms being closed right now: the seat hooks of their last seats stand down. */
+const closing = new Set();
+/** roomId -> timer that hands a fresh room on when its owner never took a seat. */
+const ownerChecks = new Map();
 
 function fail(status, code, message = code) {
   const err = new Error(message);
@@ -239,6 +245,16 @@ async function roomActor(room, actorId, action) {
 
 // ── open ────────────────────────────────────────────────────────────────────
 
+/**
+ * The caller's open room is handed back: when nobody sits in it (it may be closing, "now"
+ * is 0.6 s) it waits for the owner's join like a new room instead of closing under them.
+ */
+function reuse(io, row) {
+  noteChannel(row);
+  if (!seatedIds(row.id).length) schedule(io, row, model.LIMITS.pendingJoinMs);
+  return { room: row, reused: true };
+}
+
 async function openRoom({ io, serverId, creatorId, userId }) {
   await store.requireReady();
   const creator = await store.loadChannel(serverId, creatorId);
@@ -255,10 +271,7 @@ async function openRoom({ io, serverId, creatorId, userId }) {
   const mine = existing.find((r) => same(r.temp_owner_id, userId));
   if (mine) {
     const row = await store.loadChannel(serverId, mine.id);
-    if (row) {
-      noteChannel(row);
-      return { room: row, reused: true };
-    }
+    if (row) return reuse(io, row);
   }
 
   spend(`temp-room-create:${userId}`, model.LIMITS.creates);
@@ -269,10 +282,7 @@ async function openRoom({ io, serverId, creatorId, userId }) {
     const own = fresh.find((r) => same(r.temp_owner_id, userId));
     if (own) {
       const row = await store.loadChannel(serverId, own.id);
-      if (row) {
-        noteChannel(row);
-        return { room: row, reused: true };
-      }
+      if (row) return reuse(io, row);
     }
     if (fresh.length >= model.LIMITS.roomsPerServer) throw fail(409, "ROOMS_FULL", "This server has too many rooms open.");
     const siblings = fresh.filter((r) => same(r.temp_parent_id, creator.id));
@@ -472,6 +482,24 @@ async function transfer({ io, serverId, roomId, actorId = null, targetId, reason
   return next;
 }
 
+/**
+ * An invite (and the member row a locked / hidden room writes for it) only lifts the lock:
+ * the invited person must pass the creator's own rules (VIEW + CONNECT on the creator), or
+ * VIEW on the room itself once the creator is gone. Otherwise the owner could open a
+ * private creator's room to anyone. Refused like an unknown member (404).
+ */
+async function assertInvitable(room, targetId) {
+  const serverId = room.server_id;
+  const creator = room.temp_parent_id ? await store.loadChannel(serverId, room.temp_parent_id).catch(() => null) : null;
+  const perms = await resolveChannelPermissions(supabase, serverId, targetId, creator ? creator.id : room.id);
+  const ok =
+    perms.isMember &&
+    !perms.channelMissing &&
+    hasPermission(perms.bits, Permissions.VIEW_CHANNEL) &&
+    (!creator || hasPermission(perms.bits, Permissions.CONNECT));
+  if (!ok) throw fail(404, "MEMBER_NOT_FOUND", "Member not found in this server.");
+}
+
 async function invite({ io, serverId, roomId, actorId, targetId }) {
   await store.requireReady();
   const room = await roomOf(serverId, roomId);
@@ -479,6 +507,7 @@ async function invite({ io, serverId, roomId, actorId, targetId }) {
   if (same(actorId, targetId)) throw fail(400, "SELF", "You cannot invite yourself.");
   const target = await resolveMemberPermissions(supabase, serverId, targetId);
   if (!target.isMember) throw fail(404, "MEMBER_NOT_FOUND", "Member not found in this server.");
+  await assertInvitable(room, targetId);
   spend(`temp-room-action:${actorId}`, model.LIMITS.actions);
   const invited = [...new Set([...(room.temp_invited || []).map(String), String(targetId)])];
   if (invited.length > model.LIMITS.invitedMax) throw fail(409, "INVITES_FULL", "Too many people invited.");
@@ -505,9 +534,16 @@ async function closeRoom({ io, serverId, roomId, actorId = null, reason = "empty
     spend(`temp-room-action:${actorId}`, model.LIMITS.actions);
   }
   cancel(room.id);
+  cancelOwnerCheck(room.id);
   const viewers = await viewerIds(io, serverId, room.id);
-  if (io) require("../../socket/serverVoiceHandlers").endServerVoiceChannel(io, room.id, "temp_room_closed");
-  await store.deleteRoom(serverId, room.id);
+  closing.add(lower(room.id));
+  try {
+    if (io) require("../../socket/serverVoiceHandlers").endServerVoiceChannel(io, room.id, "temp_room_closed");
+    await store.deleteRoom(serverId, room.id);
+  } finally {
+    closing.delete(lower(room.id));
+  }
+  cancel(room.id);
   rooms.delete(lower(room.id));
   seenEmpty.delete(lower(room.id));
   clearChannelViewCache(serverId);
@@ -576,6 +612,57 @@ async function setCreator({ io, serverId, channelId, actorId, enabled, config: i
   return next;
 }
 
+// ── creator rules changed ─────────────────────────────────────────────────────
+
+/**
+ * Channel overrides changed (routes/servers.js notifyAccess). Rooms hold a copy of their
+ * creator's effective rules, so when the creator's own rules change, or its category's (it
+ * follows them while it has none of its own), every open room of it is re-copied and the
+ * normal access pass runs for the rooms (lists resync, seats that lost VIEW / CONNECT leave).
+ * Returns the number of rooms rebuilt. Never throws.
+ */
+async function onAccessChanged(io, serverId, { channelId = null, channelIds = null } = {}) {
+  const changed = new Set([channelId, ...(Array.isArray(channelIds) ? channelIds : [])].filter(Boolean).map(lower));
+  if (!serverId || !changed.size) return 0;
+  try {
+    if (!(await store.ready())) return 0;
+    const list = await store.listRooms(serverId);
+    if (!list.length) return 0;
+    const byCreator = new Map();
+    for (const r of list) {
+      const cid = lower(r.temp_parent_id);
+      if (!cid) continue;
+      if (!byCreator.has(cid)) byCreator.set(cid, []);
+      byCreator.get(cid).push(r);
+    }
+    const rebuilt = [];
+    for (const [cid, group] of byCreator) {
+      let hit = changed.has(cid);
+      if (!hit) {
+        const creator = await store.loadChannel(serverId, cid).catch(() => null);
+        hit = Boolean(creator?.parent_id && changed.has(lower(creator.parent_id)));
+      }
+      if (!hit) continue;
+      for (const r of group) {
+        if (changed.has(lower(r.id)) || closing.has(lower(r.id))) continue;
+        const row = await store.loadChannel(serverId, r.id).catch(() => null);
+        if (!row || !model.isTempRoom(row)) continue;
+        noteChannel(row);
+        await rebuildAccess(row);
+        rebuilt.push(String(row.id));
+      }
+    }
+    if (rebuilt.length) {
+      const { notifyServerAccessChanged } = require("../serverAccessRealtime");
+      void notifyServerAccessChanged(io, serverId, { channelIds: rebuilt });
+    }
+    return rebuilt.length;
+  } catch (err) {
+    console.warn("[TEMP_ROOMS] rules re-copy failed:", err?.message || err);
+    return 0;
+  }
+}
+
 // ── seat hooks ────────────────────────────────────────────────────────────────
 
 function cancel(channelId) {
@@ -625,10 +712,54 @@ function onSeatJoined(io, row, userId) {
       })
       .catch(() => {});
   }
-  // The owner left an emptying room and someone else came in: the room is theirs now.
-  if (userId != null && room.temp_owner_id && !same(room.temp_owner_id, userId) && !seatedIds(room.id).some((sid) => same(sid, room.temp_owner_id))) {
-    void transfer({ io, serverId: room.server_id, roomId: room.id, targetId: String(userId), reason: "owner_left" }).catch(() => {});
+  if (userId == null || !room.temp_owner_id) return;
+  if (same(room.temp_owner_id, userId)) {
+    cancelOwnerCheck(id);
+    return;
   }
+  if (seatedIds(room.id).some((sid) => same(sid, room.temp_owner_id))) return;
+  // A fresh room whose owner is still on the way (mic prompt, slow network): someone who
+  // clicks it first does not take it. If the owner never comes, the room passes on once the
+  // pending window is over.
+  const left = ownerPendingMs(room);
+  if (!room.temp_empty_since && left > 0) {
+    armOwnerCheck(io, room, left);
+    return;
+  }
+  // The owner left an emptying room (or never came) and someone is in it: the room goes to
+  // whoever has been in it longest (the newcomer when the room was empty).
+  const heir = model.pickNextOwner(seatedMembers(room.id), room.temp_owner_id) || String(userId);
+  void transfer({ io, serverId: room.server_id, roomId: room.id, targetId: heir, reason: "owner_left" }).catch(() => {});
+}
+
+/** Time left in a fresh room's wait for its owner's first seat (0 = over). */
+function ownerPendingMs(room, now = Date.now()) {
+  const created = Date.parse(room?.created_at || "") || 0;
+  if (!created) return 0;
+  return Math.max(0, created + model.LIMITS.pendingJoinMs - now);
+}
+
+function cancelOwnerCheck(roomId) {
+  const id = lower(roomId);
+  const t = ownerChecks.get(id);
+  if (t) clearTimeout(t);
+  ownerChecks.delete(id);
+}
+
+function armOwnerCheck(io, room, ms) {
+  const id = lower(room.id);
+  if (ownerChecks.has(id)) return;
+  const t = setTimeout(() => {
+    ownerChecks.delete(id);
+    const cur = rooms.get(id) || room;
+    if (closing.has(id) || !cur.temp_owner_id) return;
+    const seated = seatedMembers(cur.id);
+    if (!seated.length || seated.some((p) => same(p.id, cur.temp_owner_id))) return;
+    const heir = model.pickNextOwner(seated, cur.temp_owner_id);
+    if (heir) void transfer({ io, serverId: cur.server_id, roomId: cur.id, targetId: heir, reason: "owner_left" }).catch(() => {});
+  }, Math.max(0, ms) + 50);
+  t.unref?.();
+  ownerChecks.set(id, t);
 }
 
 /**
@@ -637,7 +768,7 @@ function onSeatJoined(io, row, userId) {
  */
 async function onSeatLeft(io, serverId, channelId, userId, remaining = []) {
   const id = lower(channelId);
-  if (!id || plain.has(id)) return;
+  if (!id || plain.has(id) || closing.has(id)) return;
   let room = rooms.get(id);
   try {
     if (!room) {
@@ -684,11 +815,33 @@ async function sweepOnce(io, now = Date.now()) {
       if (await closeIfEmpty(io, room.server_id, room.id)) closed += 1;
     } else if (verdict === "wait" && !seated) {
       seenNow.add(id);
+      // Left over without an empty mark (the node that held its seats restarted): mark it
+      // now and close it after its delay (at least the orphan grace for reconnects) instead
+      // of a second pass 15 minutes later. The timer re-checks the seats.
+      if (!room.temp_empty_since && orphanAge(room, now) && !closing.has(id)) {
+        const next = await store.updateChannel(room.server_id, room.id, { temp_empty_since: new Date(now).toISOString() }).catch(() => null);
+        if (next) {
+          noteChannel(next);
+          void emitChannel(io, next.server_id, next);
+        }
+        schedule(io, next || room, Math.max(model.closeDelayMs(config), orphanGraceMs()));
+      }
     }
   }
   seenEmpty.clear();
   for (const id of seenNow) seenEmpty.add(id);
   return { ready: true, closed };
+}
+
+/** A seatless room this old has outlived its owner's pending wait (sweepVerdict's own floor). */
+function orphanAge(room, now) {
+  const created = Date.parse(room?.created_at || "") || 0;
+  return now - created >= model.LIMITS.pendingJoinMs * 2;
+}
+
+function orphanGraceMs() {
+  const v = Number(process.env.TEMP_ROOMS_ORPHAN_GRACE_MS);
+  return Number.isFinite(v) && v >= 0 ? v : 60_000;
 }
 
 let sweepTimer = null;
@@ -722,6 +875,9 @@ function _reset() {
   plain.clear();
   for (const t of timers.values()) clearTimeout(t);
   timers.clear();
+  for (const t of ownerChecks.values()) clearTimeout(t);
+  ownerChecks.clear();
+  closing.clear();
   seenEmpty.clear();
   creatorCache.clear();
   store.forgetReady();
@@ -741,6 +897,7 @@ module.exports = {
   setCreator,
   onSeatJoined,
   onSeatLeft,
+  onAccessChanged,
   sweepOnce,
   start,
   isKnownRoom: (id) => rooms.has(lower(id)),

@@ -85,7 +85,7 @@ import { VOICE_LIST_COLLAPSED, visibleVoiceMembers } from "../../lib/voiceMember
 import { getChannelOverrides as getChannelOverridesForMove } from "../../api/servers";
 import { moveNeedsSyncChoice } from "../../lib/channelOverridesView";
 import { confirmMatches } from "../../lib/confirmFold";
-import { EMPTY_MS, FADE_MS, TVR_EVENTS, arrangeTempRooms, closingState, foldsFull, isTempCreator, isTempRoom, roomState, sameId as tvrSameId } from "../../lib/tempVoiceRooms.js";
+import { EMPTY_MS, FADE_MS, TVR_EVENTS, arrangeTempRooms, closingState, foldsFull, isTempCreator, isTempRoom, requestTempRoomOpen, roomState, sameId as tvrSameId } from "../../lib/tempVoiceRooms.js";
 import { CreatorTile, OwnerCrown, RoomCount } from "./tempRooms/TempRoomBits.jsx";
 // New desktop navigation (draft A, docs/design/desktop-nav/): server rail + server column.
 import DeskServerRail from "../layout/desknav/DeskServerRail.jsx";
@@ -2672,6 +2672,12 @@ function ChannelRow({
       requestRulesCard({ reason: "voice" });
       return;
     }
+    // "Oda oluştur": nobody sits there. Open (or reuse) the caller's own room and join that;
+    // joining the creator itself was refused by the server (TEMP_CREATOR) after the room opened.
+    if (tvrCreator) {
+      if (serverId) requestTempRoomOpen(serverId, channel);
+      return;
+    }
     onSelect?.();
     if (serverId && serverVoice?.join) Promise.resolve(serverVoice.join(serverId, channel)).catch(() => {});
   };
@@ -2786,7 +2792,8 @@ function ChannelRow({
               canManage={canManage}
               canAccess={canAccess}
               onJoin={joinVoiceFromMenu}
-              onOpenChat={() => {
+              // A creator has no chat of its own: selecting it opens a room and joins voice.
+              onOpenChat={tvrCreator ? null : () => {
                 onCloseMenu?.();
                 onSelect?.();
               }}

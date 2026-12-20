@@ -47,6 +47,7 @@ const LIMITS = Object.freeze({
 
 const TOKENS = Object.freeze(["{ad}", "{oyun}", "{say\u0131}"]);
 const DEFAULT_TEMPLATE = "{ad}'in odas\u0131";
+const TAG_RE = /\{ad\}'(?:n?[i\u0131u\u00fc]n)|\{ad\}|\{oyun\}|\{say\u0131\}/g;
 
 function cleanText(value, max) {
   return String(value ?? "")
@@ -108,13 +109,18 @@ function isTempRoom(row) {
 function renderName(template, { name = "", game = "", number = 1 } = {}) {
   const { trGenitive } = require("../trSuffix");
   const who = cleanText(name, 60) || "Oda";
-  let out = String(template || DEFAULT_TEMPLATE);
-  out = out.replace(/\{ad\}'(?:n?[i\u0131u\u00fc]n)/g, () => trGenitive(who));
-  out = out.split("{ad}").join(who);
   const g = cleanText(game, 40);
-  if (g) out = out.split("{oyun}").join(g);
-  else out = out.replace(/\s*[·\-|:,/]?\s*\{oyun\}\s*/g, " ");
-  out = out.split("{say\u0131}").join(String(Math.max(1, Number(number) || 1)));
+  let tpl = String(template || DEFAULT_TEMPLATE);
+  // No game: the tag goes with the separator before it ("Zeynep · {oyun}" -> "Zeynep").
+  if (!g) tpl = tpl.replace(/\s*[·\-|:,/]?\s*\{oyun\}\s*/g, " ");
+  const num = String(Math.max(1, Number(number) || 1));
+  // One pass over the template: a "{oyun}" typed into a name or a game stays text.
+  let out = tpl.replace(TAG_RE, (tag) => {
+    if (tag === "{oyun}") return g;
+    if (tag === "{say\u0131}") return num;
+    if (tag === "{ad}") return who;
+    return trGenitive(who); // {ad}'in / {ad}'nin / {ad}'ın ...
+  });
   out = cleanText(out, LIMITS.nameMax);
   return out || who;
 }

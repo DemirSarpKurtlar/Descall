@@ -123,13 +123,17 @@ export function foldsFull(room, members = []) {
 /** Mirror of the server's renderName, for the settings preview only. */
 export function previewName(template, { name = "Deniz", game = "", number = 1 } = {}) {
   const who = String(name || "").trim() || "Oda";
-  let out = String(template || DEFAULT_TEMPLATE);
-  out = out.replace(/\{ad\}'(?:n?[i\u0131u\u00fc]n)/g, () => trGenitive(who));
-  out = out.split("{ad}").join(who);
   const g = String(game || "").trim();
-  if (g) out = out.split("{oyun}").join(g);
-  else out = out.replace(/\s*[·\-|:,/]?\s*\{oyun\}\s*/g, " ");
-  out = out.split("{say\u0131}").join(String(Math.max(1, Number(number) || 1)));
+  let tpl = String(template || DEFAULT_TEMPLATE);
+  if (!g) tpl = tpl.replace(/\s*[·\-|:,/]?\s*\{oyun\}\s*/g, " ");
+  const num = String(Math.max(1, Number(number) || 1));
+  // One pass over the template, like the server: tags inside a name or a game stay text.
+  const out = tpl.replace(/\{ad\}'(?:n?[i\u0131u\u00fc]n)|\{ad\}|\{oyun\}|\{say\u0131\}/g, (tag) => {
+    if (tag === "{oyun}") return g;
+    if (tag === "{say\u0131}") return num;
+    if (tag === "{ad}") return who;
+    return trGenitive(who);
+  });
   return out.replace(/\s+/g, " ").trim().slice(0, 100) || who;
 }
 

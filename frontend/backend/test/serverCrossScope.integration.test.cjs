@@ -529,6 +529,22 @@ async function run() {
       assert.ok(rows("server_channels").find((c) => c.id === "cB-maker").temp_creator);
     });
 
+    await check("temp voice rooms: own server's route with another server's member / channel ids → refused, untouched", async () => {
+      // Erin is a member of srv-A only: Bob's room in srv-B cannot take her in any way.
+      for (const action of ["invite", "kick", "transfer"]) {
+        const r = await call("bob", "POST", `/servers/srv-B/temp-rooms/cB-room/${action}`, { userId: "u-erin" });
+        assert.equal(r.status, 404, `${action} of a member of another server: ${r.status}`);
+      }
+      const room = rows("server_channels").find((c) => c.id === "cB-room");
+      assert.deepEqual(room.temp_invited || [], []);
+      assert.equal(room.temp_owner_id, "u-bob");
+      // A channel of srv-A as srv-B's creator or as the category rooms open in.
+      assert.equal((await call("bob", "POST", "/servers/srv-B/temp-rooms", { creatorId: "cA-voice" })).status, 404);
+      const cat = await call("bob", "PUT", "/servers/srv-B/channels/cB-maker/temp-creator", { enabled: true, config: { template: "{ad}", placement: "category", categoryId: "cA-text" } });
+      assert.equal(cat.status, 400, JSON.stringify(cat.body));
+      assert.equal(rows("server_channels").find((c) => c.id === "cB-maker").temp_creator?.categoryId ?? null, null);
+    });
+
     // ---- Permission resolver
     await check("resolveChannelPermissions on a channel of another server grants nothing", async () => {
       const owner = await resolveChannelPermissions(fake, "srv-A", "u-alice", "cB-secret");
