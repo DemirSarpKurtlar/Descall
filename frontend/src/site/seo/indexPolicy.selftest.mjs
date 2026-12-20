@@ -13,7 +13,7 @@ import {
 } from "./indexPolicy.js";
 import { PUBLIC_ROUTES, routeMeta, routeMetaForLocale } from "../seoConfig.js";
 import { allSitemapEntries, indexableRoutes } from "../sitemapCatalog.js";
-import { PREFIXED_SITE_LOCALES, withLocalePrefix } from "../siteLocales.js";
+import { INDEXED_SITE_LOCALES, PREFIXED_SITE_LOCALES, SITE_LOCALES, SITE_NOINDEX_LOCALES, withLocalePrefix } from "../siteLocales.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -23,9 +23,25 @@ for (const p of Object.keys(NOINDEX_FOLLOW_PAGES)) {
   assert.ok(isNoindexFollowPath(`${p}/`), `${p}/`);
   for (const id of PREFIXED_SITE_LOCALES) assert.ok(isNoindexFollowPath(withLocalePrefix(p, id)), `${id} ${p}`);
 }
-for (const p of ["/", "/tr", "/download", "/terms", "/de/terms", "/contact", "/statusx", "/blog/status"]) {
+for (const p of ["/", "/tr", "/download", "/terms", "/contact", "/statusx", "/blog/status", "/tr/discord-alternatifi", "/derp", "/design"]) {
   assert.ok(!isNoindexFollowPath(p), `${p} stays indexable`);
 }
+
+// SEO round 2 (Dec 2026): every page of a SITE_NOINDEX_LOCALES language is noindex,follow,
+// the locale stays served (routes, picker). Removing an id brings its pages back.
+assert.deepEqual(SITE_NOINDEX_LOCALES, ["de", "es", "fr", "pt-BR", "ru"]);
+assert.deepEqual(INDEXED_SITE_LOCALES, ["en", "tr"], "only English and Turkish are indexed");
+for (const id of SITE_NOINDEX_LOCALES) {
+  assert.ok(SITE_LOCALES.includes(id), `${id} is still served`);
+  for (const p of ["/", "/terms", "/faq", "/blog/discord-competitors", "/apps-like-discord"]) {
+    assert.ok(isNoindexFollowPath(withLocalePrefix(p, id)), `${id} ${p} is noindex,follow`);
+  }
+}
+assert.ok(!isNoindexFollowPath("/de/terms", { noindexLocales: [] }), "the switch is per locale: an empty list indexes /de/terms again");
+assert.ok(!isNoindexFollowPath("/es/faq", { noindexLocales: ["de"] }), "only the listed locales are noindex");
+const localeRoutes = PUBLIC_ROUTES.filter((r) => PREFIXED_SITE_LOCALES.some((id) => r.path === withLocalePrefix("/", id) || r.path.startsWith(`${withLocalePrefix("/", id)}/`)));
+assert.ok(localeRoutes.length >= 145, `the mirror pages are still routes (${localeRoutes.length})`);
+assert.ok(localeRoutes.every((r) => r.noindexFollow), "every mirror page is flagged noindex,follow");
 
 // Routes: flagged, still public (prerendered), out of every sitemap.
 const flagged = PUBLIC_ROUTES.filter((r) => r.noindexFollow).map((r) => r.path);

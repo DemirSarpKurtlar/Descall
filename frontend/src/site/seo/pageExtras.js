@@ -25,9 +25,7 @@ const TR_HUBS = [
   { to: "/tr/discord-alternatifleri", label: "Discord alternatifleri karşılaştırması" },
   { to: "/tr/discord-acildi-mi", label: "Discord açıldı mı? Son haberler" },
   { to: "/tr/turk-sohbet-uygulamasi", label: "Türkiye’de geliştirilen sohbet uygulaması" },
-  { to: "/tr/discord-yerine-ne-kullanilir", label: "Discord yerine ne kullanılır?" },
   { to: "/tr/sesli-sohbet-uygulamasi", label: "Sesli sohbet uygulaması" },
-  { to: "/tr/oyuncu-sohbet-uygulamasi", label: "Oyuncu sohbet uygulaması" },
   // 13 Kasım 2026 sayfaları (seo/trLandingsNov13.js).
   { to: "/tr/sesli-sohbet-programi", label: "Oyun için sesli sohbet programı" },
   { to: "/tr/ucretsiz-grup-sesli-arama", label: "Ücretsiz grup sesli arama" },

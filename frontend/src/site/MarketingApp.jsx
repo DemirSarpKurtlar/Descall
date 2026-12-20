@@ -412,9 +412,7 @@ function MarketingAppSite({
         <Route path="/tr/discord-alternative" element={<Navigate to="/tr/discord-alternatifi" replace />} />
         <Route path="/tr/discord-alternatifi" element={withLayout(TrLandingPage, openAuth)} />
         <Route path="/tr/turk-sohbet-uygulamasi" element={withLayout(TrLandingPage, openAuth)} />
-        <Route path="/tr/discord-yerine-ne-kullanilir" element={withLayout(TrLandingPage, openAuth)} />
         <Route path="/tr/sesli-sohbet-uygulamasi" element={withLayout(TrLandingPage, openAuth)} />
-        <Route path="/tr/oyuncu-sohbet-uygulamasi" element={withLayout(TrLandingPage, openAuth)} />
         <Route path="/tr/discord-acildi-mi" element={withLayout(TrLandingPage, openAuth)} />
         <Route path="/tr/discord-alternatifleri" element={withLayout(TrLandingPage, openAuth)} />
         {/* 13 Kasım 2026 (seo/trLandingsNov13.js) */}

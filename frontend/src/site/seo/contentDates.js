@@ -68,10 +68,14 @@ export const PAGE_UPDATED = {
   // 2026-12-15: /tr/download title and description.
   "/tr/download": "2026-12-15",
   "/tr/compare/discord": "2026-11-06",
-  "/tr/blog": "2026-11-13",
+  // 2026-12-20: the Turkish best-discord-alternatives-2026 and discord-competitors posts left
+  // the list (merged into /tr/discord-alternatifleri).
+  "/tr/blog": "2026-12-20",
   // Turkish landings whose title or copy changed after TR_LANDING_UPDATED.
   // 2026-12-20: discord-alternatifi, turk-sohbet-uygulamasi (H1 too), sesli-sohbet-uygulamasi
   // and discord-acildi-mi back on their pre-15 Dec titles and descriptions (seo/trMeta.js).
+  // 2026-12-20 (second round): /tr/discord-acildi-mi sources re-reviewed (Milli Gazete
+  // 14 Dec 2026, Habertürk 8 Jun 2026), DISCORD_TR_STATUS_CHECKED moved to the same day.
   // 2026-12-15: titles <= 55 characters for phones and descriptions matched to the Search
   // Console queries (yerli / Türk yapımı Discord, sesli sohbet uygulaması, Discord açıldı
   // mı); /tr/turk-sohbet-uygulamasi H1 and both alternatives' first sentence. The
@@ -85,9 +89,10 @@ export const PAGE_UPDATED = {
   // 2026-11-07: guide links added to their related lists (second content round).
   "/tr/discord-alternatifi": "2026-12-20",
   "/tr/turk-sohbet-uygulamasi": "2026-12-20",
-  "/tr/discord-yerine-ne-kullanilir": "2026-11-13",
-  "/tr/oyuncu-sohbet-uygulamasi": "2026-11-13",
-  "/tr/discord-alternatifleri": "2026-11-13",
+  // 2026-12-20: /tr/discord-yerine-ne-kullanilir and the Turkish best-discord-alternatives-2026
+  // and discord-competitors posts merged into /tr/discord-alternatifleri (their sections and
+  // FAQ added); /tr/oyuncu-sohbet-uygulamasi merged into /tr/sesli-sohbet-programi (below).
+  "/tr/discord-alternatifleri": "2026-12-20",
   "/tr/sesli-sohbet-uygulamasi": "2026-12-20",
   "/tr/discord-acildi-mi": "2026-12-20",
   // 2026-11-13: Turkish keyword-gap pages (seo/trLandingsNov13.js, docs/seo/keyword-map-tr.md).
@@ -98,6 +103,8 @@ export const PAGE_UPDATED = {
   "/tr/minecraft-sesli-sohbet": "2026-11-27",
   "/tr/cs2-sesli-sohbet": "2026-11-27",
   "/tr/lol-sesli-sohbet": "2026-11-27",
+  // 2026-12-20: /tr/oyuncu-sohbet-uygulamasi merged in (clan / team sections and FAQ).
+  "/tr/sesli-sohbet-programi": "2026-12-20",
   // Public server directory (item 8): the page copy, not the server list, sets the date.
   ...Object.fromEntries(directoryPagePaths().map((p) => [p, DIRECTORY_COPY_UPDATED])),
 };

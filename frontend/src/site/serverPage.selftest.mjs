@@ -136,7 +136,11 @@ const GOOGLEBOT = { "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http
   assert.equal(meta(html, "property", "og:image:width"), "1200");
   assert.equal(meta(html, "name", "twitter:card"), "summary_large_image");
   assert.equal(meta(html, "name", "apple-itunes-app"), "app-id=6820558264, app-argument=https://descall.com/s/anadolucraft");
-  assert.equal(meta(html, "property", "og:description"), "Sakin survival. &lt;script&gt;alert(1)&lt;/script&gt;", "description from the server text, escaped");
+  assert.equal(
+    meta(html, "property", "og:description"),
+    "Sakin survival. &lt;script&gt;alert(1)&lt;/script&gt;. Kanallar: 1 yazı, 1 ses. Ses odaları: Lobi. Yaklaşan etkinlik: 1. Katılmak ücretsiz.",
+    "description from the server text, escaped, then the page's own facts (short text)",
+  );
   assert.ok(!/<script>alert/.test(html), "no injected script");
   assert.ok(html.includes("Anadolu &lt;Craft&gt; &amp; &quot;Co&quot;"), "name escaped");
   // Scripts: JSON-LD + JSON data + one same-origin file (the site CSP forbids inline scripts).
@@ -264,6 +268,29 @@ const GOOGLEBOT = { "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http
   const m = sp.pageMeta(bare, "en");
   assert.equal(m.title, 'Anadolu <Craft> & "Co" · Join on Descall');
   assert.ok(m.description.includes("Free to join"));
+  // Thin pages: a short owner text grows from the page's own data to 140-160 characters.
+  const thin = {
+    ...bare,
+    description: "Truva Online resmi topluluğu. Antik Mitolojik MMORPG. truvaonline.com",
+    channels: {
+      text: Array.from({ length: 23 }, (_, i) => ({ id: `t${i}`, name: `kanal-${i}` })),
+      voice: ["Lobi", "Oyun", "Beşli Ekip", "AFK / Takılma", "Turnuva Sahnesi"].map((name, i) => ({ id: `v${i}`, name, count: 0 })),
+    },
+  };
+  for (const lang of copy.PAGE_LANGS) {
+    const d = sp.pageMeta(thin, lang).description;
+    assert.ok(d.length >= sp.DESC_MIN && d.length <= sp.DESC_MAX, `${lang}: thin description ${d.length} chars`);
+    assert.ok(d.startsWith(thin.description) && d.includes("23") && d.includes("Lobi"), `${lang}: built from the page data`);
+    assert.ok(d.endsWith(copy.PAGE_COPY[lang].descJoin), `${lang}: ends with the join line`);
+  }
+  assert.equal(
+    sp.pageMeta(thin, "tr").description,
+    "Truva Online resmi topluluğu. Antik Mitolojik MMORPG. truvaonline.com. Kanallar: 23 yazı, 5 ses. Ses odaları: Lobi, Oyun, Beşli Ekip. Katılmak ücretsiz.",
+  );
+  const long = { ...thin, description: "x".repeat(150) };
+  assert.equal(sp.pageMeta(long, "en").description, long.description, "a long owner text stays as written");
+  assert.equal(sp.pageMeta({ ...thin, seo: { description: "Owner SEO text" } }, "en").description, "Owner SEO text", "owner SEO text wins");
+  assert.ok(sp.pageMeta({ ...bare, channels: thin.channels }, "en").description.length <= sp.DESC_MAX, "default line + facts stay within the cap");
   const html = sp.renderServerPage(bare, { lang: "en" });
   for (const gone of ['data-s="count"', 'data-s="chan"', 'data-s="ev"', 'data-s="rules"', 'data-s="pin"', 'data-s="tags"', 'class="box qrbox"', 'data-s="desc"']) {
     assert.ok(!html.includes(gone), `hidden section absent: ${gone}`);

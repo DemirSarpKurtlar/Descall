@@ -93,10 +93,15 @@ const PERMANENT_REDIRECTS = {
   "/blog/discord-alternative-for-communities-guide": "/discord-alternative-for-communities",
   "/blog/migrate-from-discord-to-descall": "/discord-replacement",
   "/tr/blog/discord-vs-descall": "/tr/compare/discord",
-  "/tr/blog/apps-like-discord": "/tr/discord-yerine-ne-kullanilir",
+  "/tr/blog/apps-like-discord": "/tr/discord-alternatifleri",
   "/tr/blog/voice-chat-alternative-to-discord": "/tr/sesli-sohbet-uygulamasi",
   "/tr/blog/discord-alternative-for-communities-guide": "/tr/discord-alternatifi",
   "/tr/blog/migrate-from-discord-to-descall": "/tr/discord-alternatifi",
+  // Turkish pages consolidated on 20 Dec 2026 (TR_CONSOLIDATED_PAGES in mergedPages.js).
+  "/tr/discord-yerine-ne-kullanilir": "/tr/discord-alternatifleri",
+  "/tr/blog/best-discord-alternatives-2026": "/tr/discord-alternatifleri",
+  "/tr/blog/discord-competitors": "/tr/discord-alternatifleri",
+  "/tr/oyuncu-sohbet-uygulamasi": "/tr/sesli-sohbet-programi",
   "/de/blog/discord-vs-descall": "/de/compare/discord",
   "/de/blog/apps-like-discord": "/de/apps-like-discord",
   "/de/blog/voice-chat-alternative-to-discord": "/de/discord-alternative-for-voice-chat",
@@ -123,6 +128,19 @@ const PERMANENT_REDIRECTS = {
   "/ru/blog/discord-alternative-for-communities-guide": "/ru/discord-alternative-for-communities",
   "/ru/blog/migrate-from-discord-to-descall": "/ru/discord-replacement",
 };
+
+/**
+ * Site languages served but kept out of the search index (SEO round 2, Dec 2026). Same list
+ * as SITE_NOINDEX_LOCALES in src/site/siteDraftLocales.js (pagesWorkerRoutes.selftest.mjs
+ * keeps them equal). The prerendered pages carry the noindex meta too; the header also
+ * covers crawlers that read only the response headers.
+ */
+const NOINDEX_LOCALE_PREFIXES = ["/de", "/es", "/fr", "/pt-br", "/ru"];
+
+function isNoindexLocalePath(path) {
+  const p = String(path || "/").toLowerCase();
+  return NOINDEX_LOCALE_PREFIXES.some((prefix) => p === prefix || p.startsWith(`${prefix}/`));
+}
 
 /** Removed surfaces: old links land on the home page (kept in sync with _redirects). */
 const RETIRED_TO_HOME = ["/dimaai", "/play", "/lfg", "/valorant", "/riot", "/discord-alternative-for-lfg", "/blog/best-discord-alternative-for-lfg"];
@@ -477,7 +495,11 @@ export default {
     }
 
     const found = await env.ASSETS.fetch(request);
-    if (found.status !== 404) return withSecurity(found, { immutable: isHashedAsset(url.pathname) });
+    if (found.status !== 404) {
+      const out = withSecurity(found, { immutable: isHashedAsset(url.pathname) });
+      if (isNoindexLocalePath(path)) out.headers.set("x-robots-tag", "noindex, follow");
+      return out;
+    }
 
     // SEO round 2 (Nov 2026): one URL per page in letter case too. /Features or /TR/Blog
     // 301 to the lower-case page when that page exists. Only for page paths (no file

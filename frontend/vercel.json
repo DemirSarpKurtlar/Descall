@@ -145,7 +145,7 @@
     },
     {
       "source": "/tr/blog/apps-like-discord",
-      "destination": "/tr/discord-yerine-ne-kullanilir",
+      "destination": "/tr/discord-alternatifleri",
       "statusCode": 301
     },
     {
@@ -161,6 +161,26 @@
     {
       "source": "/tr/blog/migrate-from-discord-to-descall",
       "destination": "/tr/discord-alternatifi",
+      "statusCode": 301
+    },
+    {
+      "source": "/tr/discord-yerine-ne-kullanilir",
+      "destination": "/tr/discord-alternatifleri",
+      "statusCode": 301
+    },
+    {
+      "source": "/tr/blog/best-discord-alternatives-2026",
+      "destination": "/tr/discord-alternatifleri",
+      "statusCode": 301
+    },
+    {
+      "source": "/tr/blog/discord-competitors",
+      "destination": "/tr/discord-alternatifleri",
+      "statusCode": 301
+    },
+    {
+      "source": "/tr/oyuncu-sohbet-uygulamasi",
+      "destination": "/tr/sesli-sohbet-programi",
       "statusCode": 301
     },
     {

@@ -5,6 +5,7 @@
  * under its own prefix (/de, /pt-br, see siteLocales.js).
  */
 import {
+  INDEXED_SITE_LOCALES,
   PREFIXED_SITE_LOCALES,
   SITE_LOCALES,
   isMirrorPath,
@@ -15,6 +16,7 @@ import {
   withLocalePrefix,
 } from "./siteLocales.js";
 import { directoryTwinPath } from "./directory/directoryPaths.js";
+import { TR_MERGED_BLOG_SLUGS } from "./seo/mergedPages.js";
 
 export const TR_LOCALE_PREFIX = "/tr";
 
@@ -81,10 +83,11 @@ export function hreflangPair(pathname = "/") {
   const raw = cleanPath(pathname);
   const pair = HREFLANG_PAIRS.find((item) => item.en === raw || item.tr === raw);
   if (pair) return pair;
+  // Turkish posts merged into a Turkish hub (seo/mergedPages.js) have no twin any more.
   let m = raw.match(/^\/blog\/([a-z0-9-]+)$/);
-  if (m) return { en: raw, tr: `/tr/blog/${m[1]}` };
+  if (m) return TR_MERGED_BLOG_SLUGS.includes(m[1]) ? null : { en: raw, tr: `/tr/blog/${m[1]}` };
   m = raw.match(/^\/tr\/blog\/([a-z0-9-]+)$/);
-  if (m) return { en: `/blog/${m[1]}`, tr: raw };
+  if (m) return TR_MERGED_BLOG_SLUGS.includes(m[1]) ? null : { en: `/blog/${m[1]}`, tr: raw };
   return null;
 }
 
@@ -192,9 +195,11 @@ export function destinationForLocale(pathname = "/", locale = "en", { locales = 
 /**
  * hreflang set of a page: [{ hreflang, path }] for every language that has a real
  * translation, plus x-default (English). Empty when the page exists in one language.
- * Turkish pairs keep their Turkish URLs.
+ * Turkish pairs keep their Turkish URLs. The default set is the INDEXED languages: a
+ * served language of SITE_NOINDEX_LOCALES (noindex,follow, Dec 2026) is in no hreflang
+ * set, so a page of it gets none and en / tr / x-default stay reciprocal.
  */
-export function hreflangAlternates(pathname = "/", { locales = SITE_LOCALES, pageDrafts } = {}) {
+export function hreflangAlternates(pathname = "/", { locales = INDEXED_SITE_LOCALES, pageDrafts } = {}) {
   const base = englishPathFor(pathname, { locales });
   if (!base) return [];
   const out = [{ hreflang: "en", path: base }];
@@ -210,4 +215,4 @@ export function hreflangAlternates(pathname = "/", { locales = SITE_LOCALES, pag
   return out;
 }
 
-export { PREFIXED_SITE_LOCALES, SITE_LOCALES };
+export { INDEXED_SITE_LOCALES, PREFIXED_SITE_LOCALES, SITE_LOCALES };
