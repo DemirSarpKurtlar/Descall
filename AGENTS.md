@@ -1,5 +1,7 @@
 # AGENTS.md
 
+**Owner communication (owner rule, 20 Dec 2026):** always talk to the owner in Turkish (short bullets, emojis in chat only), see `.claude/skills/turkce-konus/SKILL.md`. Code, commits and PR bodies keep their usual language; no emojis in the product.
+
 ## Cursor Cloud specific instructions
 
 ### Auth
