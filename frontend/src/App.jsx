@@ -1,6 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dmStreakStore";
 import { attachStoriesSocket, openStoryViewer, resetStories } from "./lib/stories/store";
+import { attachUnreadMarksSocket, clearUnreadMark, getUnreadMark, loadUnreadMarks, markUnread as markUnreadStore, noteUnreadMarkMessage, resetUnreadMarks, restoreUnreadMark, syncUnreadMarkLoaded, unreadMarksReady, useUnreadMarks } from "./lib/unreadMarksStore";
+import { markKey as unreadMarkKey, overlayCounts as overlayUnreadMarks } from "./lib/unreadMarks";
 import { storyIdFromSearch, storyNotificationTarget } from "./lib/stories/links";
 import { pokePreviewToken, storyReactPreviewToken } from "./lib/listPreview";
 import { notePokeRefused, clearPoke, confirmPoke, pendingPokePeer, _resetPokeState } from "./components/streaks/pokeState.js";
@@ -171,6 +173,7 @@ import { isCasinoSlash } from "./lib/casinoCommands";
 import { isDmSlashCommand } from "./lib/slashCommands";
 import { isNativeIOS } from "./lib/platform";
 import { hapticError, hapticImpactMedium, hapticSuccess } from "./lib/fluid/haptics";
+import { EnvelopeSimple as MarkUnreadToastIcon } from "./components/ui/Icon.jsx";
 import { resolveMessageDeleted, resolveMessageDeleteFailed } from "./lib/messageDeleteFeedback";
 import { trackMessageEdit, resolveMessageEdited, resolveMessageEditFailed, cancelMessageEdit } from "./lib/messageEditFeedback";
 import { GlassConfirmHost } from "./components/ui/GlassConfirm";
@@ -749,6 +752,12 @@ export default function App() {
   const [dmPrefs, setDmPrefs] = useState(() => readCachedDmPrefs(normalizeUser(getUser())?.id));
   const [groupUnread, setGroupUnread] = useState({});
   const [channelUnread, setChannelUnread] = useState({});
+  // "Okunmadı olarak işaretle" (draft A): the user's marks laid over the unread counts for
+  // every badge (lists, rail, tab bar, tray, widgets). The raw counts stay as they are.
+  const unreadMarks = useUnreadMarks();
+  const dmUnreadShown = useMemo(() => overlayUnreadMarks(dmUnread, unreadMarks, "dm"), [dmUnread, unreadMarks]);
+  const groupUnreadShown = useMemo(() => overlayUnreadMarks(groupUnread, unreadMarks, "group"), [groupUnread, unreadMarks]);
+  const channelUnreadShown = useMemo(() => overlayUnreadMarks(channelUnread, unreadMarks, "channel"), [channelUnread, unreadMarks]);
   const [dmLastActivity, setDmLastActivity] = useState({});
   const [groupLastActivity, setGroupLastActivity] = useState({});
   const [dmPreviews, setDmPreviews] = useState({});
@@ -766,7 +775,7 @@ export default function App() {
   const earlyListsFetchRef = useRef(null);
   const [groupsLoaded, setGroupsLoaded] = useState(false);
   const [messagesLoading, setMessagesLoading] = useState(false);
-  const [unreadMarker, setUnreadMarker] = useState(null); // { key, count }
+  const [unreadMarker, setUnreadMarker] = useState(null); // { key, count, fromId? }
   const [friendNotice, setFriendNotice] = useState("");
   const [notifPermission, setNotifPermission] = useState(() => notificationService.getPermissionState());
   const [socketApi, setSocketApi] = useState(null);
@@ -1024,6 +1033,14 @@ export default function App() {
   useEffect(() => {
     if (!socketApi || !me?.id) return undefined;
     return attachStoriesSocket(socketApi, me.id);
+  }, [socketApi, me?.id]);
+  // "Okunmadı olarak işaretle" (draft A, lib/unreadMarksStore.js): marks load once signed in,
+  // stay live through unread:mark (other tabs / devices) and reload on every reconnect.
+  useEffect(() => {
+    if (!me?.id) return undefined;
+    void loadUnreadMarks();
+    if (!socketApi) return undefined;
+    return attachUnreadMarksSocket(socketApi);
   }, [socketApi, me?.id]);
   // Push / web push / universal link `/?story=<id>` opens the viewer on that story (once signed in).
   useEffect(() => {
@@ -1291,6 +1308,7 @@ export default function App() {
       ...prev,
       [channelId]: (prev[channelId] || 0) + 1,
     }));
+    noteUnreadMarkMessage(unreadMarkKey("channel", channelId));
   }, []);
   const bumpChannelUnreadRef = useRef(bumpChannelUnread);
   bumpChannelUnreadRef.current = bumpChannelUnread;
@@ -2707,6 +2725,8 @@ export default function App() {
           }));
         }
         if (activeDmRef.current?.id !== convWith) {
+          // A marked chat (draft A) counts the new message too.
+          noteUnreadMarkMessage(unreadMarkKey("dm", convWith));
           // "Sessiz gönder" (share sheet): unread, but no sound and no notification.
           if (normalizedMsg.type !== "call_summary" && !storyReactDm && !pref?.muted && allowNotify("dm", convWith) && !message?.silent) {
             playUiSound("message");
@@ -2929,6 +2949,7 @@ export default function App() {
       if (!isFromMe && isBlockedByMe(normalized.from?.id)) return;
       if (!isFromMe && !isActiveGroup) {
         setGroupUnread((prev) => ({ ...prev, [groupId]: (prev[groupId] || 0) + 1 }));
+        noteUnreadMarkMessage(unreadMarkKey("group", groupId));
         // "Sessiz gönder" (share sheet): counted as unread, no sound, no notification.
         if (message?.silent) return;
         if (allowNotify("group", groupId)) playUiSound("message");
@@ -3824,6 +3845,7 @@ export default function App() {
     chatCacheLiveRef.current = false;
     resetDmStreaks();
     resetStories();
+    resetUnreadMarks();
     _resetPokeState();
     // Bump epoch so any in-flight getMe/socket reconnect cannot restore the session.
     sessionEpochRef.current += 1;
@@ -4239,6 +4261,102 @@ export default function App() {
       cancelled = true;
     };
   }, [activeView, activeServer?.id, activeChannel?.id, activeChannel?.type]);
+
+  // "Okunmadı olarak işaretle" (draft A "Çizgi taşınır", lib/unreadMarksStore.js).
+  // The open chat as a mark target, and its mark while it has one.
+  const activeMarkTarget = useMemo(() => {
+    if (activeDmUser?.id) return { kind: "dm", id: String(activeDmUser.id) };
+    if (activeGroup?.id) return { kind: "group", id: String(activeGroup.id) };
+    if (activeView === "servers" && activeChannel?.id && activeServer?.id && isTextLikeChannel(activeChannel)) {
+      return { kind: "channel", id: String(activeChannel.id), serverId: String(activeServer.id) };
+    }
+    return null;
+  }, [activeDmUser?.id, activeGroup?.id, activeView, activeChannel?.id, activeChannel?.type, activeServer?.id]);
+  const activeMarkKey = activeMarkTarget ? unreadMarkKey(activeMarkTarget.kind, activeMarkTarget.id) : null;
+  const activeMark = activeMarkKey ? unreadMarks[activeMarkKey] || null : null;
+  const activeMarkTargetRef = useRef(null);
+  activeMarkTargetRef.current = activeMarkTarget;
+  // Entering a marked chat reads it the normal way: the line stays above the marked
+  // message for this visit and the mark goes (on every device). A mark made while the
+  // chat is open stays until the chat is left and entered again, or "Okundu işaretle".
+  const enteredMarkKeyRef = useRef(null);
+  useEffect(() => {
+    if (enteredMarkKeyRef.current === activeMarkKey) return;
+    enteredMarkKeyRef.current = activeMarkKey;
+    if (!activeMarkKey) return;
+    const m = getUnreadMark(activeMarkKey);
+    if (!m) return;
+    setUnreadMarker((prev) => ({
+      key: activeMarkKey,
+      count: Math.max(m.count || 1, prev?.key === activeMarkKey ? prev.count || 0 : 0),
+      fromId: m.fromId,
+      fromAt: m.fromAt,
+    }));
+    void clearUnreadMark({ kind: m.kind, id: m.id, serverId: m.serverId });
+  }, [activeMarkKey]);
+  // The open marked chat's badge follows its loaded messages.
+  const activeMarkMessages = !activeMarkTarget
+    ? null
+    : activeMarkTarget.kind === "dm"
+      ? dmByUserId[activeMarkTarget.id]
+      : activeMarkTarget.kind === "group"
+        ? groupMessagesById[activeMarkTarget.id]
+        : channelMessagesById[activeMarkTarget.id];
+  useEffect(() => {
+    if (!activeMarkKey || !activeMark || !Array.isArray(activeMarkMessages)) return;
+    syncUnreadMarkLoaded(activeMarkKey, activeMarkMessages, myIdRef.current);
+  }, [activeMarkKey, activeMark?.fromId, activeMarkMessages]);
+  const markMsgsRef = useRef({});
+  markMsgsRef.current = { dm: dmByUserId, group: groupMessagesById, channel: channelMessagesById };
+  /** Mark a chat unread from `message` (null = the whole chat). Phones get the draft's banner. */
+  const markChatUnread = useCallback(async (target, message = null) => {
+    if (!target) return { ok: false };
+    const messages = markMsgsRef.current[target.kind]?.[target.id];
+    const res = await markUnreadStore(target, { message, messages, myId: myIdRef.current });
+    if (!res.ok) {
+      if (res.code !== "not_ready") { hapticError(); toast(t("mku.failed"), "error"); }
+      return res;
+    }
+    hapticSuccess();
+    if (appIsMobile) {
+      toast(t("mku.doneTitle"), "info", {
+        subtitle: t("mku.doneSub"),
+        icon: MarkUnreadToastIcon,
+        className: "mku-toast",
+        actionLabel: t("mku.undo"),
+        action: "undo",
+        testId: "mku-toast",
+        onOpen: () => { void restoreUnreadMark(target, res.prev); },
+      });
+    }
+    return res;
+  }, [appIsMobile, t, toast]);
+  const markActiveMessageUnread = useCallback((message) => {
+    void markChatUnread(activeMarkTargetRef.current, message);
+  }, [markChatUnread]);
+  const markActiveChatRead = useCallback(() => {
+    const target = activeMarkTargetRef.current;
+    if (target) void clearUnreadMark(target);
+    setUnreadMarker(null);
+  }, []);
+  // List rows (DM / group / channel): mark the whole chat, or read a marked one.
+  useEffect(() => {
+    const onMark = (e) => {
+      const d = e?.detail || {};
+      if (!d.kind || !d.id) return;
+      const target = { kind: d.kind, id: String(d.id), serverId: d.serverId ? String(d.serverId) : null };
+      if (d.read) {
+        void clearUnreadMark(target);
+        if (activeMarkTargetRef.current && unreadMarkKey(target.kind, target.id) === unreadMarkKey(activeMarkTargetRef.current.kind, activeMarkTargetRef.current.id)) setUnreadMarker(null);
+        if (target.kind === "group") setGroupUnread((u) => { if (!u[target.id]) return u; const n = { ...u }; delete n[target.id]; return n; });
+        if (target.kind === "channel") window.dispatchEvent(new CustomEvent("descall:server-mark-read", { detail: { channelIds: [target.id] } }));
+        return;
+      }
+      void markChatUnread(target, null);
+    };
+    window.addEventListener("descall:mark-unread", onMark);
+    return () => window.removeEventListener("descall:mark-unread", onMark);
+  }, [markChatUnread]);
 
   // A5: "Okundu olarak işaretle" from the server/folder long-press menus.
   useEffect(() => {
@@ -4688,6 +4806,18 @@ export default function App() {
     }
     if (action === "unread") {
       const unread = dm.unreadCount || 0;
+      const markTarget = { kind: "dm", id: String(dm.id) };
+      // Draft A: a marked chat reads again; an unread one is marked through the marks API
+      // (badge 1, line above the newest message, the open chat stays open).
+      if (getUnreadMark(unreadMarkKey("dm", dm.id))) {
+        void clearUnreadMark(markTarget);
+        if (activeDmRef.current?.id === dm.id) setUnreadMarker(null);
+        if (!(dmUnread[dm.id] > 0) && !dmPrefsRef.current[dm.id]?.markedUnread) return;
+      }
+      if (unread <= 0 && unreadMarksReady()) {
+        const res = await markChatUnread(markTarget, null);
+        if (res.ok || res.code !== "not_ready") return;
+      }
       if (unread > 0) {
         setDmUnread((u) => {
           const n = { ...u };
@@ -4718,7 +4848,7 @@ export default function App() {
         if (location.pathname.startsWith("/direct/")) navigate("/direct");
       }
     }
-  }, [persistDmPref, location.pathname, navigate]);
+  }, [persistDmPref, location.pathname, navigate, markChatUnread, dmUnread]);
 
   const handleOpenDm = (friend) => {
     if (!friend || !friend.id) {
@@ -5387,11 +5517,12 @@ export default function App() {
         // "" = the newest message was deleted and none is left (polish messaging-11).
         lastMessage: dmPreviews[f.id] === "" ? null : (dmPreviews[f.id] || f.lastMessage || cachedPreview || null),
         lastActivity: dmLastActivity[f.id] || f.lastActivity || cachedActivity || null,
-        unreadCount: dmUnread[f.id] || 0,
+        unreadCount: dmUnreadShown[f.id] || 0,
+        unreadMarked: Boolean(unreadMarks[unreadMarkKey("dm", f.id)]),
       };
     });
     return applyDmListPrefs(list, dmPrefs);
-  }, [friends, dmLastActivity, dmPreviews, dmUnread, dmByUserId, dmPrefs, t]);
+  }, [friends, dmLastActivity, dmPreviews, dmUnreadShown, unreadMarks, dmByUserId, dmPrefs, t]);
 
   const sortedGroups = useMemo(() => {
     const list = (myGroups || []).map((g) => {
@@ -5405,12 +5536,13 @@ export default function App() {
         lastMessage: groupPreviews[g.id] === "" ? null : (groupPreviews[g.id] || g.lastMessage || cachedPreview || null),
         lastActivity:
           groupLastActivity[g.id] || g.lastActivity || cachedActivity || g.updated_at || g.created_at || null,
-        unreadCount: groupUnread[g.id] || 0,
+        unreadCount: groupUnreadShown[g.id] || 0,
+        unreadMarked: Boolean(unreadMarks[unreadMarkKey("group", g.id)]),
       };
     });
     // Pinned first, then latest of last message / created / I joined.
     return sortListItems(list);
-  }, [myGroups, groupLastActivity, groupPreviews, groupUnread, groupMessagesById, t]);
+  }, [myGroups, groupLastActivity, groupPreviews, groupUnreadShown, unreadMarks, groupMessagesById, t]);
 
   // Friends tab and requests: same Discord order as the chats.
   const orderedFriends = useMemo(
@@ -5758,9 +5890,9 @@ export default function App() {
   }, []);
 
   // Descall+ desktop windows (Electron): unread, friends, DMs, status. Before the early returns.
-  usePremiumAppSnapshot({ me, friends, onlineUsers, dmUnread, groupUnread, dmLastActivity, myStatus, navigate, setStatus: handleStatusChange });
+  usePremiumAppSnapshot({ me, friends, onlineUsers, dmUnread: dmUnreadShown, groupUnread: groupUnreadShown, dmLastActivity, myStatus, navigate, setStatus: handleStatusChange });
   // Desktop tray panel (draft B): profile, status, badges, voice; runs the panel's app actions.
-  useDesktopTray({ me, myStatus, dmUnread, groupUnread, friendRequests, navigate, setStatus: handleStatusChange });
+  useDesktopTray({ me, myStatus, dmUnread: dmUnreadShown, groupUnread: groupUnreadShown, friendRequests, navigate, setStatus: handleStatusChange });
   // iOS call answered on CallKit / the lock screen: it runs in Swift while useCall stays
   // idle. As a useCall-shaped value it gets the full-screen call, the phone pill, the Live
   // Activity and Siri like any DM call (lib/nativeCallAdapter.js). `call` stays the web
@@ -5815,8 +5947,8 @@ export default function App() {
     socket: socketApi,
     servers: myServers,
     groups: myGroups,
-    dmUnread,
-    groupUnread,
+    dmUnread: dmUnreadShown,
+    groupUnread: groupUnreadShown,
     toast,
     onOpenDm: (user) => navigate(directPath(user)),
     t,
@@ -6630,7 +6762,7 @@ export default function App() {
           onMoveServerToFolder={handleMoveServerToFolder}
           activeServer={activeServer}
           activeChannel={activeChannel}
-          channelUnread={channelUnread}
+          channelUnread={channelUnreadShown}
           ownedServerCount={ownedServerCount}
           maxOwnedServers={maxOwnedServers}
           onServerSelect={handleServerSelect}
@@ -6704,8 +6836,8 @@ export default function App() {
             setGroupUnread((u) => { const n = { ...u }; delete n[group.id]; return n; });
             socketRef.current?.emit("group:join", group.id);
           }}
-          dmUnread={dmUnread}
-          groupUnread={groupUnread}
+          dmUnread={dmUnreadShown}
+          groupUnread={groupUnreadShown}
           friendNotice={friendNotice}
           onRefreshGroups={fetchGroups}
           onRefresh={handleRefresh}
@@ -7243,12 +7375,23 @@ export default function App() {
             loadError={dmHistoryFailed}
             onRetryLoad={listRetryLoad}
             unreadCount={
-              unreadMarker &&
-              ((activeDmUser && unreadMarker.key === `dm:${activeDmUser.id}`) ||
-                (activeGroup && unreadMarker.key === `group:${activeGroup.id}`))
-                ? unreadMarker.count
-                : 0
+              activeMark
+                ? activeMark.count
+                : unreadMarker && activeMarkKey && unreadMarker.key === activeMarkKey
+                  ? unreadMarker.count
+                  : 0
             }
+            unreadFromId={
+              activeMark
+                ? activeMark.fromId
+                : unreadMarker && activeMarkKey && unreadMarker.key === activeMarkKey
+                  ? unreadMarker.fromId || null
+                  : null
+            }
+            unreadMarked={Boolean(activeMark)}
+            unreadSince={activeMark?.fromAt || null}
+            onMarkRead={markActiveChatRead}
+            onMarkUnread={activeMarkTarget ? markActiveMessageUnread : null}
           />
         </AppLayout>
         </OnboardingProvider>

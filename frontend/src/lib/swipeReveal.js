@@ -25,8 +25,21 @@ export function isFullSwipe(x, width, extra = FULL_SWIPE_EXTRA) {
 }
 
 
-/** The single transform that moves the row front and its trailing action strip together. */
-export function trackTransform(x) {
-  const v = Math.min(0, Number(x) || 0);
+/** The single transform that moves the row front and its action strips together. `max` > 0 when the row has a leading action. */
+export function trackTransform(x, max = 0) {
+  const v = Math.min(max, Number(x) || 0);
   return `translate3d(${Math.round(v * 100) / 100}px, 0, 0)`;
+}
+
+/** Leading action ("Okunmadı", mark-unread draft A): 88 pt revealed by a swipe to the right. */
+export const LEAD_SWIPE_WIDTH = 88;
+
+/** Revealed width of the leading strip for a track value x (>= 0). */
+export function leadRevealFor(x) {
+  return Math.max(0, Number(x || 0));
+}
+
+/** True when the finger dragged far enough past the leading strip to apply it at once. */
+export function isFullLeadSwipe(x, width, extra = FULL_SWIPE_EXTRA) {
+  return width > 0 && leadRevealFor(x) >= width + extra;
 }

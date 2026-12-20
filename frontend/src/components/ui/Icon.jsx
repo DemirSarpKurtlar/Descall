@@ -293,6 +293,11 @@ import {
   // Eğlence Köşesi (admin overview): pulse heatmap + confetti.
   Heartbeat as PHeartbeat,
   Confetti as PConfetti,
+  // "Okunmadı olarak işaretle" (draft A): menu items, the iPhone swipe action, the unread pill.
+  EnvelopeSimple as PEnvelopeSimple,
+  EnvelopeSimpleOpen as PEnvelopeSimpleOpen,
+  Checks as PChecks,
+  ArrowUp as PArrowUp,
 } from "@phosphor-icons/react/dist/ssr";
 
 function make(Glyph, name) {
@@ -932,3 +937,7 @@ export function Icon({ name, ...props }) {
 export default Icon;
 export const Heartbeat = make(PHeartbeat, "Heartbeat");
 export const Confetti = make(PConfetti, "Confetti");
+export const EnvelopeSimple = make(PEnvelopeSimple, "EnvelopeSimple");
+export const EnvelopeSimpleOpen = make(PEnvelopeSimpleOpen, "EnvelopeSimpleOpen");
+export const Checks = make(PChecks, "Checks");
+export const ArrowUp = make(PArrowUp, "ArrowUp");

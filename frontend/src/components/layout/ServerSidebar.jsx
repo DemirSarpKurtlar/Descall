@@ -4,11 +4,13 @@ import { createPortal } from "react-dom";
 import PopMotion from "../ui/PopMotion.jsx";
 import { useStableHandler } from "../../hooks/useStableHandler";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { Hash, Phone, MessageSquare, ChevronDown, Bell, UserPlus, X, User, Users, MoreHorizontal, LogOut, Edit3, Check, UserRoundPlus, Link2, Loader2, UsersRound, Pin, PinOff, BellOff, Mail, MailOpen, CircleSlash, Flag, ImagePlus, ImageOff } from "../ui/Icon.jsx";
+import { Hash, Phone, MessageSquare, ChevronDown, Bell, UserPlus, X, User, Users, MoreHorizontal, LogOut, Edit3, Check, UserRoundPlus, Link2, Loader2, UsersRound, Pin, PinOff, BellOff, Mail, MailOpen, CircleSlash, EnvelopeSimple, EnvelopeSimpleOpen, Checks, Flag, ImagePlus, ImageOff } from "../ui/Icon.jsx";
 import EmptyState from "../ui/EmptyState";
 import { useOnboarding } from "../onboarding/OnboardingContext";
 import { OnbListSlot, OnbFriendsSlot } from "../onboarding/slots";
 import GroupIcon from "../groups/GroupIcon";
+import { MARK_UNREAD_EVENT } from "../../lib/unreadMarks";
+import { LEAD_SWIPE_WIDTH } from "../../lib/swipeReveal";
 import { useGroupPhotoChanger } from "../groups/useGroupPhotoChanger";
 import { groupAvatarUrl } from "../../lib/avatarFile";
 import { MagnifyingGlass as Search, Megaphone, Chat as MessageSquarePlus, Plus } from "./phosphorInline.jsx";
@@ -1255,6 +1257,18 @@ function DmRowContent({ dm, unread, timeLabel, presence: rawPresence = null, isO
   );
 }
 
+/** Leading swipe action of a chat row (draft A): "Okunmadı", or "Okundu" on an unread row. */
+function MarkUnreadSwipeAction({ unread }) {
+  const t = useT();
+  const read = Number(unread) > 0;
+  return (
+    <button type="button" className="mku-swipe-btn" data-testid="mku-swipe" tabIndex={-1}>
+      {read ? <EnvelopeSimpleOpen size={24} weight="fill" /> : <EnvelopeSimple size={24} weight="fill" />}
+      <span>{read ? t("mku.swipeRead") : t("mku.swipeUnread")}</span>
+    </button>
+  );
+}
+
 function SwipeableDmRow({
   dm,
   isActive,
@@ -1276,6 +1290,9 @@ function SwipeableDmRow({
       width={glass ? GLASS_SWIPE_WIDTH : DM_SWIPE_WIDTH}
       onOpenChange={onSwipeOpenChange}
       onCloseOthers={onCloseOthers}
+      lead={<MarkUnreadSwipeAction unread={unread} />}
+      leadWidth={LEAD_SWIPE_WIDTH}
+      onLead={() => onAction?.("unread")}
       front={
         <button
           type="button"
@@ -1290,7 +1307,7 @@ function SwipeableDmRow({
         >
           <DmRowContent
             dm={dm}
-            unread={isActive ? 0 : unread}
+            unread={isActive && !dm.unreadMarked ? 0 : unread}
             timeLabel={timeLabel}
             presence={presence}
             isOnline={isOnline}
@@ -1352,7 +1369,7 @@ function DmRowFront({
     >
       <DmRowContent
         dm={dm}
-        unread={isActive ? 0 : unread}
+        unread={isActive && !dm.unreadMarked ? 0 : unread}
         timeLabel={timeLabel}
         presence={presence}
         isOnline={isOnline}
@@ -1461,13 +1478,15 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
     >
       {/* In-app stories: "Hikâyeyi aç" + "Hikâyelerini sessize al" only while this friend has a story. */}
       <StoryMenuItems user={dm} onClose={onClose} itemStyle={itemStyle} />
+      {/* Draft A "Çizgi taşınır": first row of the chat group, Okunmadı / Okundu olarak işaretle. */}
       <button
         type="button"
-        onClick={() => { onAction?.("pin"); onClose(); }}
+        data-testid="dm-menu-unread"
+        onClick={() => { onAction?.("unread"); onClose(); }}
         style={itemStyle}
       >
-        {dm.pinned ? <PinOff size={14} style={{ color: "var(--primary)" }} /> : <Pin size={14} style={{ color: "var(--primary)" }} />}
-        {dm.pinned ? t("Unpin chat") : t("Pin")}
+        {unread > 0 ? <Checks size={14} style={{ color: "var(--text-muted)" }} /> : <EnvelopeSimple size={14} style={{ color: "var(--text-muted)" }} />}
+        {unread > 0 ? t("mku.read") : t("mku.unread")}
       </button>
       <button
         type="button"
@@ -1479,20 +1498,20 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
       </button>
       <button
         type="button"
+        onClick={() => { onAction?.("pin"); onClose(); }}
+        style={itemStyle}
+      >
+        {dm.pinned ? <PinOff size={14} style={{ color: "var(--primary)" }} /> : <Pin size={14} style={{ color: "var(--primary)" }} />}
+        {dm.pinned ? t("Unpin chat") : t("Pin")}
+      </button>
+      <button
+        type="button"
         data-testid="dm-menu-notify"
         onClick={() => { openNotifyOptions({ convType: "dm", convId: dm.id, name: resolveDisplayName(dm) }); onClose(); }}
         style={itemStyle}
       >
         <Bell size={14} style={{ color: "var(--text-muted)" }} />
         {t("msg4.notify.menu")}
-      </button>
-      <button
-        type="button"
-        onClick={() => { onAction?.("unread"); onClose(); }}
-        style={itemStyle}
-      >
-        {unread > 0 ? <MailOpen size={14} style={{ color: "var(--text-muted)" }} /> : <Mail size={14} style={{ color: "var(--text-muted)" }} />}
-        {unread > 0 ? t("Mark read") : t("Mark unread")}
       </button>
       <div style={{ height: 1, background: "var(--border-2)", margin: "4px 6px" }} />
       <button
@@ -1525,7 +1544,7 @@ export function DmContextMenu({ dm, unread, onClose, onAction, anchorRef, anchor
   );
 }
 
-export function GroupContextMenu({ group, onClose, onLeave, onRename, onAddMember, onInvite, anchorRef, anchorPoint = null, onChangePhoto, onRemovePhoto, fromKeyboard = false }) {
+export function GroupContextMenu({ group, onClose, onLeave, onRename, onAddMember, onInvite, anchorRef, anchorPoint = null, onChangePhoto, onRemovePhoto, fromKeyboard = false, onToggleUnread = null }) {
   const t = useT();
   const reduceMotion = useReducedMotion();
   const menuRef = useRef(null);
@@ -1657,6 +1676,13 @@ export function GroupContextMenu({ group, onClose, onLeave, onRename, onAddMembe
         }}
         onClick={(e) => e.stopPropagation()}
       >
+        {onToggleUnread ? (
+          <div className="grp-menu-section">
+            {(Number(group?.unreadCount) || 0) > 0
+              ? item(t("mku.read"), Checks, onToggleUnread, { testId: "group-menu-unread" })
+              : item(t("mku.unread"), EnvelopeSimple, onToggleUnread, { testId: "group-menu-unread" })}
+          </div>
+        ) : null}
         <div className="grp-menu-section">
           {item(t("Invite People"), Link2, onInvite, { testId: "group-menu-invite" })}
           {item(t("Add Member"), UserRoundPlus, onAddMember, { testId: "group-menu-add" })}
@@ -1741,6 +1767,12 @@ export function useGroupActions({ friends, onGroupLeft, onGroupRenamed, onGroupA
     else if (action === "photo") groupPhoto.pick(group);
     else if (action === "remove-photo") groupPhoto.remove(group);
     else if (action === "leave") setConfirmLeave(group);
+    // "Okunmadı olarak işaretle" (draft A): App.jsx marks / reads the whole group chat.
+    else if (action === "unread") {
+      window.dispatchEvent(new CustomEvent(MARK_UNREAD_EVENT, {
+        detail: { kind: "group", id: group.id, read: (Number(group.unreadCount) || 0) > 0 },
+      }));
+    }
   };
 
   const element = (
@@ -1959,6 +1991,7 @@ function GroupList({ groups, friends, activeGroup, expanded, onToggle, onGroupSe
                             onRemovePhoto={() => openAction(group, "remove-photo")}
                             onAddMember={() => openAction(group, "add")}
                             onInvite={() => openAction(group, "invite")}
+                            onToggleUnread={() => openAction(group, "unread")}
                             anchorRef={{ current: isMobile ? null : dotBtnRefs.current[group.id] }}
                             anchorPoint={menuPoint?.id === group.id ? menuPoint : null}
                             fromKeyboard={kbdMenuRef.current.id === group.id}
@@ -2057,6 +2090,9 @@ function SwipeableGroupRow({
       open={swipeOpen}
       width={glass ? GLASS_SWIPE_WIDTH : GROUP_SWIPE_WIDTH}
       onFullSwipe={() => onAction?.("leave")}
+      lead={<MarkUnreadSwipeAction unread={unread} />}
+      leadWidth={LEAD_SWIPE_WIDTH}
+      onLead={() => onAction?.("unread")}
       onOpenChange={onSwipeOpenChange}
       onCloseOthers={onCloseOthers}
       front={
@@ -2094,7 +2130,7 @@ function SwipeableGroupRow({
             onOpen?.();
           }}
         >
-          <GroupRowContent group={group} unread={isActive ? 0 : unread} timeLabel={timeLabel} preview={preview} isActive={isActive} />
+          <GroupRowContent group={group} unread={isActive && !group.unreadMarked ? 0 : unread} timeLabel={timeLabel} preview={preview} isActive={isActive} />
         </button>
       }
       actions={
@@ -2158,7 +2194,7 @@ function GroupRowFront({
     >
       <GroupRowContent
         group={group}
-        unread={isActive ? 0 : unread}
+        unread={isActive && !group.unreadMarked ? 0 : unread}
         timeLabel={timeLabel}
         preview={preview}
         isActive={isActive}

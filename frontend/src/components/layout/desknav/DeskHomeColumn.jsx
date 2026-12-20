@@ -763,6 +763,7 @@ export default function DeskHomeColumn({
             onRemovePhoto={() => runGroupAction(menuRow.item, "remove-photo")}
             onAddMember={() => runGroupAction(menuRow.item, "add")}
             onInvite={() => runGroupAction(menuRow.item, "invite")}
+            onToggleUnread={() => runGroupAction(menuRow.item, "unread")}
             anchorRef={menuAnchor}
             anchorPoint={menu.point}
             fromKeyboard={Boolean(menu.keyboard)}

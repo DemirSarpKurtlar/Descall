@@ -11,6 +11,8 @@ import { FileText, Download, Smile, Plus, Reply, X, Pin, PinOff, Pencil, Trash2,
 import { isRetryable, requestFailedAction } from "../../lib/failedMessage";
 import { headerSpaceOf, separatorAbove, jumpTarget, pillTopIn, unreadStartIndex, JUMP_UNREAD_EVENT } from "../../lib/unreadJump";
 import { canForward, isForwardedMeta, openForwardSheet } from "../../lib/forwardMessage";
+import { separatorIndex } from "../../lib/unreadMarks";
+import { MarkUnreadContext, useMarkUnread, MarkUnreadPill, MarkUnreadHint, MarkUnreadIcon } from "./markUnread/MarkUnread.jsx";
 import ForwardGlyph from "./ForwardGlyph.jsx";
 import { previewUrlOf } from "../../lib/linkPreview";
 import { isLookText } from "../../lib/shop2Look.js";
@@ -311,6 +313,13 @@ function MessageList({
   loadError = false,
   onRetryLoad,
   unreadCount = 0,
+  // "Okunmadı olarak işaretle" (draft A): the line sits above this message; while
+  // `unreadMarked` the brand pill offers "Okundu işaretle" (onMarkRead).
+  unreadFromId = null,
+  unreadMarked = false,
+  unreadSince = null,
+  onMarkRead = null,
+  onMarkUnread = null,
   onReply,
   searchQuery = "",
   editingMessageId = null,
@@ -627,7 +636,8 @@ function MessageList({
   const unreadDoneRef = useRef(null); // conversationId whose separator was seen / jumped to
   const [unreadPill, setUnreadPill] = useState(false);
   const [unreadDock, setUnreadDock] = useState({ host: null, top: 8 });
-  const unreadActive = unreadCount > 0 && !isSearching && !loading;
+  const unreadActive = (unreadCount > 0 || unreadMarked) && !isSearching && !loading;
+  const markCtx = useMemo(() => (onMarkUnread ? { mark: onMarkUnread } : null), [onMarkUnread]);
   useEffect(() => {
     if (!unreadActive) { setUnreadPill(false); return undefined; }
     const scroller = resolveScroller();
@@ -636,6 +646,16 @@ function MessageList({
     const check = () => {
       raf = 0;
       const sep = unreadSepRef.current;
+      // A marked chat keeps its pill (draft A) until "Okundu işaretle" or the chat is left.
+      if (unreadMarked) {
+        const host = scroller.closest(".main-panel");
+        if (host) {
+          const top = pillTopIn(host);
+          setUnreadDock((prev) => (prev.host === host && prev.top === top ? prev : { host, top }));
+        }
+        setUnreadPill(true);
+        return;
+      }
       if (!sep || unreadDoneRef.current === conversationId) { setUnreadPill(false); return; }
       const above = separatorAbove({
         sepBottom: sep.getBoundingClientRect().bottom,
@@ -660,7 +680,7 @@ function MessageList({
       timers.forEach((id) => window.clearTimeout(id));
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [unreadActive, conversationId, resolveScroller]);
+  }, [unreadActive, unreadMarked, conversationId, resolveScroller]);
   const jumpToFirstUnread = useCallback(() => {
     const sep = unreadSepRef.current;
     const scroller = resolveScroller();
@@ -675,9 +695,9 @@ function MessageList({
     if (typeof scroller.scrollTo === "function") scroller.scrollTo({ top, behavior: prefersReducedMotionNow() ? "auto" : "smooth" });
     else scroller.scrollTop = top;
     unreadDoneRef.current = conversationId;
-    setUnreadPill(false);
+    if (!unreadMarked) setUnreadPill(false);
     return true;
-  }, [conversationId, resolveScroller]);
+  }, [conversationId, resolveScroller, unreadMarked]);
   useEffect(() => {
     const onJump = () => { if (jumpToFirstUnread()) hapticLight(); };
     window.addEventListener(JUMP_UNREAD_EVENT, onJump);
@@ -766,7 +786,8 @@ function MessageList({
     const grouped = [];
     let currentGroup = null;
     // My own replies after their first unread message are not unread: walk over them.
-    const unreadStart = !isSearching ? unreadStartIndex(msgs, unreadCount, myId) : -1;
+    // A mark (draft A) puts the line above its message when that one is loaded.
+    const unreadStart = isSearching ? -1 : unreadFromId ? separatorIndex(msgs, unreadFromId, unreadStartIndex(msgs, unreadCount, myId)) : unreadStartIndex(msgs, unreadCount, myId);
 
     const flush = () => {
       if (currentGroup) {
@@ -789,7 +810,7 @@ function MessageList({
 
       if (index === unreadStart) {
         flush();
-        grouped.push({ isUnreadSep: true, id: `unread-${index}` });
+        grouped.push({ isUnreadSep: true, marked: Boolean(unreadFromId), id: `unread-${index}` });
       }
 
       // Call summary and active call bubbles break grouping, render standalone
@@ -846,7 +867,7 @@ function MessageList({
 
     flush();
     return grouped;
-  }, [searchedMessages, unreadCount, isSearching, t, myId]);
+  }, [searchedMessages, unreadCount, unreadFromId, isSearching, t, myId]);
 
   // Roving focus over the bubbles (DOM only, so no bubble re-renders): one bubble is in
   // the Tab order, the newest unless focus is already in the list. Runs only when the
@@ -1028,6 +1049,7 @@ function MessageList({
           {t("chatx.matchingMessages", { count: groupedMessages.reduce((n, g) => n + (g.messages?.length || (g.isSummary || g.isGame || g.isActiveBanner ? 1 : 0)), 0) })}
         </div>
       )}
+      <MarkUnreadContext.Provider value={markCtx}>
       {groupedMessages.map((group, groupIndex) => {
         if (group.isDaySep) {
           return (
@@ -1038,7 +1060,7 @@ function MessageList({
         }
         if (group.isUnreadSep) {
           return (
-            <div key={group.id || `unread-${groupIndex}`} ref={unreadSepRef} className="message-unread-sep">
+            <div key={group.id || `unread-${groupIndex}`} ref={unreadSepRef} className={`message-unread-sep${group.marked ? " is-marked" : ""}`} data-testid={group.marked ? "mku-line" : undefined}>
               <span>{t("New messages")}</span>
             </div>
           );
@@ -1180,6 +1202,7 @@ function MessageList({
           </div>
         );
       })}
+      </MarkUnreadContext.Provider>
       {voiceOutbox}
       <div ref={messagesEndRef} className="message-list-end" />
 
@@ -1187,7 +1210,24 @@ function MessageList({
       {unreadDock.host && unreadActive ? createPortal(
       <div className="msg-unread-dock" style={{ top: unreadDock.top }}>
         <AnimatePresence>
-          {unreadPill ? (
+          {unreadPill && unreadMarked ? (
+            <motion.div
+              key="mku-pill"
+              initial={prefersReducedMotionNow() ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={prefersReducedMotionNow() ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
+              transition={prefersReducedMotionNow() ? REDUCED_MOTION_FADE : framerSpring(SPRINGS.default)}
+              style={{ position: "absolute", top: 0, display: "flex", justifyContent: "center" }}
+            >
+              <MarkUnreadPill
+                count={Math.max(1, unreadCount)}
+                since={unreadSince}
+                t={t}
+                onJump={() => { hapticLight(); jumpToFirstUnread(); }}
+                onRead={() => { hapticLight(); onMarkRead?.(); }}
+              />
+            </motion.div>
+          ) : unreadPill ? (
             <motion.div
               key="unread-pill"
               className="msg-unread-pill g-glass g-heavy"
@@ -1500,6 +1540,8 @@ function MessageBubbleView({
   const lookShare = typeof message.text === "string" && isLookText(message.text);
   const previewUrl = useMemo(() => (typeof message.text === "string" && !lookShare ? previewUrlOf(message.text) : null), [message.text, lookShare]);
   const forwardMessage = useCallback(() => openForwardSheet(message), [message]);
+  // "Okunmadı olarak işaretle" (draft A): null where the list does not offer it.
+  const markUnread = useMarkUnread(message);
   const isPinned = Boolean(message.pinnedAt);
   const hideCasino = casinoHiddenOnThisDevice() && isCasinoChatMessage(message);
 
@@ -2187,8 +2229,29 @@ function MessageBubbleView({
   };
   // "⋯" menu items, shared by the hover bar's "⋯" menu and the desktop right-click menu.
   // `done` closes whichever menu ran the item.
-  const renderActionItems = (done) => (
+  const renderActionItems = (done, { reply = false } = {}) => (
     <>
+      {reply ? (
+        <button type="button" role="menuitem" className="mhb-mi" onClick={() => { done(); triggerReply(); }}>
+          <Reply size={16} />{t("Reply")}
+        </button>
+      ) : null}
+      {forwardable ? (
+        <button type="button" role="menuitem" className="mhb-mi" data-testid="menu-forward" onClick={() => { done(); setMenuOpen(false); forwardMessage(); }}>
+          <ForwardGlyph size={16} />{t("msg4.forward.action")}
+        </button>
+      ) : null}
+      {message.text ? (
+        <button type="button" role="menuitem" className="mhb-mi" onClick={() => { done(); copyText(); }}>
+          <Copy size={16} />{t("Copy")}
+        </button>
+      ) : null}
+      {markUnread ? (
+        <button type="button" role="menuitem" className="mhb-mi mku-mi" data-testid="menu-mark-unread" onClick={() => { done(); setMenuOpen(false); markUnread(); }}>
+          <MarkUnreadIcon size={16} />{t("mku.unread")}
+          <MarkUnreadHint t={t} />
+        </button>
+      ) : null}
       {canPin && (
         <button type="button" role="menuitem" className="mhb-mi" onClick={() => { done(); togglePin(); }}>
           {isPinned ? <PinOff size={16} /> : <Pin size={16} />}
@@ -2200,16 +2263,7 @@ function MessageBubbleView({
           <Pencil size={16} />{t("Edit")}
         </button>
       )}
-      {message.text ? (
-        <button type="button" role="menuitem" className="mhb-mi" onClick={() => { done(); copyText(); }}>
-          <Copy size={16} />{t("Copy")}
-        </button>
-      ) : null}
-      {forwardable ? (
-        <button type="button" role="menuitem" className="mhb-mi" data-testid="menu-forward" onClick={() => { done(); setMenuOpen(false); forwardMessage(); }}>
-          <ForwardGlyph size={16} />{t("msg4.forward.action")}
-        </button>
-      ) : null}
+      {!isOwn || canDelete ? <div className="mku-sep" role="separator" /> : null}
       {!isOwn && (
         <button
           type="button"
@@ -2417,6 +2471,13 @@ function MessageBubbleView({
         onMouseDown={onBubbleMouseDownTap}
         onDoubleClick={onBubbleDoubleClick}
         onClick={(e) => {
+          // Alt + click: "Okunmadı olarak işaretle" from this message (draft A, Discord-like).
+          if (e.altKey && markUnread && !glass && !editing && !e.target.closest?.("a, input, textarea, .message-hover-bar")) {
+            e.preventDefault();
+            e.stopPropagation();
+            markUnread();
+            return;
+          }
           // Touch / click toggle for devices without hover. Glass uses long-press.
           if (e.target.closest("a, button, video, img, .message-media, .message-hover-bar, .message-reactions, .slash-embed")) return;
           if (!messageMenuOpensOnTap(glass) ) return;
@@ -2873,7 +2934,7 @@ function MessageBubbleView({
                     e.stopPropagation();
                   }}
                 >
-                  {renderActionItems(() => setMoreOpen(false))}
+                  {renderActionItems(() => setMoreOpen(false), { reply: true })}
                 </motion.div>,
                 document.body
               ) : null}
@@ -2934,6 +2995,7 @@ function MessageBubbleView({
             translate={showInMenu(tr) ? { ...translateMenuLabels(tr, t), onPress: tr.act } : null}
             onCopy={message.text ? copyText : null}
             onForward={forwardable ? forwardMessage : null}
+            onMarkUnread={markUnread}
             canPin={canPin}
             isPinned={isPinned}
             onPin={togglePin}
@@ -3186,7 +3248,7 @@ function prefersReducedMotionNow() {
  */
 function GlassMessageMenu({
   bubbleRef, isOwn, onClose, quick, onReact, onMore,
-  onReply, translate = null, onCopy, onForward, canPin, isPinned, onPin, canEdit, onEdit, canDelete, onDelete, canReport, onReport, t,
+  onReply, translate = null, onCopy, onForward, onMarkUnread = null, canPin, isPinned, onPin, canEdit, onEdit, canDelete, onDelete, canReport, onReport, t,
 }) {
   const [closing, setClosing] = useState(false);
   // #06 lens: the emoji under the finger grows inside a clear glass lens;
@@ -3320,7 +3382,7 @@ function GlassMessageMenu({
   const scrimPress = useRef(false);
 
   if (!lift || !geo || typeof document === "undefined") return null;
-  const menuRows = 1 + (translate ? 1 : 0) + (onCopy ? 1 : 0) + (onForward ? 1 : 0) + (canPin ? 1 : 0) + (canEdit ? 1 : 0) + (canDelete ? 1 : 0) + (canReport ? 1 : 0);
+  const menuRows = 1 + (translate ? 1 : 0) + (onCopy ? 1 : 0) + (onForward ? 1 : 0) + (onMarkUnread ? 1.4 : 0) + (canPin ? 1 : 0) + (canEdit ? 1 : 0) + (canDelete ? 1 : 0) + (canReport ? 1 : 0);
   // Visible area: above the keyboard (Swift's overlap in the app, the visual
   // viewport in a browser; lib/visibleViewport.js), never the full window.
   const { area, dx, dy } = geo;
@@ -3496,6 +3558,15 @@ function GlassMessageMenu({
             )}
             {onForward && (
               <button type="button" className="g-mi" data-testid="menu-forward" {...act(() => { beginClose(); onForward(); })}><ForwardGlyph size={19} />{t("msg4.forward.action")}</button>
+            )}
+            {onMarkUnread && (
+              <button type="button" className="g-mi mku-gmi" data-testid="menu-mark-unread" {...act(() => { beginClose(); onMarkUnread(); })}>
+                <MarkUnreadIcon size={19} />
+                <span className="mku-gmi-text">
+                  {t("mku.unread")}
+                  <span className="mku-gmi-sub">{t("mku.unreadSub")}</span>
+                </span>
+              </button>
             )}
             {canPin && (
               <button type="button" className="g-mi" {...act(onPin)}>

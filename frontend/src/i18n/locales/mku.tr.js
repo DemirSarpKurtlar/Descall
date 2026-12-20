@@ -1,0 +1,22 @@
+/** "Okunmadı olarak işaretle" (mark-unread draft A "Çizgi taşınır", "mku.*"). Same keys in every mku.<locale>.js. */
+export const MKU_TR = {
+  "unread": "Okunmadı olarak işaretle",
+  "read": "Okundu olarak işaretle",
+  "unreadSub": "Buradan itibaren yeni sayılır",
+  "alt": "Alt",
+  "click": "+ tık",
+  "swipeUnread": "Okunmadı",
+  "swipeRead": "Okundu",
+  "pillCount": "{n, plural, one {# yeni mesaj} other {# yeni mesaj}}",
+  "pillSince": "{timeAbl} beri",
+  "pillRead": "Okundu işaretle",
+  "doneTitle": "Okunmadı olarak işaretlendi",
+  "doneSub": "Sohbetten çıkınca rozet kalır",
+  "undo": "Geri al",
+  "failed": "Okunmadı olarak işaretlenemedi",
+  "copyLink": "Bağlantıyı kopyala",
+  "copied": "Bağlantı kopyalandı",
+  "shortcut": "Mesajı okunmadı olarak işaretle",
+  "muteChannel": "Kanalı sessize al",
+  "unmuteChannel": "Kanalın sesini aç",
+};

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { swipeActionsWidth, revealFor, isFullSwipe, trackTransform, FULL_SWIPE_EXTRA, GLASS_SWIPE_SLOT } from "./swipeReveal.js";
+import { swipeActionsWidth, revealFor, isFullSwipe, trackTransform, FULL_SWIPE_EXTRA, GLASS_SWIPE_SLOT, LEAD_SWIPE_WIDTH, leadRevealFor, isFullLeadSwipe } from "./swipeReveal.js";
 
 // Width fits every action exactly (the 2.10.109 group row had 5 actions in a 226px strip).
 assert.equal(swipeActionsWidth(4), 226);
@@ -19,7 +19,16 @@ const row = read("../components/layout/SwipeRevealRow.jsx");
 assert.equal(trackTransform(-120.004), "translate3d(-120px, 0, 0)");
 assert.equal(trackTransform(15), "translate3d(0px, 0, 0)");
 // One transform frame: the track is the only moving element; row + actions ride it.
-assert.match(row, /trackRef\.current\.style\.transform = trackTransform\(x\)/);
+assert.match(row, /trackRef\.current\.style\.transform = trackTransform\(x, hasLead \? Infinity : 0\)/);
+// Leading "Okunmadı" action (mark-unread draft A): 88 pt, full swipe applies it.
+assert.equal(LEAD_SWIPE_WIDTH, 88);
+assert.equal(trackTransform(40, Infinity), "translate3d(40px, 0, 0)");
+assert.equal(trackTransform(40), "translate3d(0px, 0, 0)", "no lead: never right of 0");
+assert.equal(leadRevealFor(-20), 0);
+assert.equal(leadRevealFor(60), 60);
+assert.equal(isFullLeadSwipe(88 + FULL_SWIPE_EXTRA - 1, 88), false);
+assert.equal(isFullLeadSwipe(88 + FULL_SWIPE_EXTRA, 88), true);
+assert.match(row, /onLead\(\);\s*return 0;/, "a full lead swipe runs the action and springs home");
 assert.match(row, /prefers-reduced-motion: reduce/);
 assert.match(row, /reducedMotion,/);
 assert.match(row, /rubberBand: true/);

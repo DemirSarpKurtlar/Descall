@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import useGlassUi from "../../hooks/useGlassUi";
 import useDragSpring from "../../hooks/useDragSpring";
 import { hapticLight } from "../../lib/haptics";
-import { isFullSwipe, revealFor, swipeActionsWidth, trackTransform } from "../../lib/swipeReveal";
+import { isFullLeadSwipe, isFullSwipe, leadRevealFor, revealFor, swipeActionsWidth, trackTransform } from "../../lib/swipeReveal";
 
 export { swipeActionsWidth };
 
@@ -35,7 +35,11 @@ function prefersReducedMotion() {
  * rubber-bands and the strip widens to fill the uncovered gap; dragging far past
  * it (when `onFullSwipe` is given) highlights and fires the destructive action.
  */
-function FluidSwipeRevealRow({ open, width, onOpenChange, onCloseOthers, front, actions, onFullSwipe }) {
+function FluidSwipeRevealRow({ open, width, onOpenChange, onCloseOthers, front, actions, onFullSwipe, lead = null, leadWidth = 0, onLead = null }) {
+  // Optional leading action (swipe right, mark-unread draft A): `lead` is its content,
+  // a tap or a full swipe runs `onLead` and the row springs back.
+  const hasLead = Boolean(lead && leadWidth > 0 && onLead);
+  const leadFullRef = useRef(false);
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
   const reducedMotion = useMemo(prefersReducedMotion, []);
@@ -46,11 +50,11 @@ function FluidSwipeRevealRow({ open, width, onOpenChange, onCloseOthers, front, 
   // Stable snap points: a fresh array each render rebuilt the drag controller,
   // so any re-render mid-swipe (presence, clock) dropped the release and the
   // row stayed stuck over-dragged.
-  const snapPoints = useMemo(() => [-width, 0], [width]);
+  const snapPoints = useMemo(() => (hasLead ? [-width, 0, leadWidth] : [-width, 0]), [width, hasLead, leadWidth]);
   const drag = useDragSpring({
     axis: "x",
     min: -width,
-    max: 0,
+    max: hasLead ? leadWidth : 0,
     snapPoints,
     dimension: Math.max(width, 1),
     rubberBand: true,
@@ -60,10 +64,20 @@ function FluidSwipeRevealRow({ open, width, onOpenChange, onCloseOthers, front, 
       const el = viewportRef.current;
       if (!el) return;
       const reveal = revealFor(x);
+      const leadReveal = hasLead ? leadRevealFor(x) : 0;
       // Same frame, same element: row and actions share this one transform.
-      if (trackRef.current) trackRef.current.style.transform = trackTransform(x);
+      if (trackRef.current) trackRef.current.style.transform = trackTransform(x, hasLead ? Infinity : 0);
       el.style.setProperty("--swipe-reveal", `${reveal}px`);
-      el.classList.toggle("is-revealing", reveal > 0.5);
+      if (hasLead) el.style.setProperty("--swipe-lead", `${leadReveal}px`);
+      el.classList.toggle("is-revealing", reveal > 0.5 || leadReveal > 0.5);
+      if (hasLead) {
+        const leadFull = isFullLeadSwipe(x, leadWidth);
+        if (leadFull !== leadFullRef.current) {
+          leadFullRef.current = leadFull;
+          el.classList.toggle("is-lead-full", leadFull);
+          if (leadFull) hapticLight();
+        }
+      }
       const full = Boolean(onFullSwipe) && isFullSwipe(x, width);
       if (full !== fullRef.current) {
         fullRef.current = full;
@@ -72,6 +86,12 @@ function FluidSwipeRevealRow({ open, width, onOpenChange, onCloseOthers, front, 
       }
     },
     onRelease: (r) => {
+      if (hasLead && isFullLeadSwipe(lastX.current, leadWidth)) {
+        leadFullRef.current = false;
+        viewportRef.current?.classList.remove("is-lead-full");
+        onLead();
+        return 0;
+      }
       if (onFullSwipe && isFullSwipe(lastX.current, width)) {
         fullRef.current = false;
         viewportRef.current?.classList.remove("is-full-swipe");
@@ -104,7 +124,16 @@ function FluidSwipeRevealRow({ open, width, onOpenChange, onCloseOthers, front, 
         drag.bind.onPointerDown(e);
       }}
     >
-      <div ref={trackRef} className="group-swipe-track" style={{ transform: trackTransform(lastX.current) }}>
+      <div ref={trackRef} className="group-swipe-track" style={{ transform: trackTransform(lastX.current, hasLead ? Infinity : 0) }}>
+        {hasLead ? (
+          <div
+            className="swipe-lead-actions"
+            style={{ "--swipe-lead-width": `${leadWidth}px` }}
+            onClick={() => { onLead(); drag.springTo(0); }}
+          >
+            {lead}
+          </div>
+        ) : null}
         {front}
         <div className="group-swipe-actions" aria-hidden={!open}>
           <div className="group-swipe-actions-inner">
