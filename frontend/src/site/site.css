@@ -1919,6 +1919,16 @@ a.mkt-feature-link {
   color: var(--mkt-muted, #949ba4);
   font-size: 13px;
 }
+/* Honeypot field of the footer form: off screen, never focusable, never read out. */
+.mkt-waitlist-hp {
+  position: absolute;
+  left: -10000px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .mkt-waitlist-row {
   display: flex;
   flex-wrap: wrap;

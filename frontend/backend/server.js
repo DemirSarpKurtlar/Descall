@@ -56,7 +56,6 @@ const { sendFeedbackEmail } = require("./lib/feedbackEmail");
 const { requireAuth } = require("./middleware/auth");
 const { requireAdmin } = require("./middleware/requireAdmin");
 const { debugRoutesEnabled } = require("./lib/debugGate");
-const { claimWaitlistNotify } = require("./lib/waitlistNotify");
 const { recordFailure, rejectIfLimited } = require("./lib/rateLimit");
 const supabase = require("./db/supabase");
 
@@ -295,48 +294,9 @@ app.get("/api/health", sendHealth);
 
 // Public marketing waitlist + consent beacons (no auth).
 // Opt-ins persist when marketing_subscribers exists; a missing table still returns { ok: true }.
+// Footer form (POST /waitlist, GET /confirm): Turnstile, honeypot and mail caps in routes/marketingWaitlist.js.
 const marketingOptIn = require("./lib/marketingOptIn");
-app.post("/api/marketing/waitlist", async (req, res) => {
-  try {
-    const ip = req.ip || req.socket?.remoteAddress || "unknown";
-    if (rejectIfLimited(res, [recordFailure(`waitlist:${ip}`, { windowMs: 60 * 60 * 1000, max: 8 })])) {
-      return;
-    }
-    const email = String(req.body?.email || "")
-      .trim()
-      .toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ error: "Invalid email" });
-    }
-    const source = String(req.body?.source || "unknown").slice(0, 64);
-    const pathName = String(req.body?.path || "").slice(0, 128);
-    const locale = String(req.body?.locale || "en").slice(0, 16);
-    await marketingOptIn.subscribe({
-      email,
-      source,
-      path: pathName,
-      locale,
-      consentText: "Get occasional release notes — no spam, unsubscribe anytime.",
-    });
-    if (claimWaitlistNotify(email)) {
-      try {
-        const { sendEmail } = require("./lib/mailer");
-        await sendEmail({
-          to: process.env.WAITLIST_NOTIFY_TO || "contact@descall.com",
-          subject: `Descall waitlist: ${email}`,
-          text: `New waitlist signup\nEmail: ${email}\nSource: ${source}\nPath: ${pathName}\n`,
-        }).catch(() => {});
-      } catch {
-        /* mailer optional */
-      }
-    }
-    return res.json({ ok: true });
-  } catch (e) {
-    if (e?.status === 400) return res.status(400).json({ error: "Invalid email" });
-    console.error("[marketing] waitlist failed:", e?.message || e);
-    return res.status(500).json({ error: "Could not save that request." });
-  }
-});
+app.use("/api/marketing", require("./routes/marketingWaitlist"));
 
 app.post("/api/marketing/contact", async (req, res) => {
   try {
@@ -367,13 +327,6 @@ app.post("/api/marketing/contact", async (req, res) => {
     console.error("[marketing] contact failed:", e?.message || e);
     return res.status(500).json({ error: "Could not send that message." });
   }
-});
-
-app.get("/api/marketing/confirm", async (req, res) => {
-  const result = await marketingOptIn.confirmByToken(req.query?.token);
-  const copy = marketingOptIn.copyFor(result.locale);
-  const body = result.ok ? copy.pageConfirm : copy.pageGone;
-  res.status(result.ok ? 200 : 404).type("html").send(marketingOptIn.pageHtml("Descall", body, copy.lang));
 });
 
 app.get("/api/marketing/unsubscribe", async (req, res) => {

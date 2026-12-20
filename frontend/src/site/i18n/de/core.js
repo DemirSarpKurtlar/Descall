@@ -67,6 +67,7 @@ export default {
   "Company": "Unternehmen",
   "Compare with Discord": "Mit Discord vergleichen",
   "Complete the address": "Adresse vervollständigen",
+  "Complete the security check to continue.": "Schließe die Sicherheitsprüfung ab, um fortzufahren.",
   "Confirm new password": "Neues Passwort bestätigen",
   "Contact": "Kontakt",
   "Continue": "Weiter",

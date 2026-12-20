@@ -543,7 +543,8 @@ export const SEC_CENTER_TR = {
       "social_signup": "Google / Apple ile kayıt",
       "password_reset": "Şifre sıfırlama",
       "login": "Giriş (hatalı denemelerden sonra)",
-      "support_guest": "Yardım merkezinde hesapsız talep"
+      "support_guest": "Yardım merkezinde hesapsız talep",
+      "waitlist": "Web sitesi e-posta formu (ürün haberleri)"
     },
     "col": {
       "pass": "Geçen",
