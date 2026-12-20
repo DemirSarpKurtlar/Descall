@@ -54,6 +54,13 @@ ok("renderName: Turkish genitive, game, number", () => {
   assert.ok(m.renderName("{ad}", { name: "a".repeat(200) }).length <= 100);
 });
 
+ok("renderName: tags inside a name or a game are text, never expanded", () => {
+  assert.equal(m.renderName("{ad} · {oyun}", { name: "Ali {oyun}", game: "Minecraft" }), "Ali {oyun} · Minecraft");
+  assert.equal(m.renderName("{ad}", { name: "Ali - {oyun}" }), "Ali - {oyun}");
+  assert.equal(m.renderName("{ad} #{sayı}", { name: "Oda {sayı}", number: 4 }), "Oda {sayı} #4");
+  assert.equal(m.renderName("{oyun} {sayı}", { name: "x", game: "{sayı}", number: 2 }), "{sayı} 2");
+});
+
 ok("nextNumber", () => {
   assert.equal(m.nextNumber([]), 1);
   assert.equal(m.nextNumber([1, 2, 4]), 3);
@@ -123,6 +130,32 @@ ok("sweepVerdict", () => {
   assert.equal(m.sweepVerdict({ room: old, now }), "wait");
   assert.equal(m.sweepVerdict({ room: old, now, seenEmptyBefore: true }), "close");
   assert.equal(m.sweepVerdict({ room: { ...old, temp_empty_since: "2026-12-19T11:58:00Z" }, now, delayMs: 30000 }), "close");
+});
+
+
+ok("templates and tags in every app language", () => {
+  const locales = require("../../../src/i18n/locales.json");
+  const live = (Array.isArray(locales) ? locales : locales.locales || []).filter((l) => l.status === "live").map((l) => l.id);
+  assert.deepEqual(Object.keys(m.LOCALE_TAGS).sort(), [...live].sort(), "a tag set for every live locale");
+  const expect = { tr: "Deniz'in odası", en: "Deniz's room", de: "Raum von Deniz", es: "Sala de Deniz", fr: "Salon de Deniz", "pt-BR": "Sala de Deniz", ru: "Комната: Deniz" };
+  for (const [lang, tags] of Object.entries(m.LOCALE_TAGS)) {
+    assert.equal(m.renderName(tags.template, { name: "Deniz" }), expect[lang], lang);
+    assert.equal(m.renderName(`${tags.name} · ${tags.game}`, { name: "Ece" }), "Ece", `${lang} game gap`);
+    assert.equal(m.renderName(`${tags.name} · ${tags.game}`, { name: "Ece", game: "Satranç" }), "Ece · Satranç", `${lang} game`);
+    assert.equal(m.renderName(`${tags.name} #${tags.number}`, { name: "Ece", number: 3 }), "Ece #3", `${lang} number`);
+    assert.equal(m.normalizeConfig({ template: tags.template }).ok, true, `${lang} template accepted`);
+    assert.equal(m.normalizeConfig({ template: `x ${tags.number}` }).ok, true, `${lang} number tag accepted`);
+    assert.equal(m.normalizeConfig({}, { lang }).config.template, tags.template, `${lang} default`);
+    assert.ok(tags.template.length <= m.LIMITS.templateMax);
+  }
+  assert.equal(m.defaultTemplateFor("xx"), "{ad}'in odası");
+  assert.equal(m.defaultTemplateFor("pt"), "{ad}'in odası");
+  // Turkish genitive only after the Turkish tag; English "'s" stays text.
+  assert.equal(m.renderName("{name}'in", { name: "Kaan" }), "Kaan'in");
+  assert.equal(m.renderName("{ad}'in", { name: "Kaan" }), "Kaan'ın");
+  // One pass: a tag of any language inside a name or a game stays text.
+  assert.equal(m.renderName("{name} · {jeu}", { name: "Ali {spiel}", game: "{nummer}" }), "Ali {spiel} · {nummer}");
+  assert.equal(m.renderName("{oyun} {número}", { name: "x", game: "{имя}", number: 2 }), "{имя} 2");
 });
 
 console.log(`tempVoiceRooms model.selftest: ${n} checks passed`);

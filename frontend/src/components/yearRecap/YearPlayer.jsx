@@ -3,10 +3,10 @@
  * the 393 x 852 stage. Phone = the stage fills the screen (scaled to fit, the aurora of the
  * slide around it); desktop / tablet = the stage as a 9:16 card in the middle with the slide's
  * aurora blurred around it (draft deskNote). Keys: Space pause, arrows back / next, Esc close.
- * The share sheet opens inside the stage like the draft's in-phone sheet.
+ * The share sheet is its own layer above the player (YearShareSheet, OverlayPortal), placed over the
+ * stage at the same scale like the draft's in-phone sheet; the player is inert while it is open.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import OverlayPortal from "../ui/OverlayPortal.jsx";
 import useModalFocus from "../../hooks/useModalFocus";
 import { useLocale } from "../../context/LocaleContext";
@@ -48,6 +48,7 @@ export default function YearPlayer({ view, me, onClose, startAt = 0 }) {
   const [phone] = useState(isPhoneLayout);
   const k = useFit(phone);
   const screenRef = useRef(null);
+  const frameRef = useRef(null);
   const rootRef = useRef(null);
   const playerRef = useRef(null);
   const [ready, setReady] = useState(false);
@@ -113,8 +114,8 @@ export default function YearPlayer({ view, me, onClose, startAt = 0 }) {
     if (!sheet) rootRef.current?.focus({ preventScroll: true });
   }, [sheet]);
 
-  // Focus moves to the story on open, Tab stays inside (the share sheet is portaled into it),
-  // the page behind is inert, and focus goes back to the opener on close.
+  // Focus moves to the story on open, Tab stays inside, the page behind is inert, and focus goes
+  // back to the opener on close. The share sheet runs its own trap above this one.
   useModalFocus(true, rootRef, { initialFocus: rootRef });
 
   const onKey = (e) => {
@@ -164,29 +165,28 @@ export default function YearPlayer({ view, me, onClose, startAt = 0 }) {
             <button type="button" onClick={() => onClose?.()}>{t("dyr.close")}</button>
           </div>
         ) : (
-          <div className="dyr-frame" style={{ width: STAGE_W * k, height: STAGE_H * k, borderRadius: phone ? 0 : 28 * k }}>
+          <div ref={frameRef} className="dyr-frame" style={{ width: STAGE_W * k, height: STAGE_H * k, borderRadius: phone ? 0 : 28 * k }}>
             <div ref={screenRef} className="scr" style={{ transform: `scale(${k})`, transformOrigin: "0 0", borderRadius: phone ? 0 : 28 }} data-testid="dyr-screen" />
             {!ready ? <div className="dyr-state" style={{ position: "absolute", inset: 0, justifyContent: "center" }}>{t("dyr.loading")}</div> : null}
           </div>
         )}
-        {sheet && screenRef.current
-          ? createPortal(
-            <YearShareSheet
-              scene={scene}
-              deck={deck}
-              view={view}
-              showNames={showNames}
-              showServers={showServers}
-              onNames={setShowNames}
-              onServers={setShowServers}
-              inviteLabel={invite.display}
-              hasServers={Boolean(deck?.servers?.top)}
-              onClose={() => setSheet(false)}
-              onLeave={() => onClose?.()}
-            />,
-            screenRef.current,
-          )
-          : null}
+        {sheet && deck ? (
+          <YearShareSheet
+            scene={scene}
+            deck={deck}
+            showNames={showNames}
+            showServers={showServers}
+            onNames={setShowNames}
+            onServers={setShowServers}
+            inviteLabel={invite.display}
+            hasServers={Boolean(deck?.servers?.top)}
+            onClose={() => setSheet(false)}
+            onLeave={() => onClose?.()}
+            frameRef={frameRef}
+            k={k}
+            phone={phone}
+          />
+        ) : null}
       </div>
     </OverlayPortal>
   );

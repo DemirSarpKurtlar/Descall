@@ -24,7 +24,10 @@
  *     npx vite build --outDir dist-e2e
  *   node e2e/chatGames.e2e.cjs
  * Env: PLAYWRIGHT_CORE, CHROME_PATH, DESCALL_E2E_DIST, DESCALL_E2E_SHOTS, DESCALL_E2E_PREFIX,
- *      DESCALL_E2E_DEVICES=desktop,desktop-light,iphone,iphone-light, DESCALL_E2E_PORT.
+ *      DESCALL_E2E_DEVICES=desktop,desktop-light,iphone,iphone-light,chunk-fail, DESCALL_E2E_PORT.
+ * Scene chunk-fail (desktop): the ChatGameCard chunk is refused; the chat must stay up, each
+ *   card says "Oyun yüklenemedi" with "Tekrar dene", and once the chunk is allowed again the
+ *   button draws the real card (before, the failure took the whole chat pane down).
  * Prints "[e2e-cgm] OK" and exits 0, or "[e2e-cgm] FAIL <reason>" and exits 1.
  */
 
@@ -39,7 +42,7 @@ const DIST = process.env.DESCALL_E2E_DIST || path.join(__dirname, '../dist-e2e')
 const PORT = Number(process.env.DESCALL_E2E_PORT || 5419);
 const SHOTS = process.env.DESCALL_E2E_SHOTS || '';
 const PREFIX = process.env.DESCALL_E2E_PREFIX || 'built';
-const DEVICES = (process.env.DESCALL_E2E_DEVICES || 'desktop,desktop-light,iphone,iphone-light').split(',').map((s) => s.trim()).filter(Boolean);
+const DEVICES = (process.env.DESCALL_E2E_DEVICES || 'desktop,desktop-light,iphone,iphone-light,chunk-fail').split(',').map((s) => s.trim()).filter(Boolean);
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 const log = (...a) => console.log('[e2e-cgm]', ...a);
 
@@ -322,7 +325,65 @@ const panelClip = (page) => page.evaluate(() => {
   return { x: Math.max(0, r.left), y: Math.max(0, r.top), width: Math.min(r.width, window.innerWidth - r.left), height: Math.min(r.height, window.innerHeight - r.top) };
 });
 
+async function runChunkFail(browser, base) {
+  seed();
+  const dev = 'chunk-fail';
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', colorScheme: 'dark' });
+  let blockCard = true;
+  let refused = 0;
+  await ctx.route('**/*', (r) => {
+    const u = r.request().url();
+    if (blockCard && /\/assets\/ChatGameCard-[^/]*\.(js|css)(\?|$)/.test(u)) { refused += 1; return r.abort(); }
+    if (/^(data|blob):/.test(u) || u.startsWith(base)) return r.continue();
+    return r.abort();
+  });
+  await ctx.addInitScript(([api, me]) => {
+    window.__DESCALL_API_URL__ = api; window.__DESCALL_SOCKET_URL__ = api;
+    if (!sessionStorage.getItem('cgm-init')) {
+      sessionStorage.setItem('cgm-init', '1');
+      localStorage.setItem('descall_language', 'tr');
+      localStorage.setItem('descall:ios-pwa-install-dismissed', '1');
+      localStorage.setItem('descall:cookie_consent_v1', JSON.stringify({ choice: 'rejected', at: new Date().toISOString() }));
+      localStorage.setItem('descall_token', 'e2e.fake.token');
+      localStorage.setItem('descall_user', JSON.stringify(me));
+    }
+  }, [base, ME]);
+  const page = await ctx.newPage();
+  const problems = [];
+  const check = (cond, msg) => { if (!cond) problems.push(`${dev}: ${msg}`); else log(`${dev}: ok - ${msg}`); };
+  try {
+    await page.goto(base + '/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await waitFor(page, 'chat list', () => ({ ok: [...document.querySelectorAll('.dm-name')].some((e) => e.textContent.trim() === 'Mert' && e.getBoundingClientRect().width > 0) }), null, 30000);
+    await waitFor(page, 'splash gone', () => ({ ok: !document.getElementById('boot-splash') }), null, 15000);
+    await dismissBanner(page);
+    await page.evaluate(() => {
+      const el = [...document.querySelectorAll('.dm-name')].find((e) => e.textContent.trim() === 'Mert' && e.getBoundingClientRect().width > 0);
+      (el.closest('button, [role="button"], .dm-item') || el).click();
+    });
+    const failed = await waitFor(page, 'failed card', () => {
+      const c = document.querySelector('[data-testid="cgm-card"].is-failed');
+      const composer = document.querySelector('.composer-container textarea, .composer-container [contenteditable="true"]');
+      const pane = document.querySelector('.main-panel');
+      return { ok: !!c && !!composer, pane: pane ? pane.innerText.replace(/\s+/g, ' ').slice(0, 120) : 'no main panel', text: c ? c.textContent.replace(/\s+/g, ' ').trim() : '', retry: !!(c && c.querySelector('[data-testid="cgm-retry"]')), crash: /Bir şeyler ters gitti|Something went wrong/.test(document.body.innerText) };
+    }, null, 15000).catch((e) => ({ ok: false, err: e.message }));
+    check(failed.ok && refused > 0, `chunk refused (${refused}x), chat and composer still up${failed.err ? ` (${failed.err.slice(0, 200)})` : ''}`);
+    check(/Oyun yüklenemedi/.test(failed.text || '') && failed.retry && !failed.crash, `card "${failed.text}", retry button, no crash screen`);
+    blockCard = false;
+    await page.click('[data-testid="cgm-card"].is-failed [data-testid="cgm-retry"]');
+    const back = await waitFor(page, 'card after retry', () => {
+      const c = document.querySelector('[data-testid="cgm-card"]:not(.is-loading)');
+      return { ok: !!c, pill: c ? (c.querySelector('.cgm-pill') || {}).textContent : '' };
+    }, null, 10000).catch((e) => ({ ok: false, err: e.message }));
+    check(back.ok && /Sıra sende/.test(back.pill || ''), `retry draws the real card ("${back.pill || back.err}")`);
+  } catch (err) {
+    problems.push(`${dev}: ${err && err.message ? err.message : err}`);
+  }
+  await ctx.close();
+  return problems;
+}
+
 async function runDevice(browser, base, dev) {
+  if (dev === 'chunk-fail') return runChunkFail(browser, base);
   seed();
   const d = DEV[dev];
   const ctx = await browser.newContext({ viewport: d.viewport, deviceScaleFactor: d.deviceScaleFactor, isMobile: d.isMobile, hasTouch: d.hasTouch, ...(d.userAgent ? { userAgent: d.userAgent } : {}), locale: 'tr-TR', timezoneId: 'Europe/Istanbul', colorScheme: d.light ? 'light' : 'dark' });
@@ -388,14 +449,27 @@ async function runDevice(browser, base, dev) {
       await page.keyboard.press('Enter');
       const toast = await waitFor(page, 'game open toast', () => ({ ok: /zaten bir oyun var/.test(document.body.innerText) }), null, 5000).then(() => true, () => false);
       check(toast && state.starts.length === 1 && state.starts[0].kind === 'xox' && state.starts[0].scope === 'dm' && state.starts[0].peerId === MERT.id, `Enter starts xox in this DM (${JSON.stringify(state.starts[0] || {})}), refusal toasted`);
+      // The refused command stays in the field (it used to be wiped before the answer came).
+      const kept = await page.evaluate(() => { const f = document.querySelector('.composer-container textarea, .composer-container [contenteditable="true"]'); return f ? (f.value ?? f.innerText ?? '') : ''; });
+      check(/^\/oyun/.test(kept.trim()), `refused command kept in the composer ("${kept.trim()}")`);
+      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+      await page.keyboard.press('Backspace');
       // Move: click the hint square.
       const hintCell = await page.evaluate((id) => { const b = document.querySelector(`[data-game-id="${id}"] .cgm-hint`); return b ? Number(b.getAttribute('data-cell')) : -1; }, gid(1));
       await page.click(`[data-game-id="${gid(1)}"] .cgm-hint`);
       const after = await waitFor(page, 'after move', (id) => { const s = window.__cgmState ? null : null; void s; const c = document.querySelector(`[data-game-id="${id}"]`); const p = c && c.querySelector('.cgm-pill'); return { ok: !!p && /düşünüyor/.test(p.textContent), pill: p && p.textContent }; }, gid(1), 5000);
       check(state.moves.length === 1 && state.moves[0].cell === hintCell && /Mert düşünüyor/.test(after.pill), `move sends { cell: ${hintCell} }, card shows "${after.pill}"`);
 
+      // A finished card loaded from history never plays the gold win glow.
+      await page.evaluate(() => {
+        window.__cgmGlow = 0;
+        new MutationObserver(() => { if (document.querySelector('.cgm-wl.is-glow')) window.__cgmGlow += 1; })
+          .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+      });
       await openChat(page, 'Ayşe', 3);
       const c4 = await waitFor(page, 'c4 card', cardState, gid(2));
+      await sleep(900);
+      check(await page.evaluate(() => window.__cgmGlow === 0), 'finished card from history has no win glow');
       check(c4.holes === 42 && c4.gold === 4 && c4.pill === 'Ayşe kazandı' && /Bitti · 17 hamle · 2 dk 40 sn/.test(c4.sub), `finished Dört Bağla: ${c4.gold} gold, "${c4.pill}", "${c4.sub}"`);
       check(/Ayşe \+3 puan · Sen 2 – 5 Ayşe/.test(c4.foot) && /Skor/.test(c4.foot) && /Rövanş/.test(c4.foot), `footer "${c4.foot}"`);
       const inv = await waitFor(page, 'invite card', cardState, gid(4));

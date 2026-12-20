@@ -11,13 +11,13 @@ import useModalFocus from "../../../hooks/useModalFocus";
 import { getGameScore } from "../../../api/chatGames";
 import { chatGamesMe, gamesReady, subscribeReady, loadReady, openDmGameWith } from "../../../lib/chatGames/store";
 import { useGamesVersion } from "./useChatGame";
-import { scoreBars } from "../../../lib/chatGames/model";
+import { createEndTracker, scoreBars } from "../../../lib/chatGames/model";
 import { GAME_SCORE_EVENT } from "./gameEvents";
 
 const cache = new Map(); // peerId -> { data, at }
 const inflight = new Map();
 const scoreSubs = new Set();
-let lastEndSeen = 0;
+const endTracker = createEndTracker();
 
 function notify() {
   for (const fn of [...scoreSubs]) fn();
@@ -39,9 +39,8 @@ function fetchScore(peerId) {
 /** A finished DM game refreshes the cached score of its pair (header chip). */
 export function noteGameEnded(game) {
   if (!game || game.phase !== "ended" || game.scope !== "dm") return;
-  const at = Number(game.endedAt) || 0;
-  if (at <= lastEndSeen) return;
-  lastEndSeen = at;
+  // Per pair: an end in one DM never hides a later end in another.
+  if (!endTracker.note(game)) return;
   const me = chatGamesMe();
   for (const p of game.players || []) {
     if (String(p) !== String(me) && cache.has(String(p))) fetchScore(String(p));

@@ -12,6 +12,7 @@
  *   POST   /servers/:id/temp-rooms/:roomId/kick            { userId }
  *   POST   /servers/:id/temp-rooms/:roomId/transfer        { userId }
  *   POST   /servers/:id/temp-rooms/:roomId/invite          { userId }
+ *   POST   /servers/:id/temp-rooms/:roomId/invitable       { userIds } -> { invitable, refused } (invite rule)
  *   DELETE /servers/:id/temp-rooms/:roomId                 "Odayı kapat"
  *
  * Server scope: every channel / room / category id is loaded with server_id = :id (another
@@ -23,6 +24,7 @@ const express = require("express");
 const { requireAuth } = require("../middleware/auth");
 const { canonId } = require("../lib/serverMemberState");
 const temp = require("../lib/tempVoiceRooms");
+const { requestLang } = require("../lib/i18n");
 
 const router = express.Router();
 
@@ -50,7 +52,7 @@ const targetOf = (req) => (req.body?.userId ? canonId(String(req.body.userId)) :
 
 router.get("/:id/channels/:channelId/temp-creator", requireAuth, async (req, res) => {
   try {
-    const out = await temp.getCreator({ serverId: req.params.id, channelId: req.params.channelId, actorId: req.user.id });
+    const out = await temp.getCreator({ serverId: req.params.id, channelId: req.params.channelId, actorId: req.user.id, lang: requestLang(req, "tr") });
     return res.json(out);
   } catch (err) {
     return send(res, err, "GET temp-creator");
@@ -66,6 +68,7 @@ router.put("/:id/channels/:channelId/temp-creator", requireAuth, async (req, res
       actorId: req.user.id,
       enabled: req.body?.enabled === true,
       config: req.body?.config || {},
+      lang: requestLang(req, "tr"),
     });
     return res.json({ channel: pub(row) });
   } catch (err) {
@@ -97,6 +100,17 @@ router.patch("/:id/temp-rooms/:roomId", requireAuth, async (req, res) => {
     return res.json({ channel: pub(row) });
   } catch (err) {
     return send(res, err, "PATCH temp-room");
+  }
+});
+
+// Which members an invite would accept (the room's invite list marks the others).
+router.post("/:id/temp-rooms/:roomId/invitable", requireAuth, async (req, res) => {
+  try {
+    const userIds = Array.isArray(req.body?.userIds) ? req.body.userIds.map((id) => canonId(String(id))) : [];
+    const out = await temp.invitable({ serverId: req.params.id, roomId: req.params.roomId, actorId: req.user.id, userIds });
+    return res.json(out);
+  } catch (err) {
+    return send(res, err, "POST temp-room invitable");
   }
 });
 

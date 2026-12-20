@@ -6,8 +6,12 @@
  * storiesRings.e2e.cjs); every other URL aborted. Account "Ayşe" with the draft's sample year.
  *   desktop / desktop-light (1440 x 900, desk nav): aurora banner under Mağaza, notice card
  *     bottom right, click -> the 9:16 story; each slide frozen at its end (seek) and shot; tap
- *     right = next, Space = pause, hold; summary "Paylaş" -> share sheet inside the stage
- *     (toggles, Kaydet makes a PNG / video through the real encoder), Esc closes.
+ *     right = next, Space = pause, hold; summary "Paylaş" -> share sheet (its own layer above the
+ *     player): every control is topmost at its centre (elementFromPoint) while the video is held
+ *     back (window.__descallYearShareHold) and after it is made, only the five targets wait for
+ *     the video and only in "Video", the player behind is inert, the switches toggle, Kaydet /
+ *     Diğer make files through the real encoder, Esc closes the sheet and leaves the story open;
+ *     desktop-light: Sohbete gönder uploads the card and opens the forward sheet.
  *   iphone (393 x 852): Sohbetler with the "Yılın" ring first in the strip + the closable card,
  *     the full-screen story, share sheet; the X on the card hides it (POST /dismiss).
  *   friend: a friend's Yılın story in the story viewer shows only "Ayşe'nin listesinde 1
@@ -104,6 +108,10 @@ function api(p, method) {
     YEAR_STATE = { ...YEAR_STATE, [f === 'dismiss' ? 'dismissed' : f]: true };
     return { ok: true, changed: true };
   }
+  if (/\/api\/media\/upload$/.test(p)) {
+    calls.push(`${method} upload`);
+    return { url: `http://127.0.0.1:${PORT}/e2e-card.png`, mediaType: 'image', mimeType: 'image/png', size: 1234, originalName: 'descall-yilin-2026.png' };
+  }
   if (/\/api\/year\/about\//.test(p)) return { ok: true, owner: { name: 'Ayşe', username: 'ayse2' }, rank: 1, minutes: 4210, dm: 900 };
   if (/\/api\/year\/prefs$/.test(p)) return YEAR_READY ? { ready: true, hideMe: false } : { ready: false, hideMe: false };
   if (/\/api\/stories\/feed$/.test(p)) return feed();
@@ -189,6 +197,31 @@ async function shot(page, name, clip) {
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: path.join(SHOTS, `built-${name}.png`), ...(clip ? { clip } : {}) });
+}
+const SHEET_CONTROLS = ['dyr-sheet-close', 'dyr-format-video', 'dyr-format-image', 'dyr-share-descall', 'dyr-share-instagram', 'dyr-share-tiktok', 'dyr-share-save', 'dyr-share-other', 'dyr-share-chat', 'dyr-opt-names', 'dyr-opt-servers'];
+const VIDEO_TARGETS = ['dyr-share-descall', 'dyr-share-instagram', 'dyr-share-tiktok', 'dyr-share-save', 'dyr-share-other'];
+// Every control of the share sheet: on screen, and the topmost element at its centre is the
+// control itself (or something inside it), so a real click lands on it.
+const sheetGeometry = (page) => page.evaluate((ids) => ids.map((id) => {
+  const el = document.querySelector(`[data-testid="${id}"]`);
+  if (!el) return { id, missing: true };
+  const r = el.getBoundingClientRect();
+  const x = r.left + r.width / 2;
+  const y = r.top + r.height / 2;
+  const hit = document.elementFromPoint(x, y);
+  const name = (n) => (n ? n.getAttribute('data-testid') || `${n.tagName}.${typeof n.className === 'string' ? n.className : ''}` : null);
+  return { id, top: !!hit && (hit === el || el.contains(hit)), inView: r.width > 0 && x >= 0 && y >= 0 && x <= innerWidth && y <= innerHeight, disabled: el.disabled, hit: name(hit) };
+}), SHEET_CONTROLS);
+function geometryOk(geo, waiting) {
+  const bad = [];
+  for (const g of geo) {
+    if (g.missing) { bad.push(`${g.id} missing`); continue; }
+    if (!g.inView) bad.push(`${g.id} off screen`);
+    if (!g.top) bad.push(`${g.id} covered by ${g.hit}`);
+    const shouldWait = waiting && VIDEO_TARGETS.includes(g.id);
+    if (g.disabled !== shouldWait) bad.push(`${g.id} disabled=${g.disabled}`);
+  }
+  return bad;
 }
 const frameBox = (page) => page.evaluate(() => { const r = document.querySelector('.dyr-frame').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
 
@@ -312,12 +345,53 @@ async function runDevice(browser, base, dev) {
       if (shots) await shot(page, `${phone ? 'phone' : 'desk'}-slide-${String(i + 1).padStart(2, '0')}`, phone ? null : await frameBox(page));
     }
     if (dev === 'desktop') await shot(page, 'desk-player');
-    // share sheet
-    await page.evaluate(() => { const b = document.querySelector('.dyr .a-btns [data-act="share"]'); b.click(); });
+    // share sheet (the video step is held back so the "Video hazırlanıyor" state can be checked)
+    await page.evaluate(() => { window.__descallYearShareHold = new Promise((r) => { window.__descallYearShareRelease = r; }); });
+    const sb = await page.evaluate(() => { const r = document.querySelector('.dyr .a-btns [data-act="share"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.mouse.click(sb.x, sb.y);
     await waitFor(page, 'sheet', () => ({ ok: !!document.querySelector('[data-testid="dyr-sheet"].open') }), null, 8000);
-    await sleep(500);
+    await sleep(600);
     check(await page.evaluate(() => document.querySelector('[data-testid="dyr-opt-names"]').getAttribute('aria-checked') === 'true'), 'names shown by default');
     check(await page.evaluate(() => document.querySelector('[data-testid="dyr-opt-servers"]').getAttribute('aria-checked') === 'false'), 'server names hidden by default');
+    const layer = await page.evaluate(() => {
+      const sheet = document.querySelector('[data-testid="dyr-sheet"]');
+      const player = document.querySelector('[data-testid="dyr-player"]');
+      const share = player.querySelector('.a-btns [data-act="share"]');
+      share.focus();
+      const card = getComputedStyle(document.querySelector('.dyr-shv .sh-card'));
+      const alpha = Number((card.backgroundColor.match(/rgba?\(([^)]*)\)/) || [])[1]?.split(',')[3] ?? 1);
+      return { inBody: sheet.parentElement === document.body, outsidePlayer: !player.contains(sheet), playerInert: player.inert === true || !!player.closest('[inert]'), focusStays: document.activeElement !== share && sheet.contains(document.activeElement), alpha, scrim: !!sheet.querySelector('.dyr-sh-scrim') };
+    });
+    check(layer.inBody && layer.outsidePlayer && layer.scrim, `sheet is its own layer in <body> with a scrim (${JSON.stringify(layer)})`);
+    check(layer.playerInert && layer.focusStays, `player behind the sheet is inert, focus stays in the sheet (${JSON.stringify(layer)})`);
+    check(layer.alpha >= 0.95, `sheet card is opaque (alpha ${layer.alpha})`);
+    check(await page.evaluate(() => /Video hazırlanıyor/.test(document.querySelector('[data-testid="dyr-sheet-preparing"]')?.textContent || '')), 'preparing line shown while the video is made');
+    let bad = geometryOk(await sheetGeometry(page), true);
+    check(!bad.length, `while preparing: every control topmost, only the video targets wait (${bad.join('; ')})`);
+    // Görsel needs no video: the targets work at once.
+    await page.click('[data-testid="dyr-format-image"]');
+    await sleep(150);
+    bad = geometryOk(await sheetGeometry(page), false);
+    check(!bad.length && await page.evaluate(() => document.querySelector('[data-testid="dyr-format-image"]').getAttribute('aria-checked') === 'true'), `Görsel while preparing: every target clickable (${bad.join('; ')})`);
+    await page.click('[data-testid="dyr-format-video"]');
+    await sleep(150);
+    // switches toggle by a real click while the video is made
+    await page.click('[data-testid="dyr-opt-names"]');
+    await sleep(150);
+    check(await page.evaluate(() => document.querySelector('[data-testid="dyr-opt-names"]').getAttribute('aria-checked') === 'false'), 'names switch toggles off');
+    await page.click('[data-testid="dyr-opt-servers"]');
+    await sleep(150);
+    check(await page.evaluate(() => document.querySelector('[data-testid="dyr-opt-servers"]').getAttribute('aria-checked') === 'true'), 'servers switch toggles on');
+    await page.click('[data-testid="dyr-opt-servers"]');
+    await page.click('[data-testid="dyr-opt-names"]');
+    await sleep(150);
+    check(await page.evaluate(() => document.querySelector('[data-testid="dyr-opt-names"]').getAttribute('aria-checked') === 'true' && document.querySelector('[data-testid="dyr-opt-servers"]').getAttribute('aria-checked') === 'false'), 'switches toggle back');
+    await shot(page, `${phone ? 'phone' : 'desk'}-share-preparing${dev === 'desktop-light' ? '-light' : ''}`, phone ? null : await frameBox(page));
+    await page.evaluate(() => window.__descallYearShareRelease());
+    await waitFor(page, 'video made', () => ({ ok: !document.querySelector('[data-testid="dyr-sheet-preparing"]') }), null, 90000);
+    await page.evaluate(() => { delete window.__descallYearShareHold; });
+    bad = geometryOk(await sheetGeometry(page), false);
+    check(!bad.length, `after the video: every control topmost and clickable (${bad.join('; ')})`);
     await shot(page, `${phone ? 'phone' : 'desk'}-share${dev === 'desktop-light' ? '-light' : ''}`, phone ? null : await frameBox(page));
     if (dev === 'desktop') {
       const dl = page.waitForEvent('download', { timeout: 60000 }).catch(() => null);
@@ -337,15 +411,33 @@ async function runDevice(browser, base, dev) {
         check(head.slice(1, 4).toString() === 'PNG' && w === 1080 && h === 1920, `card PNG is 1080 x 1920 (${w} x ${h})`);
         if (SHOTS) fs.copyFileSync(CARD_FILE, path.join(SHOTS, 'built-card.png'));
       } else check(false, 'Görsel + Kaydet makes a PNG');
+      // Diğer: on desktop the file is downloaded too.
+      const dl3 = page.waitForEvent('download', { timeout: 60000 }).catch(() => null);
+      await page.click('[data-testid="dyr-share-other"]');
+      check(Boolean(await dl3), 'Diğer is clickable once the video is made (download on desktop)');
       await sleep(300);
       await page.keyboard.press('Escape');
       await sleep(400);
       check(!(await page.$('[data-testid="dyr-sheet"]')), 'Esc closes the sheet');
+      check(!!(await page.$('[data-testid="dyr-player"]')) && await page.evaluate(() => !document.querySelector('[data-testid="dyr-player"]').inert), 'the story stays open and usable after the sheet closes');
       await page.keyboard.press('Escape');
       await sleep(300);
       check(!(await page.$('[data-testid="dyr-player"]')), 'Esc closes the story');
     }
+    if (dev === 'desktop-light') {
+      const dl = page.waitForEvent('download', { timeout: 60000 }).catch(() => null);
+      await page.click('[data-testid="dyr-share-save"]');
+      check(Boolean(await dl), 'Kaydet is clickable once the video is made');
+      await page.click('[data-testid="dyr-share-chat"]');
+      await waitFor(page, 'forward sheet', () => ({ ok: !!document.querySelector('[data-testid="forward-row"]') }), null, 15000);
+      check(calls.includes('POST upload') && !(await page.$('[data-testid="dyr-player"]')), 'Sohbete gönder uploads the card and opens the forward sheet');
+      await page.keyboard.press('Escape');
+      await sleep(300);
+    }
     if (phone) {
+      await page.keyboard.press('Escape');
+      await sleep(400);
+      check(!(await page.$('[data-testid="dyr-sheet"]')) && !!(await page.$('[data-testid="dyr-player"]')), 'Esc closes the sheet, the story stays');
       await page.evaluate(() => document.querySelector('.dyr .phd-b[data-act="close"]').click());
       await sleep(400);
       await page.click('[data-testid="dyr-banner-close"]');

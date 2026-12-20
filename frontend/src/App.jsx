@@ -3,6 +3,7 @@ import { attachDmStreakSocket, refreshDmStreaks, resetDmStreaks } from "./lib/dm
 import { attachDailyWheelSocket, resetDailyWheel } from "./lib/dailyWheelStore";
 import { attachAnniversarySocket, refreshAnniversaryToday, resetAnniversaries } from "./lib/friendAnniversaryStore";
 import { bindChatGameSocket, setChatGamesMe } from "./lib/chatGames/store";
+import { plainPreview as plainGamePreview } from "./lib/chatGames/model";
 import { attachWhiteboardSocket } from "./lib/whiteboard/session.js";
 import { noteTextChannel } from "./lib/whiteboard/share.js";
 import { WhiteboardInviteHost } from "./components/whiteboard/WhiteboardDock.jsx";
@@ -541,8 +542,9 @@ function previewMediaBody(msg, t = (k) => k) {
   if (msg?.type === "call_summary" || (text.startsWith("{") && text.includes('"call_summary"'))) {
     return t("📞 Call");
   }
-  // Spoiler parts read "[spoiler]" in the list (draft A); masked before any cut.
-  if (text) return maskSpoilers(text, t("spo.mask"));
+  // Spoiler parts read "[spoiler]" in the list (draft A); masked before any cut. A typed
+  // "__game__:xox:<id>" stays text: only a chat_game card row reads as a game (plainPreview).
+  if (text) return plainGamePreview(maskSpoilers(text, t("spo.mask")), msg?.mediaType || msg?.media_type);
   if (msg?.mediaType === "image") return t("📷 Photo");
   if (msg?.mediaType === "voice" || msg?.mediaType === "audio") return t("🎤 Voice message");
   if (msg?.mediaUrl) return t("📎 Attachment");
@@ -571,7 +573,7 @@ function formatGroupPreviewFromMsg(msg, t = (k) => k, meId = null) {
   const who = previewSenderName(msg);
   let body = null;
   const text = String(msg.text || "").trim();
-  if (text) body = maskSpoilers(text, t("spo.mask"));
+  if (text) body = plainGamePreview(maskSpoilers(text, t("spo.mask")), msg.mediaType || msg.media_type);
   else if (msg.mediaType === "image") body = t("📷 Photo");
   else if (msg.mediaType === "voice" || msg.mediaType === "audio") body = t("🎤 Voice message");
   else if (msg.mediaUrl) body = t("📎 Attachment");
@@ -2793,6 +2795,7 @@ export default function App() {
               from: normalizedMsg.from?.username || t("Someone"),
               text: normalizedMsg.text || (normalizedMsg.mediaType === "voice" ? t("🎤 Voice message") : ""),
               preview: message.text?.substring(0, 100),
+              mediaType: normalizedMsg.mediaType || normalizedMsg.media_type || null,
               conversationId: convWith,
               fromId: normalizedMsg.from?.id || convWith,
               avatarUrl: normalizedMsg.from?.avatarUrl || normalizedMsg.from?.avatar_url || null,
@@ -2809,6 +2812,7 @@ export default function App() {
               from: normalizedMsg.from?.username || t("Someone"),
               text: normalizedMsg.text || (normalizedMsg.mediaType === "voice" ? t("🎤 Voice message") : ""),
               preview: message.text?.substring(0, 100),
+              mediaType: normalizedMsg.mediaType || normalizedMsg.media_type || null,
               conversationId: convWith,
               fromId: normalizedMsg.from?.id || convWith,
               avatarUrl: normalizedMsg.from?.avatarUrl || normalizedMsg.from?.avatar_url || null,
@@ -2831,6 +2835,7 @@ export default function App() {
               from: normalizedMsg.from?.username || t("Someone"),
               text: normalizedMsg.text || (normalizedMsg.mediaType === "voice" ? t("🎤 Voice message") : ""),
               preview: message.text?.substring(0, 100),
+              mediaType: normalizedMsg.mediaType || normalizedMsg.media_type || null,
               conversationId: convWith,
               fromId: normalizedMsg.from?.id || convWith,
               avatarUrl: normalizedMsg.from?.avatarUrl || normalizedMsg.from?.avatar_url || null,
@@ -3020,6 +3025,7 @@ export default function App() {
           groupName: grp?.name || t("Group"),
           from: normalized.from.username,
           text: normalized.text,
+          mediaType: normalized.mediaType || normalized.media_type || null,
           groupId,
           fromId: normalized.from?.id || null,
           avatarUrl: normalized.from?.avatarUrl || null,
@@ -3039,6 +3045,7 @@ export default function App() {
           groupName: grp?.name || t("Group"),
           from: normalized.from.username,
           text: normalized.text,
+          mediaType: normalized.mediaType || normalized.media_type || null,
           groupId,
           fromId: normalized.from?.id || null,
           avatarUrl: normalized.from?.avatarUrl || null,

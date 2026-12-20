@@ -32,6 +32,15 @@
  * 2000 px and stacked at 1440 px, nothing overflows, badge / frame art whole and centred; shots
  * built-a.png / built-a-1440.png (+ built-a-light.png) next to draft-a.png / draft-a-1440.png.
  *
+ * Scene "hero" (owner report 20 Dec 2026: with the Günlük çark card beside it the chat preview
+ * covered the price row and "Üzerimde dene"): /api/daily-wheel answers a ready spin, the rotation
+ * is Kapadokya Şafağı + Kar Feneri, windows 1024 / 1280 / 1440 / 1600 / 1800 / 2000 with the wheel
+ * card (dark + light) and 820-2000 without it, both slides each: no try-on card / chat line box
+ * touches the eyebrow, title, tagline, price row or buttons, the arrows touch none of them, every
+ * button and price piece is topmost at its centre (elementFromPoint), and the bubble's corner
+ * ornament is clipped by no overflow / contain / clip-path ancestor and keeps its glow inside the
+ * chat card. DESCALL_E2E_HERO_SHOTS=<dir> writes a crop of the hero row per step.
+ *
  * Visual: built-a-home-dark.png, built-a-home-light.png, built-a-home-dark-1024.png,
  * built-a-buy-dark.png, built-a-loading-dark.png, built-a-empty-dark.png next to the drafts
  * (--out, default docs/design/desk-store; also built-a-buy-light / buy-chat-light / short-dark /
@@ -44,7 +53,8 @@
  *   PLAYWRIGHT_CORE=<path to playwright-core> CHROME_PATH=/usr/bin/google-chrome \
  *     node e2e/deskStore.e2e.cjs [--dist=dist-tauri-e2e] [--out=../docs/design/desk-store]
  * Env: DESCALL_E2E_PORT (5382), DESCALL_E2E_STRICT=1 (exit 1 when a check fails),
- *      DESCALL_E2E_SCENES=dark,loading,light,narrow,web,ipad,iphone, DESCALL_E2E_DEBUG=1.
+ *      DESCALL_E2E_SCENES=dark,fill,hero,loading,light,narrow,web,ipad,iphone, DESCALL_E2E_DEBUG=1,
+ *      DESCALL_E2E_HERO_SHOTS=<dir> (hero row crops of scene hero).
  */
 
 const fs = require('fs');
@@ -61,7 +71,7 @@ const OUT = path.resolve(FE, argv.out || process.env.DESCALL_E2E_SHOTS || DRAFTS
 const CHROME = process.env.CHROME_PATH || (fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : '');
 const STRICT = !!process.env.DESCALL_E2E_STRICT;
 const DEBUG = !!process.env.DESCALL_E2E_DEBUG;
-const SCENES = (process.env.DESCALL_E2E_SCENES || 'dark,fill,loading,light,narrow,web,ipad,iphone').split(',').map((x) => x.trim());
+const SCENES = (process.env.DESCALL_E2E_SCENES || 'dark,fill,hero,loading,light,narrow,web,ipad,iphone').split(',').map((x) => x.trim());
 const scene = (n) => SCENES.includes(n);
 const { ORIGIN, IPHONE_UA, IPAD_UA, fixtures } = dn;
 const log = (...a) => console.log('[deskstore]', ...a);
@@ -87,6 +97,7 @@ const REGIONS_FILL_1440 = { titleBar: [0, 0, 1440, 40], nav: [8, 48, 384, 892], 
 const catalog = require(path.join(BK, 'lib/shop2/catalogSeed.js')).catalogRows();
 const { THEME_BY_KEY } = require(path.join(BK, 'lib/shop2/themes.js'));
 const ROW = new Map(catalog.map((r) => [r.sku, r]));
+const WHEEL = require(path.join(BK, 'lib/dailyWheel/model.js'));
 const itemOf = (sku) => {
   const r = ROW.get(sku);
   if (!r) throw new Error(`no catalog row ${sku}`);
@@ -272,6 +283,13 @@ function shopApi(shop, st, world) {
       st.calls.push({ kind: 'look', look: req.body && req.body.look });
       for (const [cat, v] of Object.entries((req.body && req.body.look) || {})) if (v == null) delete st.equipped[cat];
       res.json({ ok: true });
+    });
+    // Günlük çark: off unless a scene turns it on (st.wheel), so the drafts' 1440 shots keep
+    // their full-width hero. On = a ready spin from the real rules (card beside the hero).
+    app.get(/^(\/api)?\/daily-wheel$/, (req, res) => {
+      if (!st.wheel) return res.json({ ready: false });
+      const t = shop.now || nowMs();
+      return res.json({ ready: true, odds: WHEEL.oddsPayload(), today: WHEEL.todayState([], { plus: false, now: t }), plus: false, frozen: false, banned: false, history: [], month: null, coupon: null, shields: 0, tries: [], items: {}, settings: { notifyReady: false }, serverTime: new Date(t).toISOString() });
     });
     // The classic catalog must never be read by the store page: record any call.
     app.use(/^(\/api)?\/shop\//, (req, res, next) => { st.calls.push({ kind: 'classic', path: req.path }); next(); });
@@ -801,6 +819,136 @@ async function main() {
         st.owned = savedOwned;
         st.equipped = savedEquipped;
         st.night = null;
+      }
+    }
+
+    // ===== 1c. Hero geometry with the Günlük çark card beside it ===============================
+    // Owner report 20 Dec 2026 (Tauri, Kapadokya Şafağı): the hero shares its row with the 360 px
+    // wheel card, the chat preview covered the price row and "Üzerimde dene", and the bubble's
+    // balloon ornament was cut off. Every width x both sets x dark / light, wheel on and off.
+    if (scene('hero')) {
+      const savedShop = { ...shop };
+      const heroShop = buildShop(nowMs());
+      Object.assign(shop, heroShop, { setKeys: ['kapadokya-safagi', 'kar-feneri'] });
+      const heroShots = process.env.DESCALL_E2E_HERO_SHOTS ? path.resolve(process.env.DESCALL_E2E_HERO_SHOTS) : '';
+      if (heroShots) fs.mkdirSync(heroShots, { recursive: true });
+      /** Problems of the hero at its current width (empty = fine). */
+      const heroGeometry = (page) => evalIn(page, () => {
+        const vis = (el) => Boolean(el) && window.__dn.visible(el);
+        const rect = (el) => el.getBoundingClientRect();
+        const name = (el) => (el.className && typeof el.className === 'string' ? `.${el.className.trim().split(/\s+/).join('.')}` : el.tagName.toLowerCase());
+        const hit = (a, c) => a.left < c.right - 0.5 && c.left < a.right - 0.5 && a.top < c.bottom - 0.5 && c.top < a.bottom - 0.5;
+        const hero = document.querySelector('.dst-hero');
+        if (!hero) return { problems: ['no hero'] };
+        const hr = rect(hero);
+        const problems = [];
+        const text = [...hero.querySelectorAll('.dst-eyebrow, .dst-hero-tx h2, .dst-hero-tx p, .dst-hero-buy > *, .dst-hero-acts > *')].filter(vis);
+        const look = hero.querySelector('.dst-hero-look');
+        const chat = hero.querySelector('.dst-hero-chat');
+        const nav = hero.querySelector('.dst-hero-nav');
+        const previews = [look, chat].filter(vis);
+        for (const pv of previews) {
+          const pr = rect(pv);
+          for (const t of text) if (hit(pr, rect(t))) problems.push(`${name(pv)} covers ${name(t)}`);
+          if (pr.left < hr.left - 0.5 || pr.right > hr.right + 0.5 || pr.top < hr.top - 0.5 || pr.bottom > hr.bottom + 0.5) problems.push(`${name(pv)} outside the hero`);
+        }
+        if (previews.length === 2 && hit(rect(look), rect(chat))) problems.push('chat x look');
+        if (vis(nav)) {
+          const nr = rect(nav);
+          for (const t of [...text, ...previews]) if (hit(nr, rect(t))) problems.push(`nav x ${name(t)}`);
+        }
+        // Buttons and the price row are what the pointer reaches at their centre.
+        for (const el of [...hero.querySelectorAll('.dst-hero-acts > button, .dst-hero-nav button, .dst-hero-buy > *')].filter(vis)) {
+          const r = rect(el);
+          const top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+          if (!top || !(top === el || el.contains(top))) problems.push(`${name(el)} under ${top ? name(top) : 'nothing'}`);
+        }
+        // Cosmetic bubble ornaments (::after / ::before outside the bubble) are never clipped.
+        const ornaments = [];
+        for (const b of [...hero.querySelectorAll('.cosmetic-chat-bubble')].filter(vis)) {
+          const br = rect(b);
+          for (const pseudo of ['::after', '::before']) {
+            const cs = getComputedStyle(b, pseudo);
+            if (!cs.content || cs.content === 'none' || cs.display === 'none' || cs.position !== 'absolute') continue;
+            const w = parseFloat(cs.width); const h = parseFloat(cs.height);
+            if (!(w > 0 && h > 0)) continue;
+            const padW = b.clientWidth; const padH = b.clientHeight;
+            const num = (v) => (/px$/.test(v) ? parseFloat(v) : NaN);
+            let x = num(cs.left); if (!Number.isFinite(x)) x = padW - num(cs.right) - w;
+            let y = num(cs.top); if (!Number.isFinite(y)) y = padH - num(cs.bottom) - h;
+            if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+            const o = { left: br.left + b.clientLeft + x, top: br.top + b.clientTop + y };
+            o.right = o.left + w; o.bottom = o.top + h;
+            // Only ornaments that reach outside the bubble can be cut by something around it.
+            if (o.left >= br.left && o.right <= br.right && o.top >= br.top && o.bottom <= br.bottom) continue;
+            ornaments.push(pseudo);
+            for (let a = b.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+              const as = getComputedStyle(a);
+              const clips = as.overflowX !== 'visible' || as.overflowY !== 'visible' || /paint|strict|content/.test(as.contain) || as.clipPath !== 'none';
+              if (!clips) continue;
+              const ar = rect(a);
+              const c = { left: ar.left + a.clientLeft, top: ar.top + a.clientTop };
+              c.right = c.left + a.clientWidth; c.bottom = c.top + a.clientHeight;
+              if (o.left < c.left - 0.5 || o.right > c.right + 0.5 || o.top < c.top - 0.5 || o.bottom > c.bottom + 0.5) problems.push(`ornament ${pseudo} clipped by ${name(a)}`);
+            }
+            if (vis(look) && hit(o, rect(look))) problems.push(`ornament ${pseudo} under the try-on card`);
+            // The chat card is the visible box around it: the ornament and its ~4 px glow stay inside.
+            const card = b.closest('.dst-hero-chat');
+            if (card) {
+              const cr = rect(card);
+              if (o.left - 4 < cr.left || o.right + 4 > cr.right || o.top - 4 < cr.top || o.bottom + 4 > cr.bottom) problems.push(`ornament ${pseudo} at the chat card edge (${Math.round(cr.right - o.right)} px right, ${Math.round(o.top - cr.top)} px top)`);
+            }
+          }
+        }
+        return {
+          problems,
+          heroW: Math.round(hr.width),
+          chat: vis(chat),
+          look: vis(look),
+          wheel: Boolean(document.querySelector('[data-wheel-card]')),
+          set: hero.getAttribute('data-store-hero'),
+          ornaments,
+        };
+      });
+      const runHero = async (theme, wheel) => {
+        st.wheel = wheel;
+        const { ctx, page, errors } = await open({ kind: 'tauri', theme, viewport: { width: 1440, height: 900 } });
+        const { ready } = await openStoreFromRow(page);
+        const dressed = await waitFor(page, (w) => Boolean(document.querySelector('.dst-hero-look')) && Boolean(document.querySelector('[data-wheel-card]')) === w, wheel, 10000);
+        record(`hero:${theme}-${wheel ? 'wheel' : 'nowheel'}-ready`, ready && dressed);
+        let chatSeen = false;
+        let ornamentSeen = false;
+        for (const width of wheel ? [1024, 1280, 1440, 1600, 1800, 2000] : [820, 1024, 1280, 1440, 2000]) {
+          await page.setViewportSize({ width, height: 900 });
+          await sleep(700);
+          for (let i = 0; i < shop.setKeys.length; i++) {
+            if (i > 0) { await clickEl(page, () => document.querySelector('.dst-hero-nav .dst-round:last-child')); await sleep(700); }
+            await waitFor(page, () => Boolean(document.querySelector('.dst-hero-look')), null, 4000);
+            await page.mouse.move(2, 600);
+            const g = await heroGeometry(page);
+            const ok = g && Array.isArray(g.problems) && !g.problems.length && (!wheel || width < 1280 || g.wheel);
+            chatSeen = chatSeen || Boolean(g && g.chat);
+            ornamentSeen = ornamentSeen || Boolean(g && g.ornaments && g.ornaments.length);
+            record(`hero:${theme}-${wheel ? 'wheel' : 'nowheel'}-${width}-${g && g.set}`, ok, JSON.stringify(g));
+            if (heroShots) await page.screenshot({ path: path.join(heroShots, `hero-${theme}-${wheel ? 'wheel' : 'nowheel'}-${width}-${i}.png`), clip: await page.evaluate(() => { const r = document.querySelector('.dwh-herorow').getBoundingClientRect(); return { x: Math.max(0, r.left - 8), y: Math.max(0, r.top - 8), width: r.width + 16, height: r.height + 16 }; }) });
+          }
+          // Back to the first set for the next width.
+          await clickEl(page, () => document.querySelector('.dst-hero-nav .dst-round:last-child'));
+          await sleep(500);
+        }
+        // The chat preview still shows where there is room (wide window), with its ornament.
+        record(`hero:${theme}-${wheel ? 'wheel' : 'nowheel'}-chat-shown-somewhere`, chatSeen);
+        if (theme === 'dark' && wheel) record('hero:kapadokya-ornament-measured', ornamentSeen);
+        record(`hero:${theme}-${wheel ? 'wheel' : 'nowheel'}-no-errors`, !errors.length, errors.slice(0, 2).join(' | '));
+        await ctx.close();
+      };
+      try {
+        await runHero('dark', true);
+        await runHero('light', true);
+        await runHero('dark', false);
+      } finally {
+        Object.assign(shop, savedShop);
+        st.wheel = false;
       }
     }
 

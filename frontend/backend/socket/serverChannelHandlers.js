@@ -1277,7 +1277,7 @@ function registerServerChannelHandlers(io, socket) {
       }
       const { data: row, error } = await supabase
         .from("server_messages")
-        .select("id, sender_id, channel_id, server_id")
+        .select("id, sender_id, channel_id, server_id, media_type")
         .eq("id", messageId)
         .eq("channel_id", channelId)
         .maybeSingle();
@@ -1310,6 +1310,7 @@ function registerServerChannelHandlers(io, socket) {
       const payload = { serverId: channel.server_id, channelId, messageId };
       io.to(`server-channel:${channelId}`).emit("server:channel:message:deleted", payload);
       socket.emit("server:channel:message:deleted", payload);
+      if (row.media_type === "chat_game") void require("../lib/chatGames").onCardDeleted(io, { messageId, mediaType: row.media_type });
     } catch (err) {
       socket.emit("server:channel:message:error", {
         channelId,

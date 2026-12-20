@@ -55,10 +55,12 @@ const sameDraft = (a, b, keys) => keys.every((k) => (a?.[k] || "inherit") === (b
  * search in the add box and over the permissions, and the unsaved bar: switching target,
  * Esc or closing with edits shakes it instead of dropping them.
  */
-export default function ChannelPermissionsModal({ server, channel, onClose }) {
+export default function ChannelPermissionsModal({ server, channel, onClose, embedded = false, guardRef = null }) {
   const t = useT();
   const dialogRef = useRef(null);
-  useModalFocus(true, dialogRef);
+  // Embedded = the İzinler pane of the channel settings window, which owns the focus trap,
+  // Esc and the scrim; the unsaved bar guards leaving the pane through `guardRef`.
+  useModalFocus(!embedded, dialogRef);
   const [roles, setRoles] = useState([]);
   const [memberCounts, setMemberCounts] = useState(null);
   const [members, setMembers] = useState([]);
@@ -148,11 +150,27 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
         setAddOpen(false);
         return;
       }
-      guardedClose();
+      if (!embedded) guardedClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [guardedClose]);
+  }, [guardedClose, embedded]);
+
+  // The window asks before another tab or a close: unsaved edits shake the bar and stay.
+  useEffect(() => {
+    if (!guardRef) return undefined;
+    const fn = () => {
+      if (dirtyRef.current) {
+        bump();
+        return false;
+      }
+      return true;
+    };
+    guardRef.current = fn;
+    return () => {
+      if (guardRef.current === fn) guardRef.current = null;
+    };
+  }, [guardRef, bump]);
 
   const selected = useMemo(() => {
     if (!selectedKey) return null;
@@ -365,29 +383,8 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
     );
   };
 
-  return createPortal(
-    <motion.div
-      className="server-modal-overlay"
-      role="presentation"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.15 }}
-      onClick={guardedClose}
-    >
-      <motion.div
-        ref={dialogRef}
-        className="server-modal server-channel-perms-modal cpv2"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("rperm.ui.chTitle", { channel: chName })}
-        data-testid="channel-perms-v2"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.15 }}
-        onClick={(e) => e.stopPropagation()}
-      >
+  const inner = (
+    <>
         <header className="cpv2-h">
           <span className="cpv2-h-ic" aria-hidden="true"><ChIcon size={20} /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -539,6 +536,47 @@ export default function ChannelPermissionsModal({ server, channel, onClose }) {
             </div>
           </div>
         )}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div
+        ref={dialogRef}
+        className="cpv2 is-embedded"
+        role="region"
+        aria-label={t("rperm.ui.chTitle", { channel: chName })}
+        data-testid="channel-perms-v2"
+      >
+        {inner}
+      </div>
+    );
+  }
+
+  return createPortal(
+    <motion.div
+      className="server-modal-overlay"
+      role="presentation"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.15 }}
+      onClick={guardedClose}
+    >
+      <motion.div
+        ref={dialogRef}
+        className="server-modal server-channel-perms-modal cpv2"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("rperm.ui.chTitle", { channel: chName })}
+        data-testid="channel-perms-v2"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.15 }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {inner}
       </motion.div>
     </motion.div>,
     document.body

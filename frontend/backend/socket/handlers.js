@@ -2799,9 +2799,11 @@ function registerSocketHandlers(io) {
           .eq("id", messageId)
           .eq("from_user_id", myId)
           .eq("to_user_id", toUserId)
-          .select("id")
+          .select("id, media_type")
           .maybeSingle();
         if (error || !data) return fail(error?.message || "Failed to delete message.");
+        // A deleted game card ends its game (lib/chatGames onCardDeleted, never throws).
+        if (data.media_type === "chat_game") void require("../lib/chatGames").onCardDeleted(io, { messageId, mediaType: data.media_type });
         const key = convKey(myId, toUserId);
         cluster.invalidate("dmConv", key); // other nodes drop their cached copy of this thread
         const arr = dmHistory.get(key);
@@ -2992,9 +2994,10 @@ function registerSocketHandlers(io) {
           .eq("id", messageId)
           .eq("group_id", groupId)
           .eq("sender_id", myId)
-          .select("id")
+          .select("id, media_type")
           .maybeSingle();
         if (error || !data) return fail(error?.message || "Failed to delete message.");
+        if (data.media_type === "chat_game") void require("../lib/chatGames").onCardDeleted(io, { messageId, mediaType: data.media_type });
         const payload = { messageId, groupId };
         io.to(`group:${groupId}`).emit("group:message:deleted", payload);
         socket.emit("group:message:deleted", payload);

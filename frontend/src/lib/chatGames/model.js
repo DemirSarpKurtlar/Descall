@@ -77,9 +77,76 @@ export function parseToken(text) {
   return m ? { kind: m[1].toLowerCase(), gameId: m[2] } : null;
 }
 
+/**
+ * A card row is one the server made (media type "chat_game"). The token alone is not enough:
+ * anyone can type "__game__:xox:<id>" into a chat, and drawing that as a card would show a game
+ * of another chat (playable by whoever can see it there) or a card that never loads.
+ */
 export function isGameMessage(message) {
   const mt = String(message?.mediaType || message?.media_type || "").toLowerCase();
-  return mt === MEDIA_TYPE || Boolean(parseToken(message?.text ?? message?.content));
+  return mt === MEDIA_TYPE;
+}
+
+/**
+ * The list / notification text of a message (same rule as backend lib/chatGames/model.js
+ * plainPreview). Only a card row (media type "chat_game") may read as a game line; a typed
+ * "__game__:xox:<id>" gets PLAIN_TOKEN_MARK (U+2060 word joiner, invisible) in front, so it
+ * never parses as a token and the list shows the raw text.
+ */
+export const PLAIN_TOKEN_MARK = "\u2060";
+export function plainPreview(text, mediaType) {
+  const s = String(text ?? "");
+  if (String(mediaType || "").toLowerCase() === MEDIA_TYPE) return s;
+  return parseToken(s) ? PLAIN_TOKEN_MARK + s : s;
+}
+
+/** The raw text of a marked plain token (plainPreview), or null for anything else. */
+export function unmarkPlainToken(text) {
+  const s = String(text ?? "");
+  return s.startsWith(PLAIN_TOKEN_MARK) && parseToken(s.slice(PLAIN_TOKEN_MARK.length)) ? s.slice(PLAIN_TOKEN_MARK.length) : null;
+}
+
+const LIVE_PHASES = new Set(["invite", "lobby", "active"]);
+
+/**
+ * The gold "win" glow runs only when this card itself saw the game go from an open phase to
+ * "ended" while it was on screen. `prev` is what the card saw last ({ id, phase } or null);
+ * a card loaded from history (null, or a different id) never glows.
+ */
+export function endGlowStep(prev, game, onScreen) {
+  if (!game) return { seen: prev || null, glow: false };
+  const seen = { id: game.id, phase: game.phase };
+  const glow = Boolean(
+    game.phase === "ended" && onScreen && prev && prev.id === game.id && LIVE_PHASES.has(prev.phase)
+  );
+  return { seen, glow };
+}
+
+/** Key of a game's pair (sorted player ids), so each pair keeps its own "last end seen". */
+export function pairKeyOf(game) {
+  return [...(game?.players || [])].map(String).sort().join("|");
+}
+
+/**
+ * Tracks the newest end seen per pair: `note(game)` is true when this is a later end than the
+ * last one seen for the same players (the score of that pair should be fetched again).
+ */
+export function createEndTracker() {
+  const last = new Map();
+  return {
+    note(game) {
+      if (!game || game.phase !== "ended") return false;
+      const key = pairKeyOf(game);
+      if (!key) return false;
+      const at = Number(game.endedAt) || 0;
+      if (at <= (last.get(key) || 0)) return false;
+      last.set(key, at);
+      return true;
+    },
+    reset() {
+      last.clear();
+    },
+  };
 }
 
 const XOX_LINES = [

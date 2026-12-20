@@ -236,6 +236,15 @@ export default function ChatPanel({
     return serverStripVisible({ server: activeServer, dismissed });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inviteStripServerId, inviteStripHidden, activeServer?.memberCount, activeServer?.isOwner, activeServer?.myPermissions]);
+  const serverInviteStrip = showServerInviteStrip ? (
+    <InviteStrip
+      key={inviteStripServerId}
+      moment="new_server"
+      me={me}
+      server={activeServer}
+      onDismiss={() => setInviteStripHidden((prev) => new Set(prev).add(inviteStripServerId))}
+    />
+  ) : null;
   const showExpr = exprOpen && exprAvailable;
   useEffect(() => { setExprOpen(false); }, [activeServer?.id]);
   useEffect(() => {
@@ -1147,6 +1156,11 @@ export default function ChatPanel({
         )}
       </AnimatePresence>
 
+      {/* Davet şeridi on desktop: a row of the panel under the floating header, outside the
+          scrolling list (an empty channel's start block is min-height 100%, so inside the list
+          the strip was scrolled up under the header pills; owner report, Dec 2026). */}
+      {!isMobile && activeView === "servers" && isTextLikeChannel(activeChannel) ? serverInviteStrip : null}
+
       {/* Activity view fills the full panel, rendered outside messages-container to avoid double-scroll.
           Phone page layout: kept mounted (hidden, frozen) once opened, so the
           Activity tab does not rebuild its whole friends list on every visit
@@ -1216,15 +1230,7 @@ export default function ChatPanel({
         />
       ) : activeView === "servers" && isTextLikeChannel(activeChannel) ? (
       <div className="messages-container" ref={messagesRef}>
-        {showServerInviteStrip ? (
-          <InviteStrip
-            key={inviteStripServerId}
-            moment="new_server"
-            me={me}
-            server={activeServer}
-            onDismiss={() => setInviteStripHidden((prev) => new Set(prev).add(inviteStripServerId))}
-          />
-        ) : null}
+        {isMobile ? serverInviteStrip : null}
         {isValidElement(children)
           ? cloneElement(children, { searchQuery: "", anniversaryCard: anniv.card })
           : children}

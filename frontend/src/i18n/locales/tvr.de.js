@@ -1,6 +1,16 @@
 /** Temporäre Sprachräume ("tvr.*"). Same keys in every tvr.<locale>.js. */
 export const TVR_DE = {
   menu: "Temporäre Räume",
+  /**
+   * Name tags and the default room name, written [tag] / bare so the catalog formatter leaves
+   * them alone (the form shows {tag}). Same as backend LOCALE_TAGS; every language's tags work.
+   */
+  tpl: {
+    default: "Raum von [name]",
+    name: "name",
+    game: "spiel",
+    number: "nummer",
+  },
   nav: {
     title: "Kanaleinstellungen",
     overview: "Übersicht",
@@ -111,6 +121,7 @@ export const TVR_DE = {
     inviteSearch: "Mitglieder suchen",
     inviteNone: "Niemand zum Einladen",
     inviteSent: "Einladung gesendet",
+    inviteNoAccess: "Kann diesen Kanal nicht sehen oder betreten",
     inviteBack: "Zurück zu den Raumeinstellungen",
     lockedRow: "Gesperrt",
     lockedRowSub: "Niemand Neues kommt hinein",
@@ -134,6 +145,9 @@ export const TVR_DE = {
     invited: "{name} ruft dich in den Raum",
     join: "Beitreten",
     kickedOut: "Du wurdest aus dem Raum entfernt",
+    joinLost: "Du konntest deinem Raum nicht beitreten",
+    joinLostSub: "Die Verbindung wurde getrennt. Der Raum wird bald geschlossen.",
+    retry: "Erneut versuchen",
   },
   capsule: {
     owner: "Du besitzt ihn",

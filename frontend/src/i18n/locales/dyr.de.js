@@ -161,6 +161,8 @@ export const YEAR_RECAP_DE = {
   "shServers": "Servernamen zeigen",
   "shFoot": "Kein Nachrichteninhalt auf der Karte: nur Zahlen, Namen und dein Einladungslink ({url}).",
   "shPreparing": "Video wird vorbereitet",
+  "shWaitHint": "Die Teilen-Tasten sind bereit, sobald das Video fertig ist. „Bild“ und „In einen Chat senden“ gehen schon jetzt.",
+  "shNoVideo": "Dieses Gerät konnte das Video nicht erstellen: stattdessen wird das Bild geteilt.",
   "shPosted": "Zu deiner Story hinzugefügt",
   "shFailed": "Teilen fehlgeschlagen, versuch es noch einmal",
   "shSaved": "Gespeichert",
