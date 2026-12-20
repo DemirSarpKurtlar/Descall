@@ -63,6 +63,8 @@ const fake = createFakeSupabase({
     { id: "cB-voice", server_id: "srv-B", name: "Staff Voice", type: "voice", position: 2 },
     { id: "cB-stage", server_id: "srv-B", name: "Staff Stage", type: "stage", position: 3 },
     { id: CH_B_VOICE2, server_id: "srv-B", name: "Open Voice", type: "voice", position: 4 },
+    { id: "cB-maker", server_id: "srv-B", name: "Oda oluştur", type: "voice", position: 5, temp_creator: { template: "{ad}" } },
+    { id: "cB-room", server_id: "srv-B", name: "Bob room", type: "voice", position: 6, temp_room: true, temp_parent_id: "cB-maker", temp_owner_id: "u-bob", temp_invited: [] },
   ],
   server_channel_overrides: [
     { id: "ov-secret", channel_id: "cB-secret", target_type: "role", target_id: "rB-every", allow_permissions: "0", deny_permissions: toPgBigint(Permissions.VIEW_CHANNEL) },
@@ -449,6 +451,24 @@ async function run() {
       assert.ok([400, 404].includes(crossA.status), `B channel through A (${crossA.status})`);
       assert.ok(!JSON.stringify([viaA.body, hidden.body, wrongChannel.body, crossA.body]).includes("B staff only"));
       assert.equal(rows("conversation_unread_marks").length, 0, "no mark stored");
+    });
+
+    // ---- Temporary voice rooms (routes/serverTempRooms.js)
+    await check("temp voice rooms: another server's creator / room through own server → 404, untouched", async () => {
+      assert.equal((await call("alice", "GET", "/servers/srv-A/channels/cB-maker/temp-creator")).status, 404);
+      assert.equal((await call("alice", "PUT", "/servers/srv-A/channels/cB-maker/temp-creator", { enabled: false })).status, 404);
+      const before = rows("server_channels").length;
+      assert.equal((await call("alice", "POST", "/servers/srv-A/temp-rooms", { creatorId: "cB-maker" })).status, 404);
+      assert.equal(rows("server_channels").length, before, "no room opened");
+      for (const [m, p, b] of [["PATCH", "", { name: "mine" }], ["POST", "/kick", { userId: "u-bob" }], ["POST", "/transfer", { userId: "u-alice" }], ["POST", "/invite", { userId: "u-alice" }], ["DELETE", "", null]]) {
+        assert.equal((await call("alice", m, `/servers/srv-A/temp-rooms/cB-room${p}`, b)).status, 404, `${m} ${p} via A`);
+      }
+      assert.equal((await call("alice", "PATCH", "/servers/srv-B/temp-rooms/cB-room", { name: "mine" })).status, 403, "member, not the owner");
+      assert.equal((await call("alice", "PUT", "/servers/srv-B/channels/cB-maker/temp-creator", { enabled: false })).status, 403, "no MANAGE_CHANNELS");
+      const room = rows("server_channels").find((c) => c.id === "cB-room");
+      assert.equal(room.name, "Bob room");
+      assert.equal(room.temp_owner_id, "u-bob");
+      assert.ok(rows("server_channels").find((c) => c.id === "cB-maker").temp_creator);
     });
 
     // ---- Permission resolver

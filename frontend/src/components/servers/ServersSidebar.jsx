@@ -82,6 +82,8 @@ import { VOICE_LIST_COLLAPSED, visibleVoiceMembers } from "../../lib/voiceMember
 import { getChannelOverrides as getChannelOverridesForMove } from "../../api/servers";
 import { moveNeedsSyncChoice } from "../../lib/channelOverridesView";
 import { confirmMatches } from "../../lib/confirmFold";
+import { EMPTY_MS, FADE_MS, TVR_EVENTS, arrangeTempRooms, closingState, foldsFull, isTempCreator, isTempRoom, roomState, sameId as tvrSameId } from "../../lib/tempVoiceRooms.js";
+import { CreatorTile, OwnerCrown, RoomCount } from "./tempRooms/TempRoomBits.jsx";
 // New desktop navigation (draft A, docs/design/desktop-nav/): server rail + server column.
 import DeskServerRail from "../layout/desknav/DeskServerRail.jsx";
 import {
@@ -104,6 +106,8 @@ import {
   syncServerMentions,
 } from "../../lib/serverMentions.js";
 import "../../styles/desk-nav-server.css";
+import "../../styles/temp-voice-rooms.css";
+const TempCreatorSettings = lazy(() => import("./tempRooms/TempCreatorSettings.jsx"));
 const BoostGoalBar = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.BoostGoalBar })));
 const ServerLevelChip = lazy(() => import("../../plus2/PlusBits.jsx").then((m) => ({ default: m.ServerLevelChip })));
 
@@ -456,6 +460,18 @@ export default function ServersSidebar({
       ? channelHasPermission(activeServer, voiceMenu.channelId, key, sidebarChanPerms)
       : fallback;
   const [channelAccess, setChannelAccess] = useState(null); // channel
+  const [tempSettingsFor, setTempSettingsFor] = useState(null); // voice channel: "Geçici odalar" settings
+  useEffect(() => {
+    // TVR_EVENTS.creatorSettings { serverId, channelId }: other surfaces (channel settings, tests) open the same window.
+    const onOpen = (e) => {
+      const d = e?.detail || {};
+      if (!activeServer || String(d.serverId) !== String(activeServer.id)) return;
+      const ch = (activeServer.channels || []).find((c) => String(c.id) === String(d.channelId));
+      if (ch && ch.type === "voice" && !isTempRoom(ch)) setTempSettingsFor(ch);
+    };
+    window.addEventListener(TVR_EVENTS.creatorSettings, onOpen);
+    return () => window.removeEventListener(TVR_EVENTS.creatorSettings, onOpen);
+  }, [activeServer]);
   const [voiceMenu, setVoiceMenu] = useState(null); // { user, channelId, x, y }
   const voiceStates = serverVoice?.voiceStatesByServer?.[activeServer?.id] || {};
   const voiceNow = Object.values(voiceStates).reduce(
@@ -1324,6 +1340,10 @@ export default function ServersSidebar({
                       setChannelMenuId(null);
                       setChannelModal({ mode: "edit", channel: ch });
                     }}
+                    onTempSettings={canManageChannels ? () => {
+                      setChannelMenuId(null);
+                      setTempSettingsFor(ch);
+                    } : null}
                     onDelete={() => {
                       setChannelMenuId(null);
                       setChannelModal({ mode: "delete", channel: ch });
@@ -1404,6 +1424,10 @@ export default function ServersSidebar({
               setChannelMenuId(null);
               setChannelModal({ mode: "edit", channel: node });
             }}
+            onTempSettings={canManageChannels ? () => {
+              setChannelMenuId(null);
+              setTempSettingsFor(node);
+            } : null}
             onDelete={() => {
               setChannelMenuId(null);
               setChannelModal({ mode: "delete", channel: node });
@@ -1472,6 +1496,37 @@ export default function ServersSidebar({
           <span className="server-step-hint-ic" aria-hidden="true"><Info size={14} weight="bold" /></span>
           <span>{t("Open a text channel to chat, or join a voice channel to hang out.")}</span>
         </p>
+      ) : null}
+    </>
+  );
+
+  /** "Geçici odalar" settings (desktop window / phone page), also in the iPhone hub. */
+  const renderTempSettings = () => (
+    <>
+      {tempSettingsFor && activeServer ? (
+        <Suspense fallback={null}>
+          <TempCreatorSettings
+            server={activeServer}
+            channel={(activeServer.channels || []).find((c) => String(c.id) === String(tempSettingsFor.id)) || tempSettingsFor}
+            phone={Boolean(isMobile)}
+            onClose={() => setTempSettingsFor(null)}
+            onOverview={() => {
+              const ch = tempSettingsFor;
+              setTempSettingsFor(null);
+              setChannelModal({ mode: "edit", channel: ch });
+            }}
+            onPermissions={() => {
+              const ch = tempSettingsFor;
+              setTempSettingsFor(null);
+              setChannelAccess(ch);
+            }}
+            onDelete={() => {
+              const ch = tempSettingsFor;
+              setTempSettingsFor(null);
+              setChannelModal({ mode: "delete", channel: ch });
+            }}
+          />
+        </Suspense>
       ) : null}
     </>
   );
@@ -1872,6 +1927,7 @@ export default function ServersSidebar({
         {hubMode ? null : renderLeaveDeleteConfirm()}
         {activeServer ? renderCategoryMenu() : null}
         {hubMode ? renderHubHost() : activeServer ? renderOpenServerOverlays() : null}
+        {renderTempSettings()}
         {renderListModals()}
       </MotionConfig>
     );
@@ -2072,6 +2128,7 @@ export default function ServersSidebar({
         {renderCategoryMenu()}
 
         {hubMode ? renderHubHost() : renderOpenServerOverlays()}
+        {renderTempSettings()}
 
       </aside>
       </MotionConfig>
@@ -2305,7 +2362,7 @@ function resolveMemberVoiceStream(member, { joinedHere, myUserId, localStream, p
 /* Faces shown on a voice channel row before "+N" (draft C). */
 const VOICE_STACK_MAX = 4;
 
-function ServerVoiceUserRow({ member, stream = null, size = 24, onContextMenu, pressProps = null, isStage = false, desk = false, inCall = false, isSelf = false }) {
+function ServerVoiceUserRow({ member, stream = null, size = 24, onContextMenu, pressProps = null, isStage = false, desk = false, inCall = false, isSelf = false, ownerId = null }) {
   const t = useT();
   const [rowEl, setRowEl] = useState(null);
   const name = resolveDisplayName(member) || member?.username || "User";
@@ -2325,6 +2382,8 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, onContextMenu, p
   // Draft A "Kutucuk rozeti": bars at the row end (glass tip with ping / path on hover);
   // they replace the old quality tooltip on the row.
   const netBars = <NetRowBars userId={member?.id} self={isSelf} inCall={inCall} seatNet={member?.net} name={name} />;
+  // Temporary room: a gold crown after the owner's name (draft A).
+  const roomOwner = ownerId != null && tvrSameId(member?.id, ownerId);
   if (desk) {
     // New desktop navigation (draft A): 28 px row, 22 px face with a steady green ring while
     // speaking, the name, state icons, a red "CANLI" while sharing the screen.
@@ -2343,6 +2402,7 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, onContextMenu, p
           <Avatar name={name} size={size} user={member} animate="speaking" isSpeaking={speaking} className="dnav-vu-avatar" />
         </span>
         <span className="dnav-vu-nm">{name}</span>
+        {roomOwner ? <OwnerCrown size={13} label={t("tvr.list.owner")} /> : null}
         {newBadge}
         {isStage && member?.stageRole === "speaker" ? <span className="dnav-tag">{t("Speaker")}</span> : null}
         {isStage && member?.requestedToSpeak ? <span className="dnav-tag">{t("Requested")}</span> : null}
@@ -2399,6 +2459,7 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, onContextMenu, p
         />
       </div>
       <span className="server-voice-user-name">{name}</span>
+      {roomOwner ? <OwnerCrown size={13} label={t("tvr.list.owner")} /> : null}
       {newBadge}
       {/* Everyone in a plain voice channel is a "speaker" on the server; the label means
           something only on a stage (owner report: "Konuşmacı" next to every voice user). */}
@@ -2504,6 +2565,7 @@ function ChannelRow({
   onInvite,
   voiceMuted = false,
   phoneSheet = false,
+  onTempSettings = null,
 }) {
   const t = useT();
   const menuBtnRef = useRef(null);
@@ -2528,6 +2590,48 @@ function ChannelRow({
   const voiceMembers = isVoiceLike ? voiceState?.members || [] : [];
   const [voiceListExpanded, setVoiceListExpanded] = useState(false);
   const voiceList = visibleVoiceMembers(voiceMembers, { expanded: voiceListExpanded, pinId: myUserId });
+  // Temporary voice rooms (draft A): "Oda oluştur" rows and the rooms hanging under them.
+  const tvrCreator = isTempCreator(channel);
+  const tvrRoom = isTempRoom(channel);
+  const tvr = tvrRoom ? roomState(channel, voiceMembers) : null;
+  const tvrClose = tvrRoom ? closingState(channel, voiceMembers) : "none";
+  const tvrFold = tvrRoom && foldsFull(channel, voiceMembers);
+  const tvrOwnerId = tvrRoom ? channel.temp.ownerId : null;
+  const [, setTvrTick] = useState(0);
+  useEffect(() => {
+    if (tvrClose !== "empty") return undefined;
+    const since = Date.parse(channel.temp?.emptySince || "");
+    if (!Number.isFinite(since)) return undefined; // no close time yet: the next update brings it
+    const wait = since + (EMPTY_MS[channel.tvrEmptyMode] ?? 0) - FADE_MS - Date.now();
+    const id = window.setTimeout(() => setTvrTick((n) => n + 1), Math.max(50, Math.min(wait, 2 ** 31 - 1)));
+    return () => window.clearTimeout(id);
+  }, [tvrClose, channel.temp?.emptySince, channel.tvrEmptyMode]);
+  const tvrClass = tvrRoom
+    ? ` tvr-room${channel.tvrNested ? " is-nested" : ""}${channel.tvrLast ? " is-last" : ""}${tvrClose !== "none" ? ` is-tvr-${tvrClose}` : ""}`
+    : tvrCreator ? " tvr-creator" : "";
+  const tvrName = tvrClose === "closing" ? <s>{channelDisplayName(channel)}</s> : channelDisplayName(channel);
+  const tvrEnd = tvrRoom ? (
+    tvrClose !== "none" ? (
+      <span className="tvr-tag is-mut">{t("tvr.list.emptyChip")}</span>
+    ) : (
+      <>
+        {tvr.locked ? <span className="tvr-lock" title={t("tvr.list.locked")}><Lock size={14} aria-hidden="true" /><span className="a11y-sr">{t("tvr.list.locked")}</span></span> : null}
+        {tvr.count > 0 || tvr.limit > 0 ? <RoomCount count={tvr.count} limit={tvr.limit} /> : null}
+      </>
+    )
+  ) : tvrCreator && channel.tvrRooms > 0 ? (
+    <span className="tvr-tag is-mut">{t("tvr.list.rooms", { n: channel.tvrRooms })}</span>
+  ) : null;
+  const tvrFoldRow = tvrFold ? (
+    <div className="tvr-fold" aria-label={t("tvr.list.fullLocked")}>
+      <span className="tvr-stack" aria-hidden="true">
+        {voiceMembers.slice(0, 4).map((m) => (
+          <Avatar key={m.id} name={resolveDisplayName(m) || m?.username || "User"} size={22} user={m} className="tvr-stack-av" />
+        ))}
+      </span>
+      <span className="tvr-dim">{t("tvr.list.fullLocked")}</span>
+    </div>
+  ) : null;
   const canMute = channel.type === "text" || channel.type === "announcement";
   const canAccess = Boolean(canManageRoles);
   // The kebab button keeps its old rule; voice rows always have a right-click / long-press menu.
@@ -2665,6 +2769,7 @@ function ChannelRow({
               onEdit={onEdit}
               onAccess={onOpenAccess}
               onDelete={onDelete}
+              onTempSettings={canManage && onTempSettings && channel.type === "voice" && !tvrRoom ? onTempSettings : null}
               onClose={() => onCloseMenu?.()}
             />
           ) : null}
@@ -2792,7 +2897,7 @@ function ChannelRow({
     // mention badge, the member count on voice rows, the members listed under the channel.
     const { unread: showUnread, mentions: mentionCount } = channelRowState({ unread: unreadCount, mentions, active: active && !unreadMark, muted });
     return renderRowShell(
-      `dnav-chw${active ? " is-active" : ""}${joinedHere ? " is-joined" : ""}${muted ? " is-muted" : ""}${showUnread ? " is-unread" : ""}${dragging ? " is-dragging" : ""}${dragOver ? " is-drag-over" : ""}${menuOpen ? " is-menu-open" : ""}`,
+      `dnav-chw${active ? " is-active" : ""}${joinedHere ? " is-joined" : ""}${muted ? " is-muted" : ""}${showUnread ? " is-unread" : ""}${dragging ? " is-dragging" : ""}${dragOver ? " is-drag-over" : ""}${menuOpen ? " is-menu-open" : ""}${tvrClass}`,
       <>
         <button
           type="button"
@@ -2809,19 +2914,20 @@ function ChannelRow({
           data-channel-id={channel.id}
           aria-describedby={rulesLocked && isVoiceLike ? `rsc-lock-${channel.id}` : undefined}
         >
-          <Icon size={18} aria-hidden="true" />
-          <span className="dnav-nm">{channelDisplayName(channel)}</span>
+          {tvrCreator ? <CreatorTile /> : <Icon size={18} aria-hidden="true" />}
+          <span className="dnav-nm">{tvrRoom ? tvrName : channelDisplayName(channel)}</span>
           <span className="a11y-sr">
             {`, ${t(channel.type === "voice" ? "Voice channel" : channel.type === "stage" ? "Stage channel" : "Text channel")}`}
             {muted ? `, ${t("Muted")}` : ""}
             {mentionCount > 0 ? `, ${t("dnr.mentions", { n: mentionCount })}` : showUnread ? `, ${t("dnr.unread")}` : ""}
             {isVoiceLike && voiceMembers.length > 0 ? `, ${t("a11y.servers.inVoice", { count: voiceMembers.length })}` : ""}
+            {tvrCreator ? `, ${t("tvr.list.creatorA11y")}` : tvrRoom ? `, ${t("tvr.list.roomA11y")}` : ""}
           </span>
           {channel.nsfw ? <span className="dnav-tag" title={t("NSFW")}>{t("svh.badgeNsfw")}</span> : null}
           {isVoiceLike ? <ServerEventChannelTag channelId={channel.id} /> : null}
           {muted && !mutedByCategory ? <BellOff size={14} className="dnav-mut-ic" aria-hidden /> : null}
           {mentionCount > 0 ? <BumpBadge className="dnav-cbdg" value={badgeText(mentionCount)} /> : null}
-          {isVoiceLike && voiceMembers.length > 0 ? <span className="dnav-cnt" aria-hidden="true">{voiceMembers.length}</span> : null}
+          {tvrRoom || tvrCreator ? <span className="dnav-cnt tvr-end">{tvrEnd}</span> : isVoiceLike && voiceMembers.length > 0 ? <span className="dnav-cnt" aria-hidden="true">{voiceMembers.length}</span> : null}
           {rulesLocked && isVoiceLike ? (
             <span className="rsc-row-lock" id={`rsc-lock-${channel.id}`} title={t("rsc.lock.voiceLabel")}>
               <Lock size={13} aria-hidden="true" />
@@ -2848,12 +2954,14 @@ function ChannelRow({
             {menuPortal}
           </div>
         ) : null}
-        {isVoiceLike && voiceMembers.length > 0 ? (
+        {tvrFoldRow}
+        {isVoiceLike && voiceMembers.length > 0 && !tvrFold ? (
           <ul className="dnav-vus" aria-label={t("In this channel")}>
             {voiceList.shown.map((m) => (
               <ServerVoiceUserRow
                 key={m.id}
                 desk
+                ownerId={tvrOwnerId}
                 member={m}
                 size={22}
                 isStage={channel.type === "stage"}
@@ -2899,7 +3007,7 @@ function ChannelRow({
   // red = mentions only (a muted channel keeps them), muted = dim + bell-slash.
   const { unread: rowUnread, mentions: rowMentions } = channelRowState({ unread: unreadCount, mentions, active: active && !unreadMark, muted });
   return renderRowShell(
-    `server-channel-row-wrap ${active ? "active" : ""} ${joinedHere ? "is-joined-voice" : ""} ${muted ? "is-muted-channel" : ""} ${rowUnread ? "has-unread" : ""} ${dragging ? "is-dragging" : ""} ${dragOver ? "is-drag-over" : ""}`,
+    `server-channel-row-wrap ${active ? "active" : ""} ${joinedHere ? "is-joined-voice" : ""} ${muted ? "is-muted-channel" : ""} ${rowUnread ? "has-unread" : ""} ${dragging ? "is-dragging" : ""} ${dragOver ? "is-drag-over" : ""}${tvrClass}`,
     <>
       {dragHandleOnly && draggable ? (
         <button
@@ -2933,15 +3041,17 @@ function ChannelRow({
         data-channel-id={channel.id}
         aria-describedby={rulesLocked && isVoiceLike ? `rsc-lock-${channel.id}` : undefined}
       >
-        <Icon size={16} aria-hidden="true" />
-        <span>{channelDisplayName(channel)}</span>
+        {tvrCreator ? <CreatorTile size={21} /> : <Icon size={16} aria-hidden="true" />}
+        <span className={tvrRoom || tvrCreator ? "tvr-row-nm" : undefined}>{tvrRoom ? tvrName : channelDisplayName(channel)}</span>
         {/* Read after the name: "general, Text channel, Muted" / "lobby, Voice channel, 3 in voice". */}
         <span className="a11y-sr">
           {`, ${t(channel.type === "voice" ? "Voice channel" : channel.type === "stage" ? "Stage channel" : "Text channel")}`}
           {muted ? `, ${t("Muted")}` : ""}
           {rowMentions > 0 ? `, ${t("dnr.mentions", { n: rowMentions })}` : rowUnread ? `, ${t("dnr.unread")}` : ""}
           {isVoiceLike && voiceMembers.length > 0 ? `, ${t("a11y.servers.inVoice", { count: voiceMembers.length })}` : ""}
+          {tvrCreator ? `, ${t("tvr.list.creatorA11y")}` : tvrRoom ? `, ${t("tvr.list.roomA11y")}` : ""}
         </span>
+        {tvrEnd ? <span className="tvr-end">{tvrEnd}</span> : null}
         {channel.nsfw ? (
           <span className="server-channel-nsfw" title={t("NSFW")} style={{ fontSize: 10, opacity: 0.75 }}>
             {t("svh.badgeNsfw")}
@@ -2955,7 +3065,7 @@ function ChannelRow({
         {muted && !mutedByCategory ? <BellOff size={12} className="server-channel-mute-icon" aria-hidden /> : null}
         {/* Server events: "CANLI" while an event runs here, its start time when it starts soon. */}
         {isVoiceLike ? <ServerEventChannelTag channelId={channel.id} /> : null}
-        {isVoiceLike && voiceMembers.length > 0 ? (
+        {isVoiceLike && voiceMembers.length > 0 && !tvrRoom ? (
           <span className="server-voice-stack" aria-hidden="true">
             {voiceMembers.slice(0, VOICE_STACK_MAX).map((m) => (
               <Avatar
@@ -3001,7 +3111,8 @@ function ChannelRow({
           {menuPortal}
         </div>
       )}
-      {isVoiceLike && voiceMembers.length > 0 && (
+      {tvrFoldRow}
+      {isVoiceLike && voiceMembers.length > 0 && !tvrFold && (
         <ul className="server-voice-user-list" aria-label={t("In this channel")}>
           {voiceList.shown.map((m) => {
             const stream = resolveMemberVoiceStream(m, {
@@ -3014,6 +3125,7 @@ function ChannelRow({
               <ServerVoiceUserRow
                 key={m.id}
                 member={m}
+                ownerId={tvrOwnerId}
                 isStage={channel.type === "stage"}
                 stream={stream}
                 inCall={joinedHere}
@@ -3067,12 +3179,13 @@ function buildChannelTree(channels) {
   const used = new Set();
   const tree = [];
   for (const cat of cats) {
-    const children = rest.filter((c) => c.parentId === cat.id);
+    // Temporary rooms hang right under their "Oda oluştur" channel (lib/tempVoiceRooms.js).
+    const children = arrangeTempRooms(rest.filter((c) => c.parentId === cat.id));
     children.forEach((c) => used.add(c.id));
     tree.push({ ...cat, children });
   }
-  for (const ch of rest) {
-    if (!used.has(ch.id)) tree.push({ ...ch, children: [] });
+  for (const ch of arrangeTempRooms(rest.filter((c) => !used.has(c.id)))) {
+    tree.push({ ...ch, children: [] });
   }
   return tree;
 }

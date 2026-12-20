@@ -135,6 +135,7 @@ import {
   GraduationCap as PGraduationCap,
   GridFour as PGridFour,
   Hammer as PHammer,
+  Hourglass as PHourglass,
   HandPalm as PHandPalm,
   HandWaving as PHandWaving,
   Handshake as PHandshake,
@@ -968,3 +969,4 @@ export const EnvelopeSimple = make(PEnvelopeSimple, "EnvelopeSimple");
 export const EnvelopeSimpleOpen = make(PEnvelopeSimpleOpen, "EnvelopeSimpleOpen");
 export const Checks = make(PChecks, "Checks");
 export const ArrowUp = make(PArrowUp, "ArrowUp");
+export const Hourglass = make(PHourglass, "Hourglass");

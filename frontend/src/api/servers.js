@@ -553,3 +553,44 @@ export function getExpressionFavorites() {
 export function setExpressionFavorite(kind, id, on) {
   return serversRequest("/api/servers/expressions/favorites", { method: "PUT", body: { kind, id, on: Boolean(on) } });
 }
+
+/* ---- Geçici sesli odalar (routes/serverTempRooms.js) ---- */
+
+/** { ready, enabled, config, openRooms, maxRooms } for one voice channel (MANAGE_CHANNELS). */
+export function getTempCreator(serverId, channelId) {
+  return serversRequest(`/api/servers/${serverId}/channels/${channelId}/temp-creator`);
+}
+
+/** Turn "Oda oluşturucu" on / off and save its settings. Answers { channel, config }. */
+export function saveTempCreator(serverId, channelId, { enabled, config } = {}) {
+  return serversRequest(`/api/servers/${serverId}/channels/${channelId}/temp-creator`, {
+    method: "PUT",
+    body: { enabled: Boolean(enabled), ...(config ? { config } : {}) },
+  });
+}
+
+/** Open (or reuse) the caller's room under a creator channel. Answers { channel, reused }. */
+export function openTempRoom(serverId, creatorId) {
+  return serversRequest(`/api/servers/${serverId}/temp-rooms`, { method: "POST", body: { creatorId } });
+}
+
+/** Owner: { name?, userLimit?, locked?, hidden? }. Answers { channel }. */
+export function updateTempRoom(serverId, roomId, patch = {}) {
+  return serversRequest(`/api/servers/${serverId}/temp-rooms/${roomId}`, { method: "PATCH", body: patch });
+}
+
+export function kickFromTempRoom(serverId, roomId, userId) {
+  return serversRequest(`/api/servers/${serverId}/temp-rooms/${roomId}/kick`, { method: "POST", body: { userId } });
+}
+
+export function transferTempRoom(serverId, roomId, userId) {
+  return serversRequest(`/api/servers/${serverId}/temp-rooms/${roomId}/transfer`, { method: "POST", body: { userId } });
+}
+
+export function inviteToTempRoom(serverId, roomId, userId) {
+  return serversRequest(`/api/servers/${serverId}/temp-rooms/${roomId}/invite`, { method: "POST", body: { userId } });
+}
+
+export function closeTempRoom(serverId, roomId) {
+  return serversRequest(`/api/servers/${serverId}/temp-rooms/${roomId}`, { method: "DELETE" });
+}

@@ -19,6 +19,7 @@ import { isDesktopShell, isTauriShell, premiumBridge } from "./lib/desktopShell.
 import { invalidateProfile, clearProfileCache } from "./lib/profileCache.js";
 import { textI18n, localizeDeep, serverMessage } from "./i18n/serverText.js";
 import { notificationNames, rememberServerList } from "./lib/serverL10n.js";
+import { isTempCreator, requestTempRoomOpen } from "./lib/tempVoiceRooms.js";
 import { registerServerChannels, setUnknownChannelLabel } from "./lib/channelMentions";
 import { dismissBootSplashFromApp, reportBootPhase } from "./lib/bootSplashDirect.js";
 import { pageHiddenFromUser } from "./lib/appVisibility.js";
@@ -39,6 +40,7 @@ const ServerEventsHost = lazy(() => import("./components/servers/events/ServerEv
 // Doğrudan ses linki (descall.com/v/<code>, voice-link draft A): landing + in-app prompt / room toast.
 const VoiceLinkLanding = lazy(() => import("./components/servers/voiceLink/VoiceLinkLanding.jsx"));
 const VoiceLinkHost = lazy(() => import("./components/servers/voiceLink/VoiceLinkHost.jsx"));
+const TempRoomHost = lazy(() => import("./components/servers/tempRooms/TempRoomHost.jsx"));
 import {
   parseServerInviteFromLocation,
   serverInvitePath,
@@ -6548,11 +6550,37 @@ export default function App() {
 
   const handleChannelSelect = (channel) => {
     if (!activeServer?.id || !channel?.id || channel.type === "category") return;
+    // "Oda oluştur": nobody sits there; the caller's own room opens and they join it
+    // (components/servers/tempRooms/TempRoomHost.jsx).
+    if (isTempCreator(channel)) {
+      requestTempRoomOpen(activeServer.id, channel);
+      return;
+    }
     serverDetailEpochRef.current += 1;
     channelHistoryEpochRef.current += 1;
     setActiveChannel(channel);
     const nextPath = serverPath(activeServer, channel);
     if (location.pathname !== nextPath) navigate(nextPath);
+  };
+
+  // A temporary room was opened (or reused): list it, open it, the host joins the voice.
+  const handleTempRoomReady = (serverId, room) => {
+    if (!serverId || !room?.id) return;
+    patchServerChannels(serverId, (channels) =>
+      channels.some((c) => String(c.id) === String(room.id))
+        ? channels.map((c) => (String(c.id) === String(room.id) ? { ...c, ...room } : c))
+        : [...channels, room]
+    );
+    const server = (myServers || []).find((x) => String(x.id) === String(serverId)) || activeServer;
+    if (server && activeServer && String(activeServer.id) === String(serverId)) {
+      serverDetailEpochRef.current += 1;
+      channelHistoryEpochRef.current += 1;
+      setActiveChannel(room);
+      const nextPath = serverPath(server, room);
+      if (location.pathname !== nextPath) navigate(nextPath);
+    } else if (server) {
+      navigate(serverPath(server, room));
+    }
   };
 
   const handleChannelBack = () => {
@@ -7711,6 +7739,12 @@ export default function App() {
         {me?.id ? (
           <Suspense fallback={null}>
             <ServerEventsHost socket={socketApi} serverVoice={serverVoice} navigate={navigate} servers={myServers} me={me} />
+          </Suspense>
+        ) : null}
+        {/* Geçici sesli odalar: opening, the owner's room settings, room cards (components/servers/tempRooms). */}
+        {me?.id ? (
+          <Suspense fallback={null}>
+            <TempRoomHost socket={socketApi} serverVoice={serverVoice} servers={myServers} me={me} onRoomReady={handleTempRoomReady} />
           </Suspense>
         ) : null}
         {/* Browser voice layer: "Sesi aç", mic lost, other tab, peer health (lib/voicePlayback.js). */}

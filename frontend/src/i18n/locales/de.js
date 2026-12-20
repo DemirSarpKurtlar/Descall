@@ -106,6 +106,7 @@ import { SEC_CENTER_DE } from "./secCenter.de.js";
 import { AGENTX_DE } from "./agentx.de.js";
 import { AGENT_OPS_DE } from "./agentOps.de.js";
 import { INVL_DE } from "./invl.de.js";
+import { TVR_DE } from "./tvr.de.js";
 import { SIGNUP_GROWTH } from "./signupGrowth.i18n.js";
 // Davet Merkezi (growth phase 4, 4A): "dvt.*".
 import { INVITES_I18N } from "./invites.i18n.js";
@@ -229,6 +230,7 @@ export const nested = {
   "agentx": AGENTX_DE,
   "agentOps": AGENT_OPS_DE,
   "invl": INVL_DE,
+  "tvr": TVR_DE,
   "sgx": SIGNUP_GROWTH.de.nested,
   "dvt": INVITES_I18N.de,
   "istrip": INVITE_STRIP_I18N.de,

@@ -102,6 +102,7 @@ import { SEC_CENTER_TR } from "./secCenter.tr.js";
 import { AGENTX_TR } from "./agentx.tr.js";
 import { AGENT_OPS_TR } from "./agentOps.tr.js";
 import { INVL_TR } from "./invl.tr.js";
+import { TVR_TR } from "./tvr.tr.js";
 import { SIGNUP_GROWTH } from "./signupGrowth.i18n.js";
 // Davet Merkezi (growth phase 4, 4A): "dvt.*".
 import { INVITES_I18N } from "./invites.i18n.js";
@@ -256,6 +257,7 @@ export const nested = {
   agentx: AGENTX_TR,
   agentOps: AGENT_OPS_TR,
   invl: INVL_TR,
+  tvr: TVR_TR,
   sgx: SIGNUP_GROWTH.tr.nested,
   dvt: INVITES_I18N.tr,
   istrip: INVITE_STRIP_I18N.tr,

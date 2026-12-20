@@ -20,6 +20,7 @@ import {
   UserPlus,
   Volume2,
   Radio,
+  Hourglass,
 } from "../../ui/Icon.jsx";
 import OverlayPortal from "../../ui/OverlayPortal.jsx";
 import useModalFocus from "../../../hooks/useModalFocus";
@@ -224,6 +225,8 @@ export function VoiceChannelMenuItems({
   onAccess,
   onDelete,
   onClose,
+  // Geçici sesli odalar: "Geçici odalar" settings of a voice channel (managers, not on a room).
+  onTempSettings = null,
 }) {
   const t = useT();
   const { toast } = useToast();
@@ -295,6 +298,12 @@ export function VoiceChannelMenuItems({
         <button type="button" role="menuitem" className="server-dropdown-item" onClick={run(onEdit)} onMouseEnter={closeSoon}>
           <Settings size={14} />
           {t("vlk.menuEdit")}
+        </button>
+      ) : null}
+      {onTempSettings ? (
+        <button type="button" role="menuitem" className="server-dropdown-item" data-testid="channel-menu-temp" onClick={run(onTempSettings)} onMouseEnter={closeSoon}>
+          <Hourglass size={14} />
+          {t("tvr.menu")}
         </button>
       ) : null}
       <button

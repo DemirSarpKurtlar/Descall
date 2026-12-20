@@ -672,6 +672,8 @@ async function removeFriendshipFromDB(userId, friendId) {
 
 function registerSocketHandlers(io) {
   startAfkIdleScanner(io);
+  // Geçici sesli odalar: leader sweeper for rooms left without a close timer.
+  require("../lib/tempVoiceRooms").start(io);
   if (process.env.NODE_ENV !== "test") startPollSweeper(io);
   io.on("connection", (socket) => {
     const me = socket.user;

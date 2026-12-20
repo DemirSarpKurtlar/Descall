@@ -3549,7 +3549,7 @@ export function useServerVoice(socket) {
       setVoiceStatesByServer((prev) => ({ ...prev, [serverId]: map }));
     };
 
-    const onError = ({ message, code, channelId, phase } = {}) => {
+    const onError = ({ message, messageKey, code, channelId, phase } = {}) => {
       // A refused join (channel full, timed out, no access, channel gone): the server
       // has no seat for us, so leave locally instead of staying "in voice" alone with
       // the mic open on the mesh fallback (server-voice-20). Also covers a refused
@@ -3568,7 +3568,8 @@ export function useServerVoice(socket) {
         voiceJoinEpochRef.current += 1;
         if (code === "RULES_REQUIRED") window.dispatchEvent(new CustomEvent("descall:server-rules-required"));
         cleanupAll({ emitLeave: false, result: "refused", reason: code ? String(code).toLowerCase() : "refused" });
-        const text = message || "Could not join voice channel.";
+        // messageKey: a catalog key the server names (e.g. tvr.err.locked, a locked temporary room).
+        const text = (typeof messageKey === "string" && messageKey) || message || "Could not join voice channel.";
         setError(text);
         if (code !== "RULES_REQUIRED") toastRef.current?.(tRuntime(text), "error");
         return;
