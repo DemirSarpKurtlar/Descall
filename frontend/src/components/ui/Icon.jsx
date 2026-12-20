@@ -128,6 +128,7 @@ import {
   GraduationCap as PGraduationCap,
   GridFour as PGridFour,
   Hammer as PHammer,
+  Hourglass as PHourglass,
   HandPalm as PHandPalm,
   HandWaving as PHandWaving,
   Handshake as PHandshake,
@@ -932,3 +933,4 @@ export function Icon({ name, ...props }) {
 export default Icon;
 export const Heartbeat = make(PHeartbeat, "Heartbeat");
 export const Confetti = make(PConfetti, "Confetti");
+export const Hourglass = make(PHourglass, "Hourglass");

@@ -85,10 +85,12 @@ router.use(require("./serverExpressions"));
 router.use(require("./serverEvents"));
 // Rules screening (draft A "Kapıda kabul"): /:id/rules, /:id/accept-rules, /:id/rules/acceptance.
 router.use(require("./serverRules"));
+router.use(require("./serverTempRooms"));
 const rulesScreening = require("../lib/rulesScreening");
 
 const MAX_OWNED_SERVERS = 10;
 const { acquireCapLock } = require("../lib/capLock");
+const tempRoomModel = require("../lib/tempVoiceRooms/model");
 const { apiError, apiText, templatedError, errorFields } = require("../lib/apiError");
 const { recordJoinedViaInvite } = require("../lib/inviteAttribution");
 const MAX_CHANNELS_PER_SERVER = 500;
@@ -659,6 +661,8 @@ function publicChannel(row) {
     slowmodeSeconds: row.slowmode_seconds ?? 0,
     nsfw: Boolean(row.nsfw),
     ...(row.type === "voice" || row.type === "stage" ? { userLimit: Number(row.user_limit) || 0 } : {}),
+    // Geçici sesli odalar: tempCreator on an "Oda oluştur" channel, temp on a room.
+    ...tempRoomModel.publicTempFields(row),
     createdAt: row.created_at,
     ...(topicKey ? { i18n: { topic: { key: topicKey, source: row.topic } } } : {}),
   };
@@ -6188,3 +6192,4 @@ function joinRateStamp(req) {
   return results.find((r) => r && r.ok === false) || { ok: true };
 }
 module.exports.joinRateStamp = joinRateStamp;
+module.exports.publicChannel = publicChannel;

@@ -41,6 +41,7 @@ export const JOB_NAMES = Object.freeze([
   "storiesSweep",
   "storyReminders",
   "tempMemberSweep",
+  "tempVoiceRoomsSweep",
   "translationSweep",
   "voiceAfkScan",
 ]);

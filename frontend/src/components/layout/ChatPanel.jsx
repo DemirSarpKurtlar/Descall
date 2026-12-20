@@ -65,6 +65,7 @@ import { typingFlareKey } from "../../lib/typingFlare.js";
 import StoryRing, { StoryNewTag } from "../stories/StoryRing.jsx";
 import InviteStrip from "../invites/InviteStrip.jsx";
 import { isDismissed as inviteStripDismissed, serverStripVisible } from "../../lib/inviteStrip.js";
+import { isRoomOwner, isTempRoom, requestTempRoomSettings } from "../../lib/tempVoiceRooms.js";
 import {
   readServerMembersPanelOpen,
   writeServerMembersPanelOpen,
@@ -618,6 +619,15 @@ export default function ChatPanel({
       return t("{count} members", { count: headerGroup.memberCount || 0 });
     }
     if (activeView === "servers" && activeChannel) {
+      // Temporary room (draft A): "Geçici oda · 3 / 5 · kilitli".
+      if (isTempRoom(activeChannel)) {
+        const n = serverVoice?.voiceStatesByServer?.[activeServer?.id]?.[activeChannel.id]?.members?.length || 0;
+        const lim = Number(activeChannel.userLimit) || 0;
+        if (glass && activeServer?.name) return [serverDisplayName(activeServer), lim > 0 ? t("tvr.head.count", { count: n, limit: lim }) : null].filter(Boolean).join(" · ");
+        return [t("tvr.head.sub"), lim > 0 ? t("tvr.head.count", { count: n, limit: lim }) : n > 0 ? String(n) : null, activeChannel.temp.locked ? t("tvr.head.locked") : null]
+          .filter(Boolean)
+          .join(" · ");
+      }
       if (glass && activeServer?.name) {
         const shownServer = serverDisplayName(activeServer);
         const count = activeServer.memberCount || 0;
@@ -940,6 +950,19 @@ export default function ChatPanel({
         <div className="header-right">
           {isMobile ? streak.chip : null}
           {rulesLocked && !isMobile ? <RulesPill /> : null}
+          {activeView === "servers" && isRoomOwner(activeChannel, me?.id) ? (
+            <button
+              type="button"
+              className="icon-btn tvr-owner-btn"
+              data-tvr-owner-btn=""
+              title={t("tvr.head.settings")}
+              aria-label={t("tvr.head.settings")}
+              aria-haspopup="dialog"
+              onClick={(e) => requestTempRoomSettings(activeServer?.id, activeChannel.id, e.currentTarget)}
+            >
+              <Crown size={20} weight="fill" />
+            </button>
+          ) : null}
           <PopOutButton />
           <button
             className={`icon-btn ${showSearch ? "active" : ""}`}

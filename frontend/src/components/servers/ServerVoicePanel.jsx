@@ -19,6 +19,7 @@ import {
   Video,
   VideoOff,
   Volume2,
+  Crown,
 } from "../ui/Icon.jsx";
 import { Avatar } from "../ui/Avatar";
 import { useT } from "../../context/LocaleContext";
@@ -66,6 +67,7 @@ import SpatialRoom from "../voice/spatial/SpatialRoom.jsx";
 import SpatialDockButton from "../voice/spatial/SpatialDockButton.jsx";
 import { getSpatialState, setSpatialEnabled, spatialSupported } from "../../lib/spatialVoice.js";
 import { VOICE_ALONE_MS, isDismissed as inviteStripDismissed, voiceStripState } from "../../lib/inviteStrip.js";
+import { isTempCreator, isTempRoom, requestTempRoomOpen } from "../../lib/tempVoiceRooms.js";
 
 /**
  * 10+ people: measure the room and pick equal tiles that fill it
@@ -171,7 +173,8 @@ function sameTile(prev, next) {
     prev.youLabel !== next.youLabel ||
     prev.avatarSize !== next.avatarSize ||
     prev.onOpenMenu !== next.onOpenMenu ||
-    prev.onExpandShare !== next.onExpandShare
+    prev.onExpandShare !== next.onExpandShare ||
+    prev.roomOwner !== next.roomOwner
   ) {
     return false;
   }
@@ -204,6 +207,7 @@ const VoiceTile = memo(function VoiceTile({
   isStage = false,
   onOpenMenu,
   onExpandShare,
+  roomOwner = false,
 }) {
   const t = useT();
   const mirrorPref = useCameraMirrorPref();
@@ -296,6 +300,7 @@ const VoiceTile = memo(function VoiceTile({
       )}
       <div className="server-voice-tile-meta">
         <VoiceActivityMeter level={vad.level} muted={Boolean(tile.muted)} />
+        {roomOwner ? <span className="tvr-crown" role="img" aria-label={t("tvr.list.owner")}><Crown size={13} weight="fill" /></span> : null}
         <span className="server-voice-tile-name">{name}</span>
         {tile.isLocal ? <span className="server-voice-you">{youLabel}</span> : null}
         {isStage && tile.member?.stageRole === "speaker" ? (
@@ -781,6 +786,8 @@ export default function ServerVoicePanel({
   const count = inThis
     ? remoteMembers.length + 1
     : state?.memberCount || 0;
+  // Temporary room (draft A): the owner's tile carries the crown.
+  const tempOwnerId = isTempRoom(channel) ? channel.temp.ownerId : null;
 
   // This channel's bits (overwrites) once known, else the server-wide flags (server audit P2).
   const chanPerms = useChannelPerms(null, server?.id);
@@ -1078,7 +1085,7 @@ export default function ServerVoicePanel({
       type="button"
       className="server-voice-dock-btn join"
       disabled={!canConnect || serverVoice?.connecting}
-      onClick={() => serverVoice.join?.(server.id, channel)}
+      onClick={() => (isTempCreator(channel) ? requestTempRoomOpen(server.id, channel) : serverVoice.join?.(server.id, channel))}
       aria-label={t("Join Voice")}
     >
       <LogIn size={18} />
@@ -1238,6 +1245,7 @@ export default function ServerVoicePanel({
                   isStage={isStage}
                   onOpenMenu={openMemberMenu}
                   onExpandShare={expandShare}
+                  roomOwner={Boolean(tempOwnerId) && String(tile.id === "local" ? me?.id : tile.id).toLowerCase() === String(tempOwnerId).toLowerCase()}
                 />
               ))}
             </div>

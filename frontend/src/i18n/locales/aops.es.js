@@ -140,6 +140,7 @@ export const AOPS_ES = {
     "storyReminders": "Recordatorios de historias",
     "translationSweep": "Limpieza de traducciones de mensajes",
     "tempMemberSweep": "Limpieza de miembros temporales",
+    "tempVoiceRoomsSweep": "Limpieza de salas de voz temporales",
     "voiceAfkScan": "Revisión de AFK en voz"
   },
   "breaker": {

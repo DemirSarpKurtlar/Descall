@@ -140,6 +140,7 @@ export const AOPS_TR = {
     "storyReminders": "Hikâye hatırlatmaları",
     "translationSweep": "Mesaj çevirisi temizliği",
     "tempMemberSweep": "Geçici üye temizliği",
+    "tempVoiceRoomsSweep": "Geçici sesli oda temizliği",
     "voiceAfkScan": "Ses AFK taraması"
   },
   "breaker": {
