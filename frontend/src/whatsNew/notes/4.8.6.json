@@ -1,0 +1,21 @@
+{
+  "version": "4.8.6",
+  "date": "2026-12-20",
+  "hero": "Rocket",
+  "tr": {
+    "title": "Daha hızlı açılış",
+    "summary": "Uygulama daha hafif yükleniyor; yeni özellikler ancak açtığında yükleniyor.",
+    "items": [
+      { "kind": "better", "icon": "Rocket", "title": "Daha hızlı açılış", "text": "Tahta, sohbet oyunları, Descall Yılın ve aramayı devret ekranları ilk açılışta değil, kullandığında yükleniyor." },
+      { "kind": "better", "icon": "Sparkle", "title": "Aynı özellikler", "text": "4.8.5 ile gelen özelliklerin hepsi eskisi gibi çalışıyor." }
+    ]
+  },
+  "en": {
+    "title": "Faster start",
+    "summary": "The app loads lighter; the new features load only when you open them.",
+    "items": [
+      { "kind": "better", "icon": "Rocket", "title": "Faster start", "text": "The whiteboard, chat games, Descall Year and call handoff load when you use them, not at start-up." },
+      { "kind": "better", "icon": "Sparkle", "title": "Same features", "text": "Everything that came with 4.8.5 works as before." }
+    ]
+  }
+}
