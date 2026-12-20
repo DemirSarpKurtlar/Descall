@@ -37,7 +37,7 @@ import {
   isPolitePeer,
 } from "../lib/webrtcNegotiation";
 import { ensureIceServersForCall, preloadIceServers } from "../lib/iceConfig";
-import { WATCHDOG_TICK_MS, linkWatchdogDecision, staleOfferPlan } from "../lib/meshLinkWatchdog";
+import { WATCHDOG_TICK_MS, linkAwaitsJoin, linkNegotiationStarted, linkWatchdogDecision, staleOfferPlan } from "../lib/meshLinkWatchdog";
 import { createLinkFailureReporter, linkPlatformTag } from "../lib/linkFailureReport";
 import { getLastVoiceDiagnostics } from "../lib/voiceDiagnostics";
 import { voiceQualityFields } from "../lib/voiceQualityTelemetry";
@@ -323,6 +323,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       for (const peerData of pcMapRef.current.values()) {
         const pc = peerData?.pc;
         if (!pc || pc.connectionState === "closed") continue;
+        // A rung member who has not joined has no seat: an offer would be dropped.
+        if (linkAwaitsJoin(peerData)) continue;
         if (peerData.recovery) peerData.recovery.networkChanged();
         else {
           try { pc.restartIce(); } catch { /* ignore */ }
@@ -352,7 +354,10 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
   }
   const groupTelemetry = groupTelemetryRef.current;
   const groupTelemetryPeers = useCallback(
-    () => Array.from(pcMapRef.current.entries()).map(([key, peerData]) => [key, peerData?.pc]),
+    // Only links that negotiated: a rung member who never joined is not a failed link.
+    () => Array.from(pcMapRef.current.entries())
+      .filter(([, peerData]) => linkNegotiationStarted(peerData?.pc))
+      .map(([key, peerData]) => [key, peerData?.pc]),
     []
   );
 
@@ -1037,7 +1042,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       const now = Date.now();
       for (const [userId, peerData] of [...pcMapRef.current.entries()]) {
         const pc = peerData?.pc;
-        if (!pc || peerData.makingOffer || peerData.offering) continue;
+        if (!pc || peerData.makingOffer || peerData.offering || linkAwaitsJoin(peerData)) continue;
         const decision = linkWatchdogDecision({
           signalingState: pc.signalingState,
           connectionState: pc.connectionState,
@@ -1170,7 +1175,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         if (userId === myIdRef.current) return;
         
         const pc = createPeerConnection({});
-        const peerData = { pc, pendingIce: [] };
+        // No offer on this link until the member accepts (lib/meshLinkWatchdog.js linkAwaitsJoin).
+        const peerData = { pc, pendingIce: [], awaitingJoin: true };
         pcMapRef.current.set(userId, peerData);
         
         setupPeerConnection(pc, stream, userId, groupId);
@@ -1328,6 +1334,10 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
     if (peerData.pc.connectionState === "closed" || peerData.pc.signalingState === "closed") {
       return;
     }
+    // Pre-created link of a rung member who has not joined: the server would drop
+    // the offer (no seat) and the watchdog then reported a false "answer-timeout".
+    // Tracks added meanwhile ride on the first offer once they accept.
+    if (linkAwaitsJoin(peerData)) return;
     if (opts.iceRestart) {
       // Valid TURN credentials for the restart's gathering (refreshed ones reach
       // every live pc via setConfiguration); bounded.
@@ -1940,6 +1950,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         } else {
           peerData.fromUser = fromUser || peerData.fromUser;
         }
+        // They have a seat now: offers reach them.
+        peerData.awaitingJoin = false;
 
         // Flush any ICE that arrived before the PC existed
         const early = pendingIceByUserRef.current.get(fromUserId);
@@ -2053,6 +2065,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         } else {
           peerData.fromUser = fromUser || peerData.fromUser;
         }
+        // They have a seat now: offers reach them.
+        peerData.awaitingJoin = false;
 
         const early = pendingIceByUserRef.current.get(fromUserId);
         if (early?.length) {
@@ -2205,6 +2219,8 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
         return;
       }
 
+      // An offer from them means they are seated.
+      peerData.awaitingJoin = false;
       try {
         const polite = isPolitePeer(myIdRef.current, fromUserId);
         const { accepted, rolledBack } = await applyRemoteOffer(peerData.pc, offer, {
