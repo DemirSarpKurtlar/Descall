@@ -109,7 +109,7 @@ export function roomState(room, members = []) {
 export function closingState(room, members = [], creator = null, now = Date.now()) {
   if (!isTempRoom(room) || (Array.isArray(members) && members.length > 0)) return "none";
   const since = room.temp.emptySince ? Date.parse(room.temp.emptySince) : NaN;
-  if (!Number.isFinite(since)) return "none";
+  if (!Number.isFinite(since)) return "empty"; // nobody inside yet / the server's mark is on its way
   const delay = EMPTY_MS[creator?.tempCreator?.emptyMode || room.tvrEmptyMode] ?? 0;
   return now >= since + Math.max(0, delay - FADE_MS) - 50 ? "closing" : "empty";
 }

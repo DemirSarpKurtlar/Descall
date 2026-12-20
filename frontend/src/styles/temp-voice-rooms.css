@@ -68,6 +68,17 @@
   background: rgba(var(--tvr-brand-rgb), 0.28); color: var(--tvr-tile-ink);
 }
 .tvr-crown { display: inline-flex; flex: none; color: var(--tvr-gold); }
+/* The row's first span grows (conv-rows.css / servers.css): the "+" tile keeps its size. */
+.server-channel-row > .tvr-tile:first-of-type { flex: 0 0 auto; min-width: 0; }
+/* Crown right after the owner's name, not at the row end. */
+.tvr-room .server-voice-user .server-voice-user-name { flex: 0 1 auto; min-width: 0; }
+.tvr-room .server-voice-user .tvr-crown { margin-right: auto; }
+.tvr-room .dnav-vu .dnav-vu-nm { flex: 0 1 auto; }
+.tvr-room .dnav-vu .tvr-crown { margin-right: auto; }
+/* Surfaces take focus themselves on open; their controls keep the ring. */
+.tvr-window:focus, .tvr-page:focus, .tvr-sheet:focus, .tvr-pop:focus,
+html.glass-desktop .tvr-window:focus-visible, html.glass-desktop .tvr-page:focus-visible,
+html.glass-desktop .tvr-sheet:focus-visible, html.glass-desktop .tvr-pop:focus-visible { outline: none; }
 .tvr-count { font-variant-numeric: tabular-nums; font-size: var(--fs-12, 0.75rem); color: var(--tvr-mut); font-weight: 600; }
 .tvr-count .tvr-dim { color: var(--tvr-dim); }
 .tvr-lock { display: inline-flex; color: var(--tvr-mut); }
@@ -225,7 +236,7 @@ html.glass-ui .tvr-room.active > .server-channel-row {
 :root:is([data-theme="light"], .theme-light) .tvr-seg button.is-on { background: #fff; box-shadow: 0 1px 3px rgba(20, 24, 40, 0.18); }
 
 .tvr-tgl { width: 40px; height: 24px; border-radius: 12px; background: rgba(255, 255, 255, 0.16); position: relative; flex: none; border: 0; padding: 0; cursor: pointer; transition: background-color 0.18s ease; }
-:root:is([data-theme="light"], .theme-light) .tvr-tgl { background: rgba(20, 24, 40, 0.18); }
+:root:is([data-theme="light"], .theme-light) .tvr-tgl:not(.is-on) { background: rgba(20, 24, 40, 0.18); }
 .tvr-tgl::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.18s ease; }
 .tvr-tgl.is-on { background: var(--tvr-brand); }
 .tvr-tgl.is-on::after { transform: translateX(16px); }

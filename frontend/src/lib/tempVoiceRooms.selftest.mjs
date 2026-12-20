@@ -40,7 +40,7 @@ check("closing: none with people, empty while waiting, closing in the last fade"
   assert.equal(closingState(room, [], creator, since + 1000), "empty");
   assert.equal(closingState(room, [], creator, since + 30_000 - FADE_MS + 10), "closing");
   assert.equal(closingState(room, [], { tempCreator: { emptyMode: "now" } }, since), "closing");
-  assert.equal(closingState(r1, [], creator, since), "none");
+  assert.equal(closingState(r1, [], creator, since), "empty");
   assert.equal(closingState(text, [], creator, since), "none");
 });
 

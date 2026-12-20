@@ -2560,6 +2560,7 @@ function ChannelRow({
   useEffect(() => {
     if (tvrClose !== "empty") return undefined;
     const since = Date.parse(channel.temp?.emptySince || "");
+    if (!Number.isFinite(since)) return undefined; // no close time yet: the next update brings it
     const wait = since + (EMPTY_MS[channel.tvrEmptyMode] ?? 0) - FADE_MS - Date.now();
     const id = window.setTimeout(() => setTvrTick((n) => n + 1), Math.max(50, Math.min(wait, 2 ** 31 - 1)));
     return () => window.clearTimeout(id);

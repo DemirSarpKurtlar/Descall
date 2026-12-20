@@ -122,7 +122,9 @@ async function main() {
       localStorage.setItem('descall_user', JSON.stringify(user));
     }, [baseUrl, ME]);
     const page = await ctx.newPage();
-    page.on('pageerror', (e) => errors.push(String(e.message || e)));
+    page.on('pageerror', (e) => errors.push(`${e.message || e}${process.env.TVR_DEBUG ? `\n${String(e.stack || '').slice(0, 900)}` : ''}`));
+    if (process.env.TVR_DEBUG) page.on('console', (m) => { if (/error|warn/i.test(m.type())) console.log('[console]', m.text().slice(0, 300)); });
+    if (process.env.TVR_DEBUG) page.on('request', (r) => { if (/\/api\/servers/.test(r.url())) console.log('[req]', r.method(), r.url().slice(0, 160)); });
     return { ctx, page };
   };
   const setTheme = (page, theme) => page.evaluate((t) => {
@@ -145,10 +147,16 @@ async function main() {
     await page.goto(`${baseUrl}/servers/${SID}/${c.id}`, { waitUntil: 'load' });
     const ok = await visible(page.locator('.tvr-creator'), 25000);
     check(ok, `${label}: no "Oda oluştur" row (url ${page.url()})`);
+    if (!ok) await shot(page, `${label}-fail`);
     await noSplash(page);
     await page.waitForTimeout(900);
     return ok;
   };
+  const reveal = (page, c, block = 'start') => page.evaluate(([id, b]) => {
+    const el = document.querySelector(`[data-channel-id="${id}"]`);
+    const wrap = el?.closest('.tvr-creator, .tvr-room') || el;
+    wrap?.scrollIntoView({ block: b });
+  }, [c.id, block]).then(() => page.waitForTimeout(250));
   const listChecks = async (page, tag) => {
     check(await visible(page.locator('.tvr-creator .tvr-tile')), `${tag} list: the creator has no "+" tile`);
     check(/4 oda/.test((await page.locator('.tvr-creator').first().textContent()) || ''), `${tag} list: creator does not say "4 oda"`);
@@ -161,8 +169,8 @@ async function main() {
     // Can leaves his room: it is struck through, then the server closes it.
     voice[CAN.id] = [];
     const since = new Date().toISOString();
-    const upd = { ...CAN, temp: { ...CAN.temp, emptySince: since } };
-    srv.io.emit('server:channel:updated', { serverId: SID, channel: upd });
+    CAN.temp.emptySince = since; // the server row too: a channel refetch must not undo it
+    srv.io.emit('server:channel:updated', { serverId: SID, channel: { ...CAN, temp: { ...CAN.temp } } });
     srv.io.emit('server:voice:states', { serverId: SID, states: statesNow() });
     await page.waitForTimeout(150);
   };
@@ -171,11 +179,13 @@ async function main() {
     for (const theme of ['dark', 'light']) {
       const tag = `desktop-${theme}`;
       voice[CAN.id] = [P.can];
+      CAN.temp.emptySince = null;
       const { ctx, page } = await newCtx({ viewport: { width: 1440, height: 900 } }, theme);
       if (await openAt(page, GENEL, tag)) {
         await setTheme(page, theme);
         await page.waitForTimeout(300);
         await listChecks(page, tag);
+        await reveal(page, CREATOR);
         await shot(page, `${tag}-list`, `${tag}-list`);
 
         // 2. settings window from the channel menu
@@ -193,8 +203,11 @@ async function main() {
         await page.waitForTimeout(300);
 
         // 3. my room, crown popover
-        await row(page, MINE).locator('button, a').first().click().catch(() => {});
-        await page.waitForTimeout(900);
+        await page.goto(`${baseUrl}/servers/${SID}/${MINE.id}`, { waitUntil: 'load' });
+        await visible(page.locator('.tvr-creator'), 25000);
+        await noSplash(page);
+        await setTheme(page, theme);
+        await page.waitForTimeout(1200);
         const crown = page.locator('[data-tvr-owner-btn]');
         check(await visible(crown), `${tag} 3: no crown button in my room's header`);
         const sub = (await page.locator('.main-panel').first().textContent().catch(() => '')) || '';
@@ -218,6 +231,7 @@ async function main() {
         await page.waitForTimeout(200);
         await emptyCan(page);
         check(await visible(row(page, CAN).locator('s')), `${tag} 4: the empty room is not struck through`);
+        await reveal(page, CREATOR);
         await shot(page, `${tag}-closing`, `${tag}-closing`);
         srv.io.emit('server:channel:deleted', { serverId: SID, channelId: CAN.id, temp: { closed: true, reason: 'empty', name: CAN.name } });
         check(await visible(page.locator('[data-testid="tvr-closed-toast"], .tvr-toast.is-closed')), `${tag} 4: no "kapandı" card`);
@@ -231,14 +245,20 @@ async function main() {
     for (const theme of ['dark', 'light']) {
       const tag = `iphone-${theme}`;
       voice[CAN.id] = [P.can];
+      CAN.temp.emptySince = null;
       const { ctx, page } = await newCtx({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IPHONE_UA }, theme);
       await page.goto(`${baseUrl}/servers/${SID}`, { waitUntil: 'load' });
-      const ok = await visible(page.locator('.tvr-creator'), 25000);
+      let ok = await visible(page.locator('.tvr-creator'), 25000);
+      if (!ok) {
+        await page.reload({ waitUntil: 'load' });
+        ok = await visible(page.locator('.tvr-creator'), 25000);
+      }
       check(ok, `${tag}: no "Oda oluştur" row (url ${page.url()})`);
       if (ok) {
         await noSplash(page);
         await setTheme(page, theme);
         await page.waitForTimeout(900);
+        await reveal(page, CREATOR);
         await shot(page, `${tag}-list`, `${tag}-list`);
         await page.evaluate(([sid, cid]) => window.dispatchEvent(new CustomEvent('descall:temp-creator-settings', { detail: { serverId: sid, channelId: cid } })), [SID, CREATOR.id]);
         check(await visible(page.locator('.tvr-page')), `${tag}: settings are not a phone page`);

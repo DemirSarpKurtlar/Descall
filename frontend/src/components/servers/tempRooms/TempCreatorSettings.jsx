@@ -86,8 +86,9 @@ export default function TempCreatorSettings({ server, channel, phone = false, on
   const [error, setError] = useState("");
   const [editName, setEditName] = useState(false);
   const [maxRooms, setMaxRooms] = useState(ROOMS_PER_SERVER);
-  useModalFocus(true, ref, { allowTextFocus: false });
-  useEscapeClose(true, onClose);
+  // Focus the surface itself: no ring on the first control, no keyboard on phones.
+  useModalFocus(true, ref, { allowTextFocus: false, initialFocus: () => ref.current });
+  useEscapeClose(onClose);
 
   useEffect(() => {
     let alive = true;
@@ -167,7 +168,7 @@ export default function TempCreatorSettings({ server, channel, phone = false, on
     return (
       <OverlayPortal>
         <div className="tvr-scrim is-page" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
-          <div ref={ref} className="tvr-page" role="dialog" aria-modal="true" aria-label={t("tvr.set.title")}>
+          <div ref={ref} tabIndex={-1} className="tvr-page" role="dialog" aria-modal="true" aria-label={t("tvr.set.title")}>
             <div className="tvr-ptop">
               <button type="button" className="tvr-cbtn" aria-label={t("tvr.set.back")} onClick={onClose}><ChevronLeft size={20} /></button>
               <span className="tvr-ptitle">{creatorName}</span>
@@ -230,7 +231,7 @@ export default function TempCreatorSettings({ server, channel, phone = false, on
   return (
     <OverlayPortal>
       <div className="tvr-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
-        <div ref={ref} className="tvr-window" role="dialog" aria-modal="true" aria-label={t("tvr.set.title")}>
+        <div ref={ref} tabIndex={-1} className="tvr-window" role="dialog" aria-modal="true" aria-label={t("tvr.set.title")}>
           <nav className="tvr-wnav" aria-label={t("tvr.nav.title")}>
             <div className="tvr-sec-t">{t("tvr.nav.title")}</div>
             <div className="tvr-wnav-head"><CreatorTile size={22} /><span className="tvr-ellip">{creatorName}</span></div>
@@ -276,12 +277,12 @@ export default function TempCreatorSettings({ server, channel, phone = false, on
                       <span className="tvr-radio" aria-hidden="true" />{t("tvr.set.below")}<span className="tvr-dim tvr-opt-end">{t("tvr.set.suggested")}</span>
                     </label>
                     <label className="tvr-opt">
-                      <input type="radio" name="tvr-where" checked={cfg.placement === "category"} onChange={() => set({ placement: "category", categoryId: cfg.categoryId || categories[0]?.id || null })} />
+                      <input type="radio" name="tvr-where" checked={cfg.placement === "category"} onChange={() => set({ placement: "category", categoryId: cfg.categoryId || channel?.parentId || categories[0]?.id || null })} />
                       <span className="tvr-radio" aria-hidden="true" />{t("tvr.set.category")}
                       <span className="tvr-select tvr-opt-end">
                         <select
                           aria-label={t("tvr.set.pickCategory")}
-                          value={cfg.categoryId || ""}
+                          value={cfg.categoryId || (cfg.placement === "below" ? channel?.parentId || "" : "")}
                           onChange={(e) => set({ placement: "category", categoryId: e.target.value || null })}
                         >
                           <option value="">{t("tvr.set.pickCategory")}</option>

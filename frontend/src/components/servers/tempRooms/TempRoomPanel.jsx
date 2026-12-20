@@ -97,8 +97,9 @@ export default function TempRoomPanel({ server, room, creator, members = [], meI
   const [view, setView] = useState("main");
   const [pos, setPos] = useState(null);
   const now = Date.now();
-  useModalFocus(true, ref, { allowTextFocus: false });
-  useEscapeClose(true, onClose);
+  // Focus the surface itself: no ring on the first control, no keyboard on phones.
+  useModalFocus(true, ref, { allowTextFocus: false, initialFocus: () => ref.current });
+  useEscapeClose(onClose);
   useEffect(() => { setName(room?.name || ""); }, [room?.name]);
 
   useLayoutEffect(() => {
@@ -201,7 +202,7 @@ export default function TempRoomPanel({ server, room, creator, members = [], meI
     return (
       <OverlayPortal>
         <div className="tvr-scrim is-sheet" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
-          <div ref={ref} className="tvr-sheet" role="dialog" aria-modal="true" aria-label={t("tvr.pop.title")}>
+          <div ref={ref} tabIndex={-1} className="tvr-sheet" role="dialog" aria-modal="true" aria-label={t("tvr.pop.title")}>
             <div className="tvr-grab" aria-hidden="true" />
             {view === "invite" ? (
               <InvitePicker t={t} server={server} room={room} members={members} onBack={() => setView("main")} onInvited={() => setView("main")} />
@@ -264,6 +265,7 @@ export default function TempRoomPanel({ server, room, creator, members = [], meI
     <OverlayPortal>
       <div
         ref={ref}
+        tabIndex={-1}
         className="tvr-pop"
         role="dialog"
         aria-label={t("tvr.pop.title")}
