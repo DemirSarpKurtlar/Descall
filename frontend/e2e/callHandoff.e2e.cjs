@@ -20,7 +20,7 @@
  *
  *   VITE_API_BASE_URL=http://127.0.0.1:5487 VITE_SOCKET_URL=http://127.0.0.1:5487 npx vite build --outDir dist-e2e
  *   node e2e/callHandoff.e2e.cjs [--dist=dist-e2e] [--themes=dark,light]
- * Env: PLAYWRIGHT_MODULE (default "playwright", playwright-core works), CHROME_PATH,
+ * Env: PLAYWRIGHT_MODULE or PLAYWRIGHT_CORE (default "playwright-core"), CHROME_PATH,
  * DESCALL_E2E_SHOTS.
  */
 
@@ -34,7 +34,7 @@ const path = require('path');
 const mock = require('./perf/mockBackend.cjs');
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, '').split('='); return [k, v ?? true]; }));
-const pw = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const pw = require(process.env.PLAYWRIGHT_MODULE || process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const DIST = path.resolve(args.dist || path.join(__dirname, '../dist-e2e'));
 const PORT = Number(args.port || 5487);
 const THEMES = String(args.themes || 'dark,light').split(',');
