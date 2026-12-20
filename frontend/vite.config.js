@@ -173,7 +173,13 @@ export default defineConfig({
                 if (id.includes("framer-motion")) return "vendor-motion";
                 if (id.includes("socket.io")) return "vendor-socket";
                 if (id.includes("posthog")) return "vendor-analytics";
-                if (id.includes("@sapphi-red") || id.includes("rnnoise")) return "vendor-noise";
+                // Library code only. Its `?url` asset modules (wasm / worklet paths) are plain
+                // strings that noiseSuppression.js imports statically: put here, they made the
+                // chunk a static dependency, and evaluating it runs `class extends
+                // AudioWorkletNode`, which throws where that global is missing (iPhone app,
+                // "Can't find variable: AudioWorkletNode", Dec 2026). The library itself is
+                // loaded with import() behind a feature check (noiseSuppression.js).
+                if ((id.includes("@sapphi-red") || id.includes("rnnoise")) && !id.includes("?")) return "vendor-noise";
                 // @phosphor-icons/react contains "/react/", so it would join vendor-react
                 // and ship in the marketing first paint. Keep it with the app shell.
                 if (id.includes("@phosphor-icons")) return "vendor-phosphor";

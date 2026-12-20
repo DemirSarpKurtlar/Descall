@@ -6,7 +6,9 @@ export async function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.addEventListener("load", () => resolve(img));
-    img.addEventListener("error", (err) => reject(err));
+    // An Error, not the DOM error event: a rejection nobody caught reached Error logs as
+    // "[object Event]" (iPhone server hub cropper, Dec 2026).
+    img.addEventListener("error", () => reject(new Error("image load failed")));
     // Same-origin / blob / data URLs, avoid CORS taint when possible
     if (typeof src === "string" && /^https?:/i.test(src)) {
       img.crossOrigin = "anonymous";
