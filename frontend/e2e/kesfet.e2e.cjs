@@ -9,6 +9,7 @@
  *   780 x 640 modal, title + tabs + X on one row, search with Ctrl K + Popüler / Yeni / Aktif,
  *   count line, two columns of cards (cover, icon over it, pills, name, 2-line description, members,
  *   Katıl / Aç on one line), the list scrolls inside a fixed height, first request asks sort=members,
+ *   the loading skeleton has the loaded card's cover and icon place (every lazy stylesheet loaded),
  *   chips change the sort, Ctrl K focuses the search, an empty search says so and "Davet kodu gir"
  *   opens the invite tab, Katıl shows "Katılıyor…" then closes, "Daha fazla göster" loads page 2.
  * iPhone 390x844: Ekle > Sunucuya katıl > Keşfet = the same cards in one column.
@@ -60,7 +61,7 @@ const FILLER = Array.from({ length: 18 }, (_, i) => ({
   name: `Oyun grubu ${i + 1}`, memberCount: 1, isMember: false, communityEnabled: false,
 }));
 
-const state = { many: false, requests: [], joins: [] };
+const state = { many: false, requests: [], joins: [], hold: false };
 function discover(query) {
   const all = state.many ? [...PUBLIC, ...FILLER] : PUBLIC;
   const q = String(query.get('q') || '').toLowerCase();
@@ -101,6 +102,7 @@ async function main() {
     await ctx.route('**/*', (r) => {
       const url = r.request().url();
       if (/\/api\/servers\/discover\/[^/]+\/join$/.test(url)) return new Promise((done) => setTimeout(() => done(r.continue()), 900));
+      if (state.hold && /\/api\/servers\/discover\?/.test(url)) return undefined; // stays loading
       if (/^(data|blob):/.test(url) || url.startsWith(baseUrl)) return r.continue();
       return r.abort();
     });
@@ -211,6 +213,37 @@ async function main() {
       await shot(page, `${tag}-katiliyor`, 'a-katiliyor');
       check(await modal.waitFor({ state: 'detached', timeout: 6000 }).then(() => true, () => false), `${tag}: modal did not close after joining`);
       check(state.joins.length === 1, `${tag}: join calls ${state.joins.length}`);
+      await ctx.close();
+    }
+
+    // loading skeleton = the loaded card's layout, with every lazy stylesheet of the build loaded
+    // (owner screenshot 19 Dec 2026: after the admin panel had been opened, admin-moddesk.css's bare
+    // `.is-skel { display: flex }` turned the skeleton card into a row: no cover, icon on the top edge).
+    {
+      const tag = 'desktop-skeleton';
+      const { ctx, page } = await newCtx({ viewport: { width: 1280, height: 820 }, deviceScaleFactor: 1.5 }, 'dark');
+      const modal = await openDesk(page, tag);
+      const loaded = await modal.locator('.ksf-card').first().evaluate((c) => {
+        const r = c.getBoundingClientRect(); const b = c.querySelector('.ksf-ban').getBoundingClientRect(); const i = c.querySelector('.ksf-ico').getBoundingClientRect();
+        return { w: r.width, banW: b.width, banH: b.height, icoTop: i.top - r.top, icoLeft: i.left - r.left };
+      });
+      const assets = path.join(DIST, 'assets');
+      for (const f of fs.readdirSync(assets).filter((n) => n.endsWith('.css'))) await page.addStyleTag({ content: fs.readFileSync(path.join(assets, f), 'utf8') });
+      state.hold = true;
+      await modal.locator('.ksf-chip[data-sort="new"]').click();
+      check(await visible(modal.locator('.ksf-card.is-skel'), 4000), `${tag}: no skeleton while loading`);
+      const skel = await modal.locator('.ksf-card.is-skel').evaluateAll((els) => els.map((c) => {
+        const r = c.getBoundingClientRect(); const b = c.querySelector('.ksf-ban').getBoundingClientRect(); const i = c.querySelector('.ksf-ico').getBoundingClientRect();
+        return { w: r.width, banW: b.width, banH: b.height, icoTop: i.top - r.top, icoLeft: i.left - r.left, display: getComputedStyle(c).display };
+      }));
+      check(skel.length === 4, `${tag}: ${skel.length} skeleton cards, expected 4`);
+      for (const [n, k] of skel.entries()) {
+        check(k.display === 'block', `${tag}: skeleton card ${n} display ${k.display}, expected block`);
+        check(Math.abs(k.banW - k.w) < 1 && Math.abs(k.banH - loaded.banH) < 1, `${tag}: skeleton card ${n} cover ${k.banW}x${k.banH}, loaded ${loaded.banW}x${loaded.banH}`);
+        check(Math.abs(k.icoTop - loaded.icoTop) < 1 && Math.abs(k.icoLeft - loaded.icoLeft) < 1, `${tag}: skeleton card ${n} icon at ${k.icoLeft},${k.icoTop}, loaded card ${loaded.icoLeft},${loaded.icoTop}`);
+      }
+      await shot(page, `${tag}-yukleniyor`, 'a-yukleniyor');
+      state.hold = false;
       await ctx.close();
     }
 

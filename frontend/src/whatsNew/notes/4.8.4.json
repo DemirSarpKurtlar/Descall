@@ -1,0 +1,25 @@
+{
+  "version": "4.8.4",
+  "date": "2026-12-20",
+  "hero": "ChatCircleDots",
+  "tr": {
+    "title": "Daha düzgün sohbet",
+    "summary": "Resimler kendi oranında duruyor, baloncuk süsleri yerinde ve kamerası kapalı biri ekran paylaşınca siyah kutu çıkmıyor.",
+    "items": [
+      { "kind": "fix", "icon": "ChatCircleDots", "title": "Geniş resimler", "text": "Çok geniş resimler boş bir çerçevede durmuyor, saat resmin üzerinde kalıyor." },
+      { "kind": "fix", "icon": "Stack", "title": "Keşfet yüklenirken", "text": "Yükleme kartları artık kaymıyor." },
+      { "kind": "fix", "icon": "Sparkle", "title": "Baloncuk süsleri", "text": "Eclipse ve Gece Limanı süsleri Hareketi azalt açıkken de yerinde; hikâye cevapları baloncuğun içinde kutu olmuyor." },
+      { "kind": "fix", "icon": "Screencast", "title": "Kamera kapalıyken paylaşım", "text": "Kamerası kapalı biri ekran paylaşınca kutusunda siyah ekran değil profil fotoğrafı görünüyor." }
+    ]
+  },
+  "en": {
+    "title": "Tidier chats",
+    "summary": "Pictures keep their own shape, bubble ornaments stay put and a share from someone with the camera off no longer shows a black box.",
+    "items": [
+      { "kind": "fix", "icon": "ChatCircleDots", "title": "Wide pictures", "text": "Very wide pictures no longer sit in an empty frame, and the time stays on the picture." },
+      { "kind": "fix", "icon": "Stack", "title": "Discover while loading", "text": "The loading cards no longer shift." },
+      { "kind": "fix", "icon": "Sparkle", "title": "Bubble ornaments", "text": "Eclipse and Night Harbour ornaments stay in place with Reduce Motion on, and story replies no longer become a box inside the bubble." },
+      { "kind": "fix", "icon": "Screencast", "title": "Sharing with the camera off", "text": "When someone with the camera off shares their screen, their tile shows their photo instead of a black screen." }
+    ]
+  }
+}

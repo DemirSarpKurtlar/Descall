@@ -42,6 +42,11 @@ assert.deepEqual(computeMediaBox({ dims: { width: 1600, height: 900 } }), { rati
 assert.deepEqual(computeMediaBox({ dims: { width: 356, height: 200 }, kind: "gif" }), { ratio: 1.78, known: true });
 assert.deepEqual(computeMediaBox({ dims: { width: 600, height: 900 } }), { ratio: 0.6667, known: true });
 
+// A wide banner (1920 x 196, owner screenshot) and a long phone screenshot keep their own shape.
+assert.ok(Math.abs(computeMediaBox({ dims: { width: 1920, height: 196 } }).ratio - 1920 / 196) < 0.001);
+assert.ok(Math.abs(computeMediaBox({ dims: { width: 1170, height: 4200 } }).ratio - 1170 / 4200) < 0.001);
+assert.ok(MAX_RATIO >= 12 && MIN_RATIO <= 0.25, "ordinary banners / screenshots are not letterboxed");
+
 // Extreme shapes are clamped (the file is letterboxed inside the box).
 assert.equal(computeMediaBox({ dims: { width: 100, height: 5000 } }).ratio, MIN_RATIO);
 assert.equal(computeMediaBox({ dims: { width: 5000, height: 100 } }).ratio, MAX_RATIO);

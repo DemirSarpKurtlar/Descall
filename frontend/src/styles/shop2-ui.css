@@ -118,10 +118,12 @@
 .s2-accent {
   color: var(--s2-accent);
 }
-.is-green {
+/* Scoped: a bare .is-green / .is-red here recoloured every component's own .is-red
+   (admin buttons, new-create tiles) once the market stylesheet loaded. */
+:where(.s2-root, .s2-layer, .dst, .dst-dlg) .is-green {
   color: var(--s2-green) !important;
 }
-.is-red {
+:where(.s2-root, .s2-layer, .dst, .dst-dlg) .is-red {
   color: var(--s2-red) !important;
 }
 .s2-hidden {

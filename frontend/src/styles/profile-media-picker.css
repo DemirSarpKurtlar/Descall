@@ -193,8 +193,8 @@
 }
 .amp-card-avatar .amp-media { border-radius: 50%; }
 .amp-card-initial { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; font-weight: 700; color: #fff; }
-.is-hl { outline: 2px solid var(--amp-brand); outline-offset: 2px; }
-.amp-card-banner.is-hl { outline-offset: -2px; }
+:is(.amp-card-banner, .amp-card-avatar).is-hl { outline: 2px solid var(--amp-brand); outline-offset: 2px; }
+.amp-card-banner.amp-card-banner.is-hl { outline-offset: -2px; }
 .amp-card-id { padding: 8px 16px 0; }
 .amp-card-id b { display: block; font-size: 18px; letter-spacing: -0.01em; color: var(--amp-ink); }
 .amp-card-id small { display: block; margin-top: 2px; font-size: 13px; color: var(--amp-ink-3); }

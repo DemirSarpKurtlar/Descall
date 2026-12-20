@@ -60,3 +60,16 @@ export function holdVideoPresence(prev, decision, now, holdMs = VIDEO_MUTE_HOLD_
   if (now < until) return { show: true, holdUntil: until };
   return { show: false, holdUntil: 0 };
 }
+
+/**
+ * The DM peer's camera state after something that only HINTS at a camera (a renegotiation offer
+ * of a video call, a video track in the main stream). Camera off is `track.enabled = false` on
+ * the sender: black frames keep flowing and the receiver's track stays live and unmuted, so the
+ * tile can only know the camera is off from the peer's call:media-state. Once that signal has
+ * arrived it wins; a hint never turns it back on (19 Dec 2026, owner screenshot: the peer started
+ * a screen share, its renegotiation offer said "video", the camera-off tile turned into a black
+ * video box without the avatar).
+ */
+export function hintedRemoteCameraOn({ signaled = false, current = null } = {}) {
+  return signaled ? current : true;
+}
