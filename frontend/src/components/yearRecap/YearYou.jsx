@@ -12,6 +12,7 @@ import { fmtNum } from "../../lib/yearRecap/model.js";
 import { entryState } from "../../lib/yearRecap/model.js";
 import { openYearRecap, useYearRecap } from "../../lib/yearRecap/store.js";
 import { av, ic } from "./yearEngine.js";
+import "../../styles/descall-year.css";
 
 const cache = new Map();
 

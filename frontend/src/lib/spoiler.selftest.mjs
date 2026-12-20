@@ -131,7 +131,10 @@ assert.match(composer, /spoiler-attach-switch/, "Spoiler olarak gönder");
 assert.match(composer, /isSpoilerName\(file\.name\)/, "SPOILER_ names mark themselves");
 assert.match(composer, /composerFormat\.onKeyDown\(e\)/);
 const fmt = rd("../components/chat/spoiler/ComposerFormat.jsx");
-assert.match(fmt, /createPortal\(/, "format bar renders in document.body");
+// The bar itself is the lazy ComposerFormatLayer.jsx chunk.
+const fmtLayer = rd("../components/chat/spoiler/ComposerFormatLayer.jsx");
+assert.match(fmt, /import\("\.\/ComposerFormatLayer\.jsx"\)/, "format bar is a lazy chunk");
+assert.match(fmtLayer, /createPortal\(/, "format bar renders in document.body");
 assert.match(fmt, /descallSpoiler/, "iPhone edit menu bridge");
 const swift = rd("../../ios/App/App/DescallBridgeViewController.swift");
 assert.match(swift, /override func buildMenu\(with builder: UIMenuBuilder\)/);

@@ -2,12 +2,13 @@
  * Doğrudan ses linki (owner pick draft A "Davet kartı", docs/design/voice-link/draft-a.*).
  * Prefix vlk-. Menus inherit the theme material of .server-channel-menu (menu-theme.css);
  * the phone sheet and the "Kanala geç?" card are frost.css surfaces; the scrim is in overlay.css.
+ * Loaded with the lazy channel menu / landing / host chunks; the "YENİ" badge of the channel
+ * list is in voice-link-badge.css (eager, imported by ServersSidebar.jsx).
  */
 
 .vlk-page,
 .vlk-sheet,
-.vlk-knock,
-.vlk-new {
+.vlk-knock {
   --vlk-brand: var(--g-brand, #587af6);
   --vlk-brand-rgb: var(--g-brand-rgb, 88, 122, 246);
   --vlk-brand-fill: var(--g-brand-fill, #587af6);
@@ -145,19 +146,6 @@
   outline-offset: 2px;
 }
 
-/* "YENİ" next to a voice row (came in through a link, 10 minutes) */
-.vlk-new {
-  flex: none;
-  margin-left: 6px;
-  font-size: 0.59375rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: rgba(var(--vlk-brand-rgb), 0.35);
-  color: #c9d4ff;
-  line-height: 1.3;
-}
 
 /* ---------- iPhone sheet ---------- */
 .vlk-sheet-scrim {
@@ -803,10 +791,6 @@ html:is([data-theme="light"], .theme-light) .vlk-grab {
 }
 html:is([data-theme="light"], .theme-light) .vlk-sheet-row:active {
   background: rgba(20, 22, 42, 0.06);
-}
-html:is([data-theme="light"], .theme-light) .vlk-new {
-  background: rgba(var(--vlk-brand-rgb), 0.16);
-  color: #2f4fc9;
 }
 html:is([data-theme="light"], .theme-light) .vlk-kbd {
   background: rgba(20, 22, 42, 0.08);

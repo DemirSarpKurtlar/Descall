@@ -3,22 +3,11 @@
    frost.css surfaces (.chd-pop, .chd-sheet) and the sheet scrim is an overlay.css backdrop
    (.chd-sheet-scrim); everything else is inline call / chat chrome.
    Opaque under html.a11y-solid / html.gd-lite / prefers-reduced-transparency, still under
-   Reduce Motion (system or html.reduce-motion). Light theme: html[data-theme="light"]. */
+   Reduce Motion (system or html.reduce-motion). Light theme: html[data-theme="light"].
+   Loaded with the lazy handoff chunk (components/calls/handoff/CallHandoff.jsx). The tokens,
+   the dock pill, the peer mark and the "moving" call-screen state are in
+   call-handoff-lite.css (eager, with HandoffLite.jsx). */
 
-:root {
-  --chd-brand-rgb: var(--g-brand-rgb, 88, 122, 246);
-  --chd-brand2: #8ea4ff;
-  --chd-ok: #3ecf8e;
-  --chd-ok-rgb: 62, 207, 142;
-  --chd-ok-ink: #8ef0c1;
-  --chd-ok-line: #7fe7b4;
-  --chd-bad-rgb: 239, 90, 103;
-  --chd-ink: #f1f3fc;
-  --chd-mut: #b4b9d2;
-  --chd-dim: #7f86a3;
-  --chd-hair: rgba(255, 255, 255, 0.09);
-  --chd-hair2: rgba(255, 255, 255, 0.15);
-}
 
 /* ---------- buttons (draft .btn) ---------- */
 .chd-btn {
@@ -44,20 +33,10 @@
   color: #ffb3ba; box-shadow: none;
 }
 .chd-btn:disabled { opacity: 0.6; cursor: default; }
-.chd-btn:focus-visible, .chd-dock:focus-visible, .chd-round:focus-visible, .chd-gi:focus-visible {
+.chd-btn:focus-visible, .chd-round:focus-visible, .chd-gi:focus-visible {
   outline: 2px solid rgba(var(--chd-brand-rgb), 0.9); outline-offset: 2px;
 }
 
-/* ---------- dock pill ---------- */
-.chd-dock {
-  height: 40px; min-width: 40px; padding: 0 12px; border-radius: 20px; border: 0; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
-  font: inherit; font-size: var(--fs-13); font-weight: 650; color: var(--chd-ink); background: transparent;
-  transition: background-color 0.16s ease;
-}
-.chd-dock:hover { background: rgba(255, 255, 255, 0.08); }
-.chd-dock.is-on { background: rgba(var(--chd-brand-rgb), 0.32); color: #fff; }
-.chd-dock:disabled { opacity: 0.55; cursor: default; }
 
 /* ---------- popover (frost.css surface) ---------- */
 .chd-pop {
@@ -95,7 +74,6 @@
 .chd-empty { padding: 14px 6px 10px; font-size: var(--fs-13); color: var(--chd-mut); line-height: 1.45; }
 
 /* ---------- holder card ---------- */
-.call-overlay-root.chd-is-moving .call-stage-stack { opacity: 0.42; filter: saturate(0.6); transition: opacity 0.24s ease, filter 0.24s ease; }
 .chd-move-wrap {
   position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; pointer-events: none;
 }
@@ -137,7 +115,6 @@
 .chd-tag.ok { color: var(--chd-ok-ink); background: rgba(var(--chd-ok-rgb), 0.16); }
 .chd-tag.warn { color: #ffd58a; background: rgba(240, 180, 76, 0.16); }
 .chd-tag.mut { color: var(--chd-mut); background: rgba(255, 255, 255, 0.08); }
-.chd-sub-warn { color: #ffd58a !important; }
 
 /* ---------- target: full-screen ask ---------- */
 .chd-ask:focus { outline: none; }
@@ -272,7 +249,6 @@ html.glass-desktop .main-panel.is-floating-header:has(> .chd-away) > .messages-c
 
 /* ---------- DM row + peer mark ---------- */
 .chd-row { display: inline-flex; align-items: center; gap: 5px; color: var(--chd-ok-line); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.chd-peer-mark { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 6px; color: var(--chd-ok-line); background: rgba(var(--chd-ok-rgb), 0.16); vertical-align: middle; }
 
 /* ---------- light theme ---------- */
 html[data-theme="light"] .chd-away,
@@ -289,10 +265,6 @@ html:is([data-theme="light"], .theme-light) :is(.chd-pop, .chd-sheet) {
   --chd-hair: rgba(20, 24, 40, 0.1); --chd-hair2: rgba(20, 24, 40, 0.16); --chd-ok: #12a067;
 }
 html:is([data-theme="light"], .theme-light) :is(.chd-pop, .chd-sheet) .chd-note { background: rgba(20, 24, 40, 0.05); }
-html:is([data-theme="light"], .theme-light) .chd-dock { --chd-ink: #24294a; }
-html:is([data-theme="light"], .theme-light) .chd-dock:hover { background: rgba(20, 24, 40, 0.06); }
-html:is([data-theme="light"], .theme-light) .chd-dock.is-on { background: rgba(var(--chd-brand-rgb), 0.18); color: #2f49c4; }
-html:is([data-theme="light"], .theme-light) .chd-sub-warn { color: #9a5b00 !important; }
 html:is([data-theme="light"], .theme-light) :is(.chd-away, .chd-pop, .chd-sheet) .chd-btn.ghost { --chd-ink: #171a2b; --chd-hair: rgba(20, 24, 40, 0.14); background: rgba(20, 24, 40, 0.06); }
 html:is([data-theme="light"], .theme-light) .chd-away .chd-btn.dghost { color: #b4232f; }
 

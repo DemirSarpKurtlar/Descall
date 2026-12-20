@@ -424,20 +424,8 @@ export function cardScene(deck, { t, showNames = true, showServers = false, invi
   };
 }
 
-/**
- * Which entry points show. view = GET /api/year; dismissedLocal = the banner was closed on this
- * device (the server keeps dismissed_at too).
- */
-export function entryState(view, { dismissedLocal = false, now = Date.now() } = {}) {
-  const has = Boolean(view && view.ready && view.recap && view.available !== false && view.until && now < Date.parse(view.until));
-  if (!has) return { banner: false, ring: false, notice: false };
-  return {
-    banner: !view.dismissed && !dismissedLocal,
-    ring: true,
-    ringSeen: Boolean(view.seen),
-    notice: !view.seen && !view.dismissed,
-  };
-}
+// entryState lives in entry.js so the eager entry gates do not pull this module in.
+export { entryState } from "./entry.js";
 
 /** The banner's minute count text ("18.432") and the total length in minutes ("2"). */
 export function bannerNumbers(deck) {

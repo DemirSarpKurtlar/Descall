@@ -16,6 +16,7 @@ import { trGenitive } from "../../lib/trSuffix.js";
 import { isPhoneLayout, useNetCard, useNetView, connectionBarStore } from "../../hooks/useConnectionBar.js";
 import { audioQualityKey, diagnosticsText, metricTone, sparkGeometry, toneFor } from "../../lib/connectionBar/model.js";
 import { formatLoss, levelLabel } from "./ConnectionBar.jsx";
+import "../../styles/connection-card.css";
 
 const CARD_W = 330;
 

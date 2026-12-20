@@ -138,7 +138,7 @@ await group("UI rules: no animation loop, strings in every locale, overlay + fro
   const board = read("components/whiteboard/WhiteboardBoard.jsx");
   // requestAnimationFrame only from a change (effect / pointer move), never re-armed by itself.
   assert.ok(!/requestAnimationFrame\(\s*(draw|tick|loop)\b/.test(board));
-  assert.ok(!/setInterval\(/.test(board + read("components/whiteboard/WhiteboardStage.jsx") + read("lib/whiteboard/session.js")));
+  assert.ok(!/setInterval\(/.test(board + read("components/whiteboard/WhiteboardStage.jsx") + read("components/whiteboard/WhiteboardDock.jsx") + read("lib/whiteboard/session.js")));
   const en = read("i18n/locales/wb.en.js");
   const keys = [...en.matchAll(/^\s+"([^"]+)":/gm)].map((m) => m[1]);
   assert.ok(keys.length > 40);
@@ -148,13 +148,17 @@ await group("UI rules: no animation loop, strings in every locale, overlay + fro
     assert.ok(read(`i18n/locales/${loc}.js`).includes("./wb."), `${loc}.js does not load wb`);
   }
   const used = new Set();
-  for (const file of ["components/whiteboard/WhiteboardBoard.jsx", "components/whiteboard/WhiteboardStage.jsx", "components/whiteboard/WhiteboardShare.jsx"]) {
+  for (const file of ["components/whiteboard/WhiteboardBoard.jsx", "components/whiteboard/WhiteboardStage.jsx", "components/whiteboard/WhiteboardDock.jsx", "components/whiteboard/WhiteboardShare.jsx"]) {
     for (const m of read(file).matchAll(/t\(\s*[`"]wb\.([A-Za-z]+)[`"]/g)) used.add(m[1]);
   }
   for (const k of used) assert.ok(keys.includes(k), `wb.${k} used but missing`);
   assert.ok(read("styles/overlay.css").includes(".wb-scrim"));
   assert.ok(read("styles/frost.css").includes(".wb-dialog") && read("styles/frost.css").includes(".wb-sheet"));
-  assert.ok(read("styles.css").includes("./styles/whiteboard.css"));
+  // The dock button / stage boxes are eager; the board's own styles ship with its lazy chunk.
+  assert.ok(read("styles.css").includes("./styles/whiteboard-dock.css"));
+  assert.ok(!read("styles.css").includes("./styles/whiteboard.css"));
+  assert.ok(read("components/whiteboard/WhiteboardStage.jsx").includes('import "../../styles/whiteboard.css";'));
+  assert.ok(/preloadableLazy\(\(\) => import\("\.\/WhiteboardStage\.jsx"\)\)/.test(read("components/whiteboard/WhiteboardDock.jsx")));
   // No emoji in the copy.
   const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   for (const loc of ["tr", "en", "de", "es", "fr", "pt-BR", "ru"]) assert.ok(!emoji.test(read(`i18n/locales/wb.${loc}.js`)));

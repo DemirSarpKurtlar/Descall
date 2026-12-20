@@ -5,7 +5,7 @@ import { attachAnniversarySocket, refreshAnniversaryToday, resetAnniversaries } 
 import { bindChatGameSocket, setChatGamesMe } from "./lib/chatGames/store";
 import { attachWhiteboardSocket } from "./lib/whiteboard/session.js";
 import { noteTextChannel } from "./lib/whiteboard/share.js";
-import { WhiteboardInviteHost } from "./components/whiteboard/WhiteboardStage.jsx";
+import { WhiteboardInviteHost } from "./components/whiteboard/WhiteboardDock.jsx";
 import { attachStoriesSocket, openStoryViewer, resetStories } from "./lib/stories/store";
 import { attachUnreadMarksSocket, clearUnreadMark, getUnreadMark, loadUnreadMarks, markUnread as markUnreadStore, noteUnreadMarkMessage, resetUnreadMarks, restoreUnreadMark, syncUnreadMarkLoaded, unreadMarksReady, useUnreadMarks } from "./lib/unreadMarksStore";
 import { markKey as unreadMarkKey, overlayCounts as overlayUnreadMarks } from "./lib/unreadMarks";

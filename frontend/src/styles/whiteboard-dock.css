@@ -1,0 +1,86 @@
+/* Ortak beyaz tahta: the parts that show before the board is open (eager, styles.css).
+   The "Tahta" dock / call-bar button with its YENİ chip, and the stage containers that get
+   `.is-board` from the call screens as soon as the board opens (no layout jump while the
+   board chunk loads). The board, its dialogs and the people strip are in whiteboard.css,
+   loaded with the lazy board (components/whiteboard/WhiteboardStage.jsx). */
+.wb-dock-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---- dock button ("Tahta", YENİ) ---- */
+.wb-dock-btn {
+  position: relative;
+  flex: 0 0 auto;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+}
+.wb-dock-btn.is-dock {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-md, 12px);
+  background: transparent;
+  color: var(--text-0, #fff);
+}
+html.glass-desktop .main-panel .wb-dock-btn.is-dock { border-radius: 999px; color: var(--gd-t1, #fff); }
+@media (hover: hover) {
+  .wb-dock-btn.is-dock:hover:not(:disabled):not(.is-on) { background: var(--gd-chip-hover, rgba(255, 255, 255, 0.1)); }
+}
+.wb-dock-btn.is-circle {
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(118, 118, 128, 0.32);
+  transition: transform 0.15s, background 0.15s;
+}
+.wb-dock-btn.is-on,
+html.glass-desktop .main-panel .wb-dock-btn.is-dock.is-on { background: rgba(88, 122, 246, 0.9); color: #fff; }
+.wb-dock-btn.is-live:not(.is-on) { box-shadow: inset 0 0 0 1.5px rgba(88, 122, 246, 0.85); }
+.wb-dock-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.wb-new {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  padding: 2px 5px;
+  border-radius: 6px;
+  font-size: 0.5625rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: #fff;
+  background: #587af6;
+  pointer-events: none;
+}
+
+/* ---- server voice room: board on the stage ---- */
+.server-voice-room-stage.is-board {
+  display: flex;
+  padding: 0;
+}
+
+/* ---- DM / group call: board on the stage ---- */
+.call-stage-stack.is-board,
+.call-main-stage .wb-stage,
+.call-main-stage .wb-stage-wait { height: 100%; }
+.call-main-stage .wb-film .gd-call-tile,
+.call-main-stage .wb-film > div { border-radius: 16px; }
+
+/* Call bar: the board button "on" is the brand fill (draft .db.on), not the white "on" of
+   the other call buttons. */
+html.glass-desktop .wb-dock-btn.gd-call-btn.is-on,
+html.glass-ui .g-call .wb-dock-btn.g-cb.is-on,
+.wb-dock-btn.is-circle.is-on {
+  background: rgba(88, 122, 246, 0.9) !important;
+  color: #fff !important;
+}
+.wb-dock-btn.is-circle .wb-new { top: -4px; right: -6px; }
+
+/* Same box as .wb-stage while the board chunk loads (normally preloaded, so rarely seen). */
+.wb-stage-wait {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+}

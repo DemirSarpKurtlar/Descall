@@ -10,6 +10,9 @@
  *   HandoffMoveSheet   phone call screen: Daha fazla > "Aramayı taşı" sheet
  *   HandoffAwayStrip   DM chat: "Elif ile araman iPhone'unda sürüyor" + "Buraya geri al" / "Bitir"
  *   HandoffPanelLine   bottom-left panel: "iPhone'da aramada · Elif · 12:31" + "Buraya al"
+ *
+ * Lazy chunk (with call-handoff.css). The call screen, the chat and the side panels render
+ * these through HandoffLite.jsx (eager), which also has the peer mark and the subtitle.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import OverlayPortal from "../../ui/OverlayPortal.jsx";
@@ -53,6 +56,8 @@ import {
 import { hangupHandoffCall, pullHandoffCall, useHandoffState } from "../../../lib/callHandoffStore";
 import { isDesktopShell } from "../../../lib/desktopShell.js";
 import "../../../styles/call-handoff.css";
+
+export { HandoffPeerMark, handoffSubtitleText } from "./HandoffLite.jsx";
 
 function DeviceGlyph({ device, size = 20 }) {
   const icon = deviceIcon(device);
@@ -317,14 +322,6 @@ export function HandoffMovingCard({ call }) {
   );
 }
 
-/** Subtitle of the call pill while a move runs ("iPhone'a geçiliyor"), else null. Not a hook. */
-export function handoffSubtitleText(t, call) {
-  const out = call?.handoff?.out;
-  if (!out) return null;
-  const lang = typeof document !== "undefined" ? document.documentElement.lang || "en" : "en";
-  return capFirst(t(out.phase === "asking" ? "chd.waiting.title" : "chd.moving.title", devVars(t, out.device || {})), lang);
-}
-
 /* ---------------------------------------------------------------- target ask */
 
 export function HandoffAskSheet({ handoff, outputLabel = "" }) {
@@ -548,19 +545,6 @@ export function HandoffRowLine({ peerId }) {
       <DeviceGlyph device={away.device} size={13} />
       {cap(t("chd.panel.away", devVars(t, away.device)))}
       <CallTimer startedAt={away.connectedAt} prefix=" · " />
-    </span>
-  );
-}
-
-/** Small device mark by the other person's name after they moved the call ("Telefondan bağlı"). */
-export function HandoffPeerMark({ kind }) {
-  const t = useT();
-  const cap = useCap();
-  if (!kind || kind === "desktop" || kind === "browser") return null;
-  const label = cap(t("chd.peerMark", kindVars(t, kind === "tablet" ? "tablet" : "phone", "from")));
-  return (
-    <span className="chd-peer-mark" title={label} aria-label={label} role="img" data-testid="chd-peer-mark">
-      {kind === "tablet" ? <Tablet size={13} /> : <Smartphone size={13} />}
     </span>
   );
 }

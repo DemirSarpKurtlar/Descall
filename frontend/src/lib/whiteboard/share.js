@@ -4,11 +4,13 @@
  * is sent as a plain image message of that conversation through the usual socket events
  * (dm:send / group:message / server:channel:message). Nothing here bypasses the chat's
  * own permission checks: the server applies them as for any message.
+ *
+ * The call screens read shareTargets / noteTextChannel from the App chunk; the PNG export
+ * (render.js) is only needed once a board is sent, so it comes with the board chunk.
  */
 import { uploadChatFile } from "../chatUpload.js";
 import { apiBase } from "../nodeRouting.js";
 import { getToken } from "../storage.js";
-import { exportBoardPng } from "./render.js";
 
 const LAST_KEY = "descall:wb:lastText";
 
@@ -76,6 +78,7 @@ export async function sendBoardToChat({ items, paper = false, target, socket, on
     err.code = "FAILED";
     throw err;
   }
+  const { exportBoardPng } = await import("./render.js");
   const blob = await exportBoardPng(items, { paper });
   const name = boardFileName();
   const file = typeof File === "function" ? new File([blob], name, { type: "image/png" }) : blob;
