@@ -1,0 +1,33 @@
+{
+  "version": "4.8.5",
+  "date": "2026-12-20",
+  "hero": "Rocket",
+  "tr": {
+    "title": "13 yeni özellik",
+    "summary": "Yılın özeti, günlük çark, spoiler, sohbet oyunları, geçici sesli odalar, ortak tahta, doğum günleri ve daha fazlası.",
+    "items": [
+      { "kind": "new", "icon": "Sparkle", "title": "Descall Yılın", "text": "Yılın özeti hikâye gibi oynar: mesajların, arama saatlerin, en çok konuştuğun arkadaşın. Sonda paylaşabilirsin." },
+      { "kind": "new", "icon": "Storefront", "title": "Günlük çark", "text": "Mağaza'da her gün bir ücretsiz çevirme. Ödüller ve olasılıkları ekranda yazılı." },
+      { "kind": "new", "icon": "Lock", "title": "Spoiler ve okunmadı işareti", "text": "||metin|| ile metin ve resimler buzlu camın arkasında gelir. Bir mesajdan itibaren okunmadı yapabilirsin." },
+      { "kind": "new", "icon": "Play", "title": "Sohbet içi oyunlar", "text": "+ menüsü veya /oyun ile sohbette canlı oyun başlat. Puan için oynanır, DM'de skor tutulur." },
+      { "kind": "new", "icon": "Plus", "title": "Geçici sesli odalar ve ses linki", "text": "Oda oluştur kanalına gir, kendi odan açılsın. Sesli kanal linkini paylaş, açan tek tıkla katılsın." },
+      { "kind": "new", "icon": "Scribble", "title": "Aramada tahta ve bağlantı rozeti", "text": "Arama sahnesinde herkesin çizebildiği ortak tahta. Her kutucukta bağlantı kalitesi rozeti." },
+      { "kind": "new", "icon": "Heart", "title": "Doğum günü, yakın arkadaşlar, yıl dönümü", "text": "Doğum gününde kutlama kartı, hikâyeyi yalnızca yakın arkadaşlara paylaşma, arkadaşlık yıl dönümü anısı." },
+      { "kind": "new", "icon": "ArrowsOut", "title": "Aramayı devret", "text": "Süren DM aramasını kendi başka cihazına taşı, konuşma kopmadan devam etsin." }
+    ]
+  },
+  "en": {
+    "title": "13 new features",
+    "summary": "Your year in review, a daily wheel, spoilers, chat games, temporary voice rooms, a shared whiteboard, birthdays and more.",
+    "items": [
+      { "kind": "new", "icon": "Sparkle", "title": "Descall Year", "text": "Your year plays like a story: your messages, call hours and the friend you talked to most. Share it at the end." },
+      { "kind": "new", "icon": "Storefront", "title": "Daily wheel", "text": "One free spin a day in the Store. The prizes and their odds are on the screen." },
+      { "kind": "new", "icon": "Lock", "title": "Spoilers and mark unread", "text": "||text|| puts text and pictures behind frosted glass. Mark a chat unread from any message." },
+      { "kind": "new", "icon": "Play", "title": "Games in chat", "text": "Start a live game from the + menu or /game. Played for points, with a score in DMs." },
+      { "kind": "new", "icon": "Plus", "title": "Temporary voice rooms and voice links", "text": "Join the create room channel to get your own room. Share a voice channel link and friends join in one click." },
+      { "kind": "new", "icon": "Scribble", "title": "Whiteboard and connection badge", "text": "A shared whiteboard everyone can draw on in calls, and a connection quality badge on every tile." },
+      { "kind": "new", "icon": "Heart", "title": "Birthdays, close friends, anniversaries", "text": "A celebration card on birthdays, stories for close friends only, and a memory on your friendship anniversary." },
+      { "kind": "new", "icon": "ArrowsOut", "title": "Hand off a call", "text": "Move a running DM call to another of your devices without dropping the conversation." }
+    ]
+  }
+}
