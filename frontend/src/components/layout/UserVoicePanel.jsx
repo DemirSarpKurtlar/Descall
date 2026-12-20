@@ -27,6 +27,7 @@ import useDeskNavActive from "../../hooks/useDeskNavActive";
 import { DeskVoiceRow, DeskMeRow } from "./desknav/DeskUserPanelParts.jsx";
 import { callReturnSlotRef } from "../../lib/callReturnSlot";
 import StoryRing, { OwnStoryAddLine, OwnStoryPlusButton, useOwnStoryAdd } from "../stories/StoryRing.jsx";
+import { SelfSignalButton, useSelfSignal } from "../connectionBar/ConnectionBar.jsx";
 
 const NARROW_MAX = 1000;
 const COMPACT_PANEL_PX = 372;
@@ -124,15 +125,7 @@ function useIdleDevices(enabled) {
   );
 }
 
-function SignalBars({ tone, connecting }) {
-  return (
-    <svg className={`uvp-signal tone-${tone}${connecting ? " is-connecting" : ""}`} viewBox="0 0 20 20" aria-hidden="true">
-      <rect x="2" y="12" width="3.2" height="5" rx="1.2" />
-      <rect x="8.4" y="8" width="3.2" height="9" rx="1.2" />
-      <rect x="14.8" y="3.5" width="3.2" height="13.5" rx="1.2" />
-    </svg>
-  );
-}
+const SIGNAL_TONE = { excellent: "good", good: "good", fair: "warn", poor: "bad" };
 
 /** Small lock on a mic / deafen button the server holds (moderator mute / deafen, AFK, no SPEAK). */
 export function VoiceLockBadge({ className = "uvp-lock" }) {
@@ -226,8 +219,11 @@ export default function UserVoicePanel({
   }, [live, session.phase, sessionKey, selfDeafened, deafenLocked, hook]);
 
   const socketPing = useSocketPing(socket, live && session.phase === "connected");
-  const ping = session.mediaRtt ?? socketPing;
-  const tone = session.phase === "connecting" ? "warn" : pingTone(ping);
+  // Draft A "Kutucuk rozeti": four bars from my measured link (connection bar store),
+  // the media / socket ping until a link reports.
+  const selfSignal = useSelfSignal({ ping: session.mediaRtt ?? socketPing, connecting: session.phase === "connecting" });
+  const ping = selfSignal.rtt;
+  const tone = session.phase === "connecting" ? "warn" : SIGNAL_TONE[selfSignal.state] || pingTone(ping);
 
   const idleDevices = useIdleDevices(!live);
   const deviceHook = hook || idleDevices;
@@ -398,6 +394,7 @@ export default function UserVoicePanel({
               <DeskVoiceRow
                 connecting={session.phase === "connecting"}
                 tone={tone}
+                signalState={selfSignal.state}
                 ping={session.phase === "connected" ? ping : null}
                 roomLabel={roomLabel}
                 onOpenRoom={openRoom}
@@ -466,7 +463,7 @@ export default function UserVoicePanel({
             <div className="uvp-voice-inner">
               <div className="uvp-vtop">
                 <span className="uvp-signal-wrap" title={ping != null ? t("uvp.pingTitle", { ms: ping }) : undefined}>
-                  <SignalBars tone={tone} connecting={session.phase === "connecting"} />
+                  <SelfSignalButton state={selfSignal.state} rtt={ping} name={roomLabel} />
                 </span>
                 <button type="button" className="uvp-vtext" onClick={openRoom} title={roomLabel}>
                   <span className={`uvp-status ${session.phase === "connecting" ? "is-connecting" : ""}`}>

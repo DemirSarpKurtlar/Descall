@@ -23,7 +23,8 @@ import VoiceMemberContextMenu from "./VoiceMemberContextMenu";
 import { Avatar } from "../ui/Avatar";
 import ImageCropModal from "../ui/LazyImageCropModal";
 import useSpeaking from "../../hooks/useSpeaking";
-import { networkQualityTooltipKey, participantVolumePercent } from "../../lib/voiceProfile";
+import { participantVolumePercent } from "../../lib/voiceProfile";
+import { NetRowBars } from "../connectionBar/ConnectionBar.jsx";
 import useHeldSpeaking from "../../hooks/useHeldSpeaking";
 import { isChannelEffectivelyMuted, isChannelMuted, setChannelMutedAsync, subscribeChannelMutes } from "../../lib/serverChannelMutes";
 import { serverHasPermission, serverPermissionsLoaded } from "../../lib/serverPermissions";
@@ -2282,7 +2283,7 @@ function resolveMemberVoiceStream(member, { joinedHere, myUserId, localStream, p
 /* Faces shown on a voice channel row before "+N" (draft C). */
 const VOICE_STACK_MAX = 4;
 
-function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = "", onContextMenu, pressProps = null, isStage = false, desk = false }) {
+function ServerVoiceUserRow({ member, stream = null, size = 24, onContextMenu, pressProps = null, isStage = false, desk = false, inCall = false, isSelf = false }) {
   const t = useT();
   const [rowEl, setRowEl] = useState(null);
   const name = resolveDisplayName(member) || member?.username || "User";
@@ -2296,7 +2297,9 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = ""
   const heldSpeaking = useHeldSpeaking(speakingRaw && !memberMuted);
   const speaking = memberMuted ? false : heldSpeaking;
   const isPrioritySpeaker = Boolean(speaking && member?.canPrioritySpeaker);
-  const qualityKey = networkQualityTooltipKey(linkQuality);
+  // Draft A "Kutucuk rozeti": bars at the row end (glass tip with ping / path on hover);
+  // they replace the old quality tooltip on the row.
+  const netBars = <NetRowBars userId={member?.id} self={isSelf} inCall={inCall} seatNet={member?.net} name={name} />;
   if (desk) {
     // New desktop navigation (draft A): 28 px row, 22 px face with a steady green ring while
     // speaking, the name, state icons, a red "CANLI" while sharing the screen.
@@ -2304,7 +2307,7 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = ""
       <li
         ref={setRowEl}
         className={`dnav-vu${memberMuted ? " is-muted" : ""}${memberDeafened ? " is-deafened" : ""}${speaking ? " is-speaking" : ""}${onContextMenu ? " has-more" : ""}`}
-        title={qualityKey ? t(qualityKey) : (member?.username || name)}
+        title={member?.username || name}
         onContextMenu={onContextMenu}
         onClick={(e) => {
           if (e.detail >= 2) onContextMenu?.(e);
@@ -2329,6 +2332,7 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = ""
             {t("Live")}
           </span>
         ) : null}
+        {netBars}
         {onContextMenu ? (
           <button
             type="button"
@@ -2350,7 +2354,7 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = ""
     <li
       ref={setRowEl}
       className={`server-voice-user${memberMuted ? " is-muted" : ""}${memberDeafened ? " is-deafened" : ""}${speaking ? " is-speaking" : ""}${isPrioritySpeaker ? " is-priority-speaker" : ""}`}
-      title={qualityKey ? t(qualityKey) : (member?.username || name)}
+      title={member?.username || name}
       onContextMenu={onContextMenu}
       onClick={(e) => {
         if (e.detail >= 2) onContextMenu?.(e);
@@ -2409,6 +2413,7 @@ function ServerVoiceUserRow({ member, stream = null, size = 24, linkQuality = ""
           ) : null}
         </span>
       ) : null}
+      {netBars}
       {onContextMenu ? (
         <button
           type="button"
@@ -2721,7 +2726,8 @@ function ChannelRow({
                 size={22}
                 isStage={channel.type === "stage"}
                 stream={resolveMemberVoiceStream(m, { joinedHere, myUserId, localStream, participantStreams })}
-                linkQuality={joinedHere ? serverVoice?.linkQualityByUser?.[String(m.id)] || "" : ""}
+                inCall={joinedHere}
+                isSelf={myUserId != null && String(m.id) === String(myUserId)}
                 pressProps={voicePress ? voicePress(m, channel.id) : null}
                 onContextMenu={(e) =>
                   onVoiceUserMenu?.(m, channel.id, e, myUserId != null && String(m.id) === String(myUserId))
@@ -2876,7 +2882,8 @@ function ChannelRow({
                 member={m}
                 isStage={channel.type === "stage"}
                 stream={stream}
-                linkQuality={joinedHere ? serverVoice?.linkQualityByUser?.[String(m.id)] || "" : ""}
+                inCall={joinedHere}
+                isSelf={myUserId != null && String(m.id) === String(myUserId)}
                 pressProps={voicePress ? voicePress(m, channel.id) : null}
                 onContextMenu={(e) =>
                   onVoiceUserMenu?.(

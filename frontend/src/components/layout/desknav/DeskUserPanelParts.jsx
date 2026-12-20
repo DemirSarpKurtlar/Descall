@@ -9,6 +9,7 @@
  * The device menus open from right click, a touch long press (tablets) or the small
  * chevron that shows on hover / keyboard focus.
  */
+import { SelfSignalButton } from "../../connectionBar/ConnectionBar.jsx";
 import { useMemo } from "react";
 import { ChevronUp, Gamepad2, Lock, Settings } from "../../ui/Icon.jsx";
 import { Avatar } from "../../ui/Avatar";
@@ -22,18 +23,6 @@ function LockBadge() {
     <span className="uvp-lock" aria-hidden="true">
       <Lock size={9} weight="fill" />
     </span>
-  );
-}
-
-/** Signal bars of the draft (stroke glyph), coloured by the link tone. */
-function SignalGlyph() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 19v-3" />
-      <path d="M9.6 19v-6" />
-      <path d="M14.2 19v-9" />
-      <path d="M18.8 19V7" />
-    </svg>
   );
 }
 
@@ -55,7 +44,7 @@ function HangGlyph() {
   );
 }
 
-export function DeskVoiceRow({ connecting, tone, ping, roomLabel, onOpenRoom, sharing, canShare, onShare, onLeave }) {
+export function DeskVoiceRow({ connecting, tone, signalState = "measuring", ping, roomLabel, onOpenRoom, sharing, canShare, onShare, onLeave }) {
   const t = useT();
   const shareLabel = sharing ? t("uvp.stopShare") : t("uvp.share");
   return (
@@ -64,7 +53,7 @@ export function DeskVoiceRow({ connecting, tone, ping, roomLabel, onOpenRoom, sh
         className={`uvp-dv-ic tone-${connecting ? "warn" : tone}${connecting ? " is-connecting" : ""}`}
         title={ping != null ? t("uvp.pingTitle", { ms: ping }) : undefined}
       >
-        <SignalGlyph />
+        <SelfSignalButton state={connecting ? "measuring" : signalState} rtt={ping} name={roomLabel} />
       </span>
       <button type="button" className="uvp-dv-tx" onClick={onOpenRoom} title={roomLabel}>
         <b className={connecting ? "is-connecting" : undefined}>{connecting ? t("uvp.connecting") : t("dnavm.uvpConnected")}</b>

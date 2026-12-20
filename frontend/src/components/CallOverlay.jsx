@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, useCallback, useSyncExternalStore } from "react";
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import TransientTopHint from "./ui/TransientTopHint.jsx";
 import "../styles/call-people.css";
@@ -22,8 +22,8 @@ import DmRemoteParticipantSlot from "./voice/DmRemoteParticipantSlot";
 import { useDmRemoteParticipant } from "../hooks/useDmRemoteParticipant";
 import { resolveAvatarUrl } from "../lib/avatar";
 import { resolveDisplayName } from "../lib/userProfile";
+import { NetChip, NetTileExtras } from "./connectionBar/ConnectionBar.jsx";
 import ScreenShareQualityPanel from "./voice/ScreenShareQualityPanel";
-import { formatScreenStats } from "../lib/screenShareCodec";
 import { screenShareUnavailableOnIos } from "../lib/webrtcScreenShare";
 import { setPhoneLandscapeAllowed } from "../lib/glassDisplay.js";
 import IncomingCallCard from "./voice/IncomingCallCard";
@@ -32,7 +32,7 @@ import useHeldSpeaking from "../hooks/useHeldSpeaking";
 import SpeakingRings from "./voice/SpeakingRings";
 import ParticipantStateIcons from "./voice/ParticipantStateIcons";
 import useVoiceActivity from "../hooks/useVoiceActivity";
-import { networkQualityTooltipKey, participantVolumePercent, readParticipantGain } from "../lib/voiceProfile";
+import { participantVolumePercent, readParticipantGain } from "../lib/voiceProfile";
 import RemoteScreenAudioSink from "./call/RemoteScreenAudioSink";
 import { nextShareSelection } from "../lib/screenShareTracks";
 import ShareFilmstrip, { ShareGridVideo } from "./voice/ShareFilmstrip";
@@ -611,8 +611,8 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
                 {anyScreenShare ? ` · ${t("Presenting")}` : ""}
               </div>
             </div>
-            {isDm && mode === "active" ? (
-              <CallQualityHud quality={call?.connectionQuality || "unknown"} stats={glassQaNetStats(call?.networkStats)} screenStats={call?.screenStats} />
+            {isDm && mode === "active" && peer?.id != null ? (
+              <NetChip userId={peer.id} name={resolveDisplayName(peer) || peer?.username || ""} user={peer} alwaysMs className="is-dm" />
             ) : null}
             {!isDm && worldAvailable ? (
               <World3DButton label={t("world3d.enter")} hint={t("world3d.enterHint")} onClick={() => setWorldOpen(true)} />
@@ -666,8 +666,9 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
               </>
             )}
           </span>
-          {isDm && mode === "active" && (
-            <CallQualityHud quality={call?.connectionQuality || "unknown"} stats={glassQaNetStats(call?.networkStats)} screenStats={call?.screenStats} />
+          {/* Draft A "DM araması": bars + ping beside the name, click = detail card. */}
+          {isDm && mode === "active" && peer?.id != null && (
+            <NetChip userId={peer.id} name={resolveDisplayName(peer) || peer?.username || ""} user={peer} alwaysMs className="is-dm" />
           )}
         </div>
         <div style={{ display: "flex", gap: 8, flexShrink: 0, pointerEvents: "auto" }}>
@@ -1358,129 +1359,6 @@ function SpeakingRemoteSlot(props) {
   );
 }
 
-function glassQaNetStats(stats) {
-  if (stats && (stats.rttMs != null || stats.packetLossPct != null || stats.bitrateKbps != null)) return stats;
-  if (import.meta.env.DEV && typeof window !== "undefined" && window.__DESCALL_QA_NET__) {
-    return window.__DESCALL_QA_NET__;
-  }
-  return stats || null;
-}
-
-function CallQualityHud({ quality = "unknown", stats = null, screenStats = null }) {
-  const t = useT();
-  const [showDetails, setShowDetails] = useState(false);
-  // calls-08: the card opens toward the side with room. On iPhone the HUD sits
-  // at the right end of the top pill and a left-anchored card ran off screen.
-  const [alignRight, setAlignRight] = useState(false);
-  const detailsRef = useRef(null);
-  useLayoutEffect(() => {
-    if (!showDetails || !detailsRef.current || typeof window === "undefined") return;
-    const rect = detailsRef.current.getBoundingClientRect();
-    const cardWidth = 200;
-    setAlignRight(rect.left + cardWidth > window.innerWidth - 12);
-  }, [showDetails]);
-  const q = String(quality || "unknown");
-  // Refine the coarse ICE-state bucket with real measured stats once the
-  // connection has settled, so "good" can still surface as excellent/fair/poor.
-  const measuredQuality = q === "good" ? (stats?.quality || "good") : q;
-  const bars =
-    measuredQuality === "excellent" ? 4 :
-    measuredQuality === "good" ? 3 :
-    q === "connecting" || q === "unknown" ? 2 :
-    measuredQuality === "fair" || measuredQuality === "poor" || q === "poor" ? 1 :
-    0;
-  const label =
-    measuredQuality === "excellent" ? t("Excellent") :
-    measuredQuality === "good" ? t("Good") :
-    q === "connecting" ? t("Connecting") :
-    measuredQuality === "fair" ? t("Fair") :
-    measuredQuality === "poor" || q === "poor" ? t("Weak") :
-    q === "failed" ? t("Failed") :
-    t("Link");
-  const qualityTitleKey = networkQualityTooltipKey(
-    q === "failed" || q === "poor" ? q : measuredQuality
-  );
-
-  // Screen share stream info (codec, size, fps): what this device sends and receives.
-  const screenOut = formatScreenStats(screenStats?.out);
-  const screenIn = formatScreenStats(screenStats?.in);
-  const hasNumbers =
-    Boolean(screenOut || screenIn) ||
-    Boolean(stats && (stats.rttMs != null || stats.packetLossPct != null || stats.bitrateKbps != null));
-
-  useEffect(() => {
-    if (!import.meta.env.DEV || typeof window === "undefined" || !window.__DESCALL_QA_NET__ || !hasNumbers) return;
-    setShowDetails(true);
-  }, [hasNumbers]);
-
-  useEffect(() => {
-    if (!showDetails) return;
-    const onOutside = (e) => {
-      if (detailsRef.current && !detailsRef.current.contains(e.target)) setShowDetails(false);
-    };
-    document.addEventListener("mousedown", onOutside);
-    return () => document.removeEventListener("mousedown", onOutside);
-  }, [showDetails]);
-
-  return (
-    <div
-      ref={detailsRef}
-      className={`call-quality-hud ${q}`}
-      title={qualityTitleKey ? t(qualityTitleKey) : t("Connection: {label}", { label })}
-      onClick={hasNumbers ? () => setShowDetails((v) => !v) : undefined}
-      style={{ cursor: hasNumbers ? "pointer" : "default", position: "relative" }}
-    >
-      <div className="call-quality-bars" aria-hidden>
-        <span className={bars >= 1 ? "on" : ""} style={{ height: 4 }} />
-        <span className={bars >= 2 ? "on" : ""} style={{ height: 7 }} />
-        <span className={bars >= 3 ? "on" : ""} style={{ height: 10 }} />
-        <span className={bars >= 4 ? "on" : ""} style={{ height: 13 }} />
-      </div>
-      <span>{label}</span>
-      {showDetails && hasNumbers && (
-        <div
-          className="call-quality-details"
-          style={{
-            position: "absolute", top: "calc(100% + 8px)", zIndex: 30,
-            ...(alignRight ? { right: 0 } : { left: 0 }),
-            maxWidth: "calc(100vw - 24px)",
-            background: "rgba(22, 24, 36, 0.95)", border: "1px solid rgba(255,255,255,0.12)",
-            borderRadius: 16, padding: "10px 12px", minWidth: 180,
-            boxShadow: "0 16px 40px rgba(0,0,0,0.45)", fontSize: 12, color: "#dcddde",
-            backdropFilter: "blur(40px) saturate(180%)",
-            WebkitBackdropFilter: "blur(40px) saturate(180%)",
-          }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div style={{ fontWeight: 700, marginBottom: 6, color: "#fff" }}>{t("Connection quality")}</div>
-          {stats?.rttMs != null && (
-            <StatRow label={t("Latency")} value={`${stats.rttMs} ms`} />
-          )}
-          {stats?.jitterMs != null && (
-            <StatRow label={t("Jitter")} value={`${stats.jitterMs} ms`} />
-          )}
-          {stats?.packetLossPct != null && (
-            <StatRow label={t("Packet loss")} value={`${stats.packetLossPct}%`} />
-          )}
-          {stats?.bitrateKbps != null && (
-            <StatRow label={t("Bitrate")} value={`${stats.bitrateKbps} kbps`} />
-          )}
-          {screenOut && <StatRow label={t("Your screen")} value={screenOut} />}
-          {screenIn && <StatRow label={t("Screen share")} value={screenIn} />}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function StatRow({ label, value }) {
-  return (
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "2px 0" }}>
-      <span style={{ color: "rgba(235,235,245,0.6)" }}>{label}</span>
-      <span style={{ fontWeight: 600 }}>{value}</span>
-    </div>
-  );
-}
 
 function ParticipantTile({
   username,
@@ -1505,6 +1383,7 @@ function ParticipantTile({
   levelProbe = null,
   mirror = false,
   onFlipCamera = null,
+  netUserId = null,
 }) {
   const t = useT();
   const glass = useGlassUi();
@@ -1532,6 +1411,8 @@ function ParticipantTile({
   const mountVideo = Boolean(hasVideo && cameraOn !== false && (videoRef || stream) && (!stream || presence.mount));
   const showVideo = Boolean(mountVideo && (!stream || presence.show));
   const displayName = resolveDisplayName(user) || username || "?";
+  // Draft A "Kutucuk rozeti": bars on the name tag, click = detail card (group calls).
+  const netChip = netUserId != null ? <NetChip userId={netUserId} self={Boolean(isLocal)} name={displayName} user={user} /> : null;
   // A camera flip swaps the track inside the same MediaStream. iOS WebKit keeps
   // laying the <video> out for the old track, so the new camera drew small in
   // the middle of the tile (3.7.5). A new element per video track lays out fresh.
@@ -1681,6 +1562,7 @@ function ParticipantTile({
                 <NameEffectText user={user}>{displayName}</NameEffectText>
               </span>
               <AdminBadge user={user} variant="chip" />
+              {netChip}
               <ParticipantStateIcons
                 muted={muted}
                 deafened={deafened}
@@ -1703,6 +1585,7 @@ function ParticipantTile({
             <NameEffectText user={user}>{displayName}</NameEffectText>
           </span>
           <AdminBadge user={user} variant="inline" />
+          {netChip}
           {muted && <MicOff size={14} aria-label={t("Muted")} title={t("Muted")} />}
           {deafened && <HeadphoneOff size={14} aria-label={t("Deafened")} title={t("Deafened")} />}
           {isLocal && cameraOn === false && muted && <VideoOff size={14} aria-label={t("Camera off")} title={t("Camera off")} />}
@@ -1722,14 +1605,7 @@ function ParticipantTile({
           {muted && <MicOff size={14} aria-label={t("Muted")} title={t("Muted")} />}
           {deafened && <HeadphoneOff size={14} aria-label={t("Deafened")} title={t("Deafened")} />}
           {cameraOn === false && <VideoOff size={14} aria-label={t("Camera off")} title={t("Camera off")} />}
-          {!isLocal && (connectionQuality === "poor" || connectionQuality === "fair") && (
-            <span
-              role="img"
-              className={`participant-tile-net-badge ${connectionQuality}`}
-              aria-label={t(networkQualityTooltipKey(connectionQuality) || "Weak connection")}
-              title={t(networkQualityTooltipKey(connectionQuality) || "Weak connection")}
-            />
-          )}
+          {netChip}
         </div>
       )}
       {!showVideo && small && !shareRow && (muted || deafened || cameraOn === false) && (
@@ -1743,6 +1619,7 @@ function ParticipantTile({
           />
         </div>
       )}
+      {netUserId != null && !small && !shareRow ? <NetTileExtras userId={netUserId} self={Boolean(isLocal)} /> : null}
       {isLocal ? null : <ReconnectOverlay show={reconnecting} />}
     </div>
   );
@@ -1804,6 +1681,7 @@ function LocalVideoTile({ isDm, call, groupCall, hasVideo, username, avatarUrl, 
       deafened={Boolean(isDm ? call?.deafened : groupCall?.deafened)}
       cameraOn={Boolean(isDm ? call?.cameraOn : groupCall?.isCameraOn)}
       levelProbe={levelProbe}
+      netUserId={isDm ? null : "self"}
     />
   );
 }
@@ -1981,6 +1859,7 @@ function ParticipantGrid({ isDm, call, groupCall, remoteParticipants, hasLocalVi
             cameraOn={tile.cameraOn}
             connectionQuality={tile.connectionQuality}
             reconnecting={tile.reconnecting}
+            netUserId={tile.id}
             onContextMenu={(event) => onOpenUserMenu?.(event, tile.user, Boolean(tile.user?.isScreenSharing || tile.user?.screenStream))}
           />
         </TileMotion>

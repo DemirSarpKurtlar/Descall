@@ -20,6 +20,7 @@ const { toUtcIso } = require("../lib/datetime");
 const clock = require("../lib/callClock");
 const { markGroupParticipantJoined } = require("../lib/callSummary");
 const callCoinSessions = require("../lib/callCoinSessions");
+const netq = require("../lib/connectionBar/model");
 const {
   executeSlashCommand,
   emitAppMessage,
@@ -1052,6 +1053,22 @@ function registerGroupHandlers(io, socket, state) {
       // Late joiners ask everyone to re-send their state once.
       requestState: Boolean(requestState),
     });
+  });
+
+  // Connection bar (draft A): this member's own link summary (lib/connectionBar/model.js,
+  // numbers only). Only the people seated in the same group call get it (not the whole
+  // group room); the seat is the proof, no membership lookup per report.
+  socket.on("group:call:quality", ({ groupId, q } = {}) => {
+    if (!groupId || typeof groupId !== "string") return;
+    if (!require("./serverChannelHandlers").allowSocketEvent(socket, "netq", netq.RATE_MAX, netq.RATE_WINDOW_MS)) return;
+    const next = netq.sanitizeQuality(q);
+    if (!next) return;
+    const activeCall = activeGroupCalls.get(groupId);
+    if (!activeCall?.participants?.has(myId)) return;
+    for (const uid of activeCall.participants) {
+      if (String(uid) === String(myId)) continue;
+      io.to(`user:${uid}`).emit("group:call:quality", { groupId, fromUserId: myId, q: next });
+    }
   });
 
   // Screen share started — persist session

@@ -96,6 +96,7 @@ const {
   bufferedCallerIceCount,
 } = require("../lib/dmCallLog");
 const callDiag = require("../lib/callDiag");
+const netq = require("../lib/connectionBar/model");
 const { createRingFanout } = require("../lib/callRingFanout");
 const { buildDmCallSummary, callSummaryMessageFields } = require("../lib/callSummary");
 const { isBlockedEitherWay } = require("../lib/blocking");
@@ -2356,6 +2357,17 @@ function registerSocketHandlers(io) {
         // 3.0.0 (C2): sender's outbound audio verified flowing; omitted by old clients.
         ...(typeof sending === "boolean" ? { sending } : {}),
       });
+    });
+
+    // Connection bar (draft A): this side's own link summary for the other person of an
+    // answered DM call (lib/connectionBar/model.js, numbers only, never an address).
+    socket.on("call:quality", ({ toUserId, q } = {}) => {
+      if (typeof toUserId !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(toUserId) || toUserId === myId) return;
+      if (!require("./serverChannelHandlers").allowSocketEvent(socket, "netq", netq.RATE_MAX, netq.RATE_WINDOW_MS)) return;
+      if (!isActiveDmCall(myId, toUserId)) return;
+      const next = netq.sanitizeQuality(q);
+      if (!next) return;
+      emitToUser(io, toUserId, "call:quality", { fromUserId: myId, q: next });
     });
 
     // 2.11.1 security: the old generic "room:join" / "room:message" events let any

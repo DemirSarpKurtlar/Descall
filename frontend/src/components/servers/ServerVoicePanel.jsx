@@ -33,11 +33,12 @@ import useHeldSpeaking from "../../hooks/useHeldSpeaking";
 import SpeakingRings from "../voice/SpeakingRings";
 import { VoiceJoinChip, VoiceTileSkin, voiceTileHostClass, voiceTileHostStyle } from "../voice/VoiceCosmetics.jsx";
 import { isNoiseSuppressionEnabled } from "../../lib/noiseSuppression";
-import { networkQualityTooltipKey, participantVolumePercent } from "../../lib/voiceProfile";
+import { participantVolumePercent } from "../../lib/voiceProfile";
 import { nextShareSelection, visibleScreenStream } from "../../lib/screenShareTracks";
 import { REDUCED_MOTION_FADE, SPRINGS, framerSpring } from "../../lib/fluid/springs";
 import RemoteScreenAudioSink from "../call/RemoteScreenAudioSink";
 import ShareFilmstrip from "../voice/ShareFilmstrip";
+import { NetChip, NetTileExtras } from "../connectionBar/ConnectionBar.jsx";
 import GlassVolumeSlider from "../ui/GlassVolumeSlider";
 import VoiceMemberContextMenu from "./VoiceMemberContextMenu";
 import ConversationStart, { VoiceSeats } from "../chat/ConversationStart";
@@ -219,7 +220,6 @@ const VoiceTile = memo(function VoiceTile({
   // Hold the off-edge so VAD flapping can't blink the speaking state.
   const heldSpeaking = useHeldSpeaking(speakingRaw && !tile.muted);
   const speaking = tile.muted ? false : heldSpeaking;
-  const qualityKey = networkQualityTooltipKey(tile.linkQuality);
   const name = tile.label || "User";
   // LiveKit camera mute keeps the track "live" but stops frames (muted):
   // show the avatar again instead of a black frame (lib/videoPresence.js).
@@ -263,7 +263,6 @@ const VoiceTile = memo(function VoiceTile({
       ref={setTileEl}
       className={`server-voice-tile${showVideo ? " has-video" : ""}${voiceTileHostClass(tile.member, { video: showVideo })}${speaking ? " is-speaking" : ""}${tile.muted ? " is-muted" : ""}${compact ? " is-compact" : ""}${canExpandShare ? " is-share-target" : ""}${tile.sharing ? " is-screen-share" : ""}`}
       style={voiceTileHostStyle(tile.member, { video: showVideo })}
-      title={qualityKey ? t(qualityKey) : undefined}
       onContextMenu={openMenu}
       onClick={expandShare}
     >
@@ -304,20 +303,12 @@ const VoiceTile = memo(function VoiceTile({
         {isStage && tile.member?.requestedToSpeak ? (
           <span className="server-stage-request-badge">{t("Requested")}</span>
         ) : null}
+        {/* Draft A "Kutucuk rozeti": four bars on the tag, click = detail card. */}
+        <NetChip userId={tile.id} self={Boolean(tile.isLocal)} name={name} user={tile.member} seatNet={tile.member?.net} />
         <span className="server-voice-tile-flags">
           {speaking ? (
             <span role="img" className="server-voice-flag is-speak" title={t("Speaking")} aria-label={t("Speaking")}>
               <Mic size={13} aria-hidden />
-            </span>
-          ) : null}
-          {qualityKey && qualityKey !== "Connection is good" ? (
-            <span
-              role="img"
-              className={`server-voice-flag is-net ${qualityKey === "Connection is medium. Voice bitrate is reduced." ? "is-fair" : "is-weak"}`}
-              title={t(qualityKey)}
-              aria-label={t(qualityKey)}
-            >
-              {qualityKey === "Connection is medium. Voice bitrate is reduced." ? t("Fair") : t("Weak")}
             </span>
           ) : null}
           {tile.muted ? (
@@ -362,6 +353,7 @@ const VoiceTile = memo(function VoiceTile({
           </button>
         ) : null}
       </div>
+      <NetTileExtras userId={tile.id} self={Boolean(tile.isLocal)} seatNet={tile.member?.net} />
     </article>
   );
 }, sameTile);

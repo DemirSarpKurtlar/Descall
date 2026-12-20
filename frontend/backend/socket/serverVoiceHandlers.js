@@ -26,6 +26,9 @@ const ve = require("../lib/serverVoiceEnforce");
 const callCoinSessions = require("../lib/callCoinSessions");
 const { createKeyedSerialQueue, waitForSeat } = require("../lib/signalSerial");
 const { serverVoiceSeatChanged } = require("../lib/callSeatSync");
+const netq = require("../lib/connectionBar/model");
+/** `${channelId}|${userId}` -> the level the channel list last got for that seat (+ when). */
+const seatNetShown = new Map();
 
 /** Channel / user ids are lowercase UUIDs; spelling variants must not open parallel calls (V11). */
 const normId = (v) => ve.normalizeId(v);
@@ -1427,6 +1430,39 @@ function registerServerVoiceHandlers(io, socket) {
     else delete me.videoDecode;
     setParticipant(call, myId, me);
     emitChannelState(io, call.serverId, channelId);
+  });
+
+  // Connection bar (draft A): this member's own link summary (lib/connectionBar/model.js,
+  // numbers only, never an address). Relayed to the call; the seat keeps it so the
+  // channel list of people outside the call shows the bars too (channel-state, viewers
+  // only, at most one extra state per seat per 15 s and only on a level change).
+  socket.on("server:voice:quality", ({ channelId, q } = {}) => {
+    if (!channelId) return;
+    if (!allow("netq", netq.RATE_MAX, netq.RATE_WINDOW_MS)) return;
+    const next = netq.sanitizeQuality(q);
+    if (!next) return;
+    channelId = normId(channelId);
+    const call = activeServerVoiceCalls.get(channelId);
+    const self = getParticipantEntry(call, myId);
+    const me = self?.member;
+    if (!me) return;
+    const now = Date.now();
+    const shownKey = `${channelId}|${myId}`;
+    const shown = seatNetShown.get(shownKey);
+    // A fresh seat (join / rejoin) has no summary yet: its first one always goes out.
+    const due = !me.net || netq.seatStateDue(shown?.l, next, shown?.at, now);
+    if (due) {
+      if (seatNetShown.size >= 5000) seatNetShown.clear();
+      seatNetShown.set(shownKey, { l: next.l, at: now });
+    }
+    me.net = next;
+    setParticipant(call, myId, me);
+    socket.to(`server-voice:${channelId}`).emit("server:voice:quality", {
+      channelId,
+      fromUserId: String(myId),
+      q: next,
+    });
+    if (due) emitChannelState(io, call.serverId, channelId);
   });
 
   socket.on("server:voice:media-state", ({ channelId, muted, cameraOn, deafened, ptt } = {}) => {

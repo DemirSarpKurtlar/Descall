@@ -61,6 +61,8 @@ import {
   writeParticipantGain,
 } from "../lib/voiceProfile";
 import { sampleConnectionStats } from "../lib/connectionStats";
+import { connectionBarStore } from "../lib/connectionBar/store.js";
+import { linkReconnecting, startQualityShare } from "../lib/connectionBar/share.js";
 import { hapticCallConnected, resetCallHaptic } from "../lib/fluid/haptics";
 import { applyAdaptiveVideoEncoding, applyAdaptiveAudioEncoding, applyAdaptiveJitterBuffer } from "../lib/adaptiveBitrate";
 import { useToast } from "../context/ToastContext";
@@ -380,6 +382,7 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       return undefined;
     }
     let alive = true;
+    const everConnected = new Set();
     const poll = async () => {
       const entries = Array.from(pcMapRef.current.entries());
       if (!entries.length) return;
@@ -388,9 +391,12 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
           const pc = peerData?.pc;
           if (!pc || pc.connectionState === "closed") return null;
           const prev = peerStatsSamplesRef.current.get(userId) || null;
+          if (pc.connectionState === "connected") everConnected.add(String(userId));
+          connectionBarStore.setReconnecting(userId, linkReconnecting(pc, everConnected.has(String(userId))));
           const result = await sampleConnectionStats(pc, prev);
           if (!result) return null;
           peerStatsSamplesRef.current.set(userId, result.sample);
+          connectionBarStore.noteLink(userId, connectionBarStore.fromStats(result));
           if (result.quality) {
             // Each mesh peer connection is independent, so adapt this
             // outbound video/audio to *that specific* peer's live quality
@@ -448,6 +454,48 @@ export function useGroupCall(socket, currentUserId = null, callOccupancyRef = nu
       clearInterval(id);
     };
   }, [isInCall]);
+
+  // Connection bar (draft A): session per group call, my summary to the seated people,
+  // theirs in, "Bağlantıyı yenile" = that peer's recovery (ICE restart).
+  useEffect(() => {
+    if (!isInCall || !activeGroupId) return undefined;
+    const groupId = activeGroupId;
+    connectionBarStore.begin("group", groupId, myIdRef.current);
+    const stop = startQualityShare({
+      store: connectionBarStore,
+      getSocket: () => socketRef.current,
+      emit: (s, q) => s.emit("group:call:quality", { groupId, q }),
+    });
+    const offRefresh = connectionBarStore.registerRefresh((userId) => {
+      for (const [id, peerData] of pcMapRef.current.entries()) {
+        if (userId && String(id) !== String(userId)) continue;
+        if (peerData?.recovery) peerData.recovery.networkChanged();
+        else {
+          try {
+            peerData?.pc?.restartIce?.();
+          } catch {
+            /* closed */
+          }
+        }
+      }
+    });
+    return () => {
+      stop();
+      offRefresh();
+      connectionBarStore.end("group", groupId);
+    };
+  }, [isInCall, activeGroupId]);
+
+  useEffect(() => {
+    if (!socket || !isInCall || !activeGroupId) return undefined;
+    const groupId = activeGroupId;
+    const onQuality = ({ groupId: g, fromUserId, q } = {}) => {
+      if (String(g) !== String(groupId) || !fromUserId) return;
+      connectionBarStore.noteReport(fromUserId, q);
+    };
+    socket.on("group:call:quality", onQuality);
+    return () => socket.off("group:call:quality", onQuality);
+  }, [socket, isInCall, activeGroupId]);
 
   // Voice diagnostic snapshot for call feedback (lib/voiceDiagnostics.js),
   // every 4 s in a group call, over every mesh link. Kept after hang-up, so a

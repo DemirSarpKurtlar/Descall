@@ -55,8 +55,13 @@ export async function sampleConnectionStats(pc, prevSample = null) {
   let audioJitterMs = null;
   let audioLost = null;
   let audioReceived = null;
+  // Selected candidate pair (connection bar: Doğrudan / Aktarmalı). Types only, never an address.
+  const byId = new Map();
+  let selectedPairId = null;
 
   report.forEach((entry) => {
+    if (entry?.id) byId.set(entry.id, entry);
+    if (entry.type === "transport" && entry.selectedCandidatePairId) selectedPairId = entry.selectedCandidatePairId;
     if (entry.type === "candidate-pair" && entry.state === "succeeded" && entry.currentRoundTripTime != null) {
       rttMs = entry.currentRoundTripTime * 1000;
     }
@@ -77,6 +82,20 @@ export async function sampleConnectionStats(pc, prevSample = null) {
       }
     }
   });
+
+  let relay = null;
+  let pair = selectedPairId ? byId.get(selectedPairId) : null;
+  if (!pair) {
+    report.forEach((entry) => {
+      if (!pair && entry.type === "candidate-pair" && (entry.selected || (entry.nominated && entry.state === "succeeded"))) pair = entry;
+    });
+  }
+  if (pair) {
+    if (pair.currentRoundTripTime != null) rttMs = pair.currentRoundTripTime * 1000;
+    const local = byId.get(pair.localCandidateId);
+    const remote = byId.get(pair.remoteCandidateId);
+    if (local?.candidateType || remote?.candidateType) relay = local?.candidateType === "relay" || remote?.candidateType === "relay";
+  }
 
   let bitrateKbps = null;
   if (bytesReceived != null && prevSample?.bytesReceived != null && timestamp && prevSample?.timestamp) {
@@ -117,6 +136,8 @@ export async function sampleConnectionStats(pc, prevSample = null) {
     packetLossPct: packetLossPct != null ? Math.round(packetLossPct * 10) / 10 : null,
     jitterMs: jitterMs != null ? Math.round(jitterMs) : null,
     bitrateKbps,
+    // true = through the TURN relay, false = direct, null = not known yet.
+    relay,
     sample,
   };
 }
