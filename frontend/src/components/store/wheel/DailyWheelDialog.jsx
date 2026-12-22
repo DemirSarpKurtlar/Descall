@@ -72,6 +72,9 @@ export default function DailyWheelDialog({ open, phone = false, initialTab = "od
   const rotRef = useRef(null);
   const ptrRef = useRef(null);
   const angleRef = useRef(0);
+  // Where the wheel rests (degrees): set before a spin starts, so the labels already read
+  // upright for the landing while the wheel is still turning fast.
+  const [restTurn, setRestTurn] = useState(0);
   const rafRef = useRef(0);
   const timers = useRef([]);
   const [tab, setTab] = useState(initialTab === "history" ? "history" : "odds");
@@ -111,6 +114,7 @@ export default function DailyWheelDialog({ open, phone = false, initialTab = "od
     if (!open || showing) return;
     const a = latest && mode === "tomorrow" ? restAngle(latest.reward) : 0;
     angleRef.current = a;
+    setRestTurn(a);
     if (rotRef.current) rotRef.current.style.transform = `rotate(${a}deg)`;
   }, [open, showing, latest, mode]);
 
@@ -171,6 +175,7 @@ export default function DailyWheelDialog({ open, phone = false, initialTab = "od
     if (reducedMotion() || !el) {
       const a = restAngle(id, 3);
       angleRef.current = a;
+      setRestTurn(a);
       if (el) el.style.transform = `rotate(${a}deg)`;
       setHi(id);
       setDone(true);
@@ -182,6 +187,7 @@ export default function DailyWheelDialog({ open, phone = false, initialTab = "od
     }
     const base = start - (((start % 360) + 360) % 360);
     const target = base + finalAngle(id);
+    setRestTurn(target);
     const delta = target - start;
     let prev = start;
     let ticks = 0;
@@ -399,7 +405,7 @@ export default function DailyWheelDialog({ open, phone = false, initialTab = "od
 
   const stage = (
     <div className={phone ? "dwh-ps-stage" : "dwh-stage"} data-wheel-stage="">
-      <WheelDisc size={wheelSize} rotRef={rotRef} ptrRef={ptrRef} hi={restHi} dim={dimWheel} done={done} lock={lockNode} label={t("dwh.wheelAria")} />
+      <WheelDisc size={wheelSize} turn={restTurn} rotRef={rotRef} ptrRef={ptrRef} hi={restHi} dim={dimWheel} done={done} lock={lockNode} label={t("dwh.wheelAria")} />
       {btn}
       {!phone && (shownMode === "ready" || shownMode === "plus") ? <LeftLine status={status} frozenMode={showing ? shownMode : null} /> : null}
       {!phone && mode === "tomorrow" && !showing ? (

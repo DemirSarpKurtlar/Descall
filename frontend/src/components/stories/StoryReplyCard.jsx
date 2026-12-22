@@ -21,10 +21,10 @@ import { useLocale } from "../../context/LocaleContext";
 import { formatTime } from "../../i18n/format";
 import { getStoryThumb, getStickerResults, reactStory } from "../../api/stories";
 import { STORY_REACTION_COLORS, kindLabelKey } from "../../lib/stories/model";
-import { cardRole, dayOffset, expiresAtMs, goneBackdrop, hidesText, isExpired, miniStory, MINI_W, reactionStack, titleKey } from "../../lib/stories/dmCard";
+import { cardRole, dayOffset, expiresAtMs, goneBackdrop, hidesText, isExpired, mentionedName, miniStory, MINI_W, reactionStack, titleKey } from "../../lib/stories/dmCard";
 import { textBg } from "../../lib/stories/viewerModel.js";
 import { openStoryViewer } from "../../lib/stories/store";
-import { trGenitive } from "../../lib/trSuffix";
+import { trAblative, trGenitive } from "../../lib/trSuffix";
 import "../../styles/story-dm.css";
 import { IcAt, IcCheck, IcHourglass, IcMic, IcPlay, IcQuestion, IcReply, REACTION_ICON } from "./dmCardIcons.jsx";
 
@@ -119,7 +119,7 @@ function MiniFallback({ mark }) {
   return <span className="sdm-fallback" style={back.image ? { backgroundImage: `url("${back.image}")` } : { background: back.css }} />;
 }
 
-function StoryReplyCard({ story: mark, ownerName = "", owner = null, mine = false, senderIsMe = false, sentAt = null }) {
+function StoryReplyCard({ story: mark, ownerName = "", owner = null, mine = false, senderIsMe = false, sentAt = null, peerId = "", peerName = "" }) {
   const { t, locale } = useLocale();
   const role = cardRole(mark);
   const cached = thumbs.get(mark.id);
@@ -179,8 +179,13 @@ function StoryReplyCard({ story: mark, ownerName = "", owner = null, mine = fals
   }, [mark.id, thanks]);
 
   const name = ownerName || mark.ownerName || "";
-  const nameGen = String(locale || "").startsWith("tr") && name ? trGenitive(name) : name;
-  const title = t(titleKey(mark, { ownerIsMe: mine, senderIsMe }), { name, nameGen });
+  const tr = String(locale || "").startsWith("tr");
+  const nameGen = tr && name ? trGenitive(name) : name;
+  // The owner's mention card names the person it went to ("Hikâyende Can'dan bahsettin").
+  const mentioned = role === "mention" && (mine || senderIsMe) ? mentionedName(mark, { peerId, peerName }) : "";
+  const title = mentioned
+    ? t(titleKey(mark, { ownerIsMe: mine, senderIsMe, named: true }), { name: mentioned, nameAbl: tr ? trAblative(mentioned) : mentioned })
+    : t(titleKey(mark, { ownerIsMe: mine, senderIsMe }), { name, nameGen });
   const kindLabel = t(kindLabelKey(mark.kind));
   const width = MINI_W[role] || MINI_W.reply;
   const created = mark.createdAt || null;

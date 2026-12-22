@@ -1,0 +1,21 @@
+{
+  "version": "4.8.8",
+  "date": "2026-12-20",
+  "hero": "CheckCircle",
+  "tr": {
+    "title": "Düzeltmeler",
+    "summary": "Günlük çark ve hikâye kartları düzgün görünüyor.",
+    "items": [
+      { "kind": "fix", "icon": "Sparkle", "title": "Günlük çark", "text": "Çark durduğunda yazılar artık ters görünmüyor, okun altındaki ödül düz okunuyor." },
+      { "kind": "fix", "icon": "ChatCircleDots", "title": "Hikâye kartları", "text": "Sohbetteki küçük hikâye önizlemesi hikâyenin aynısı; bahsettiğin kişinin adı da yazıyor." }
+    ]
+  },
+  "en": {
+    "title": "Fixes",
+    "summary": "The daily wheel and story cards look right.",
+    "items": [
+      { "kind": "fix", "icon": "Sparkle", "title": "Daily wheel", "text": "Labels no longer end up upside down when the wheel stops; the prize under the pointer reads upright." },
+      { "kind": "fix", "icon": "ChatCircleDots", "title": "Story cards", "text": "The small story preview in chat matches the story itself, and the mention card names the friend." }
+    ]
+  }
+}

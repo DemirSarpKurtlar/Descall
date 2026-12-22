@@ -65,4 +65,16 @@ assert.equal(W.historyBadge({ state: "waiting" }).tone, "wait");
 assert.equal(W.historyBadge({ state: "used", kind: "try" }).key, "dwh.hist.over");
 assert.equal(W.oddsBar(30), "96%");
 
+// Labels read upright where the wheel rests: the landed slice (under the pointer at the top)
+// is never drawn upside down, whatever its own angle on the disc.
+for (const sl of W.SLICES) {
+  const mid = (sl.a0 + sl.a1) / 2;
+  assert.equal(W.labelFlipped(mid, W.restAngle(sl.id)), false, `${sl.id} upright when it rests under the pointer`);
+  assert.equal(W.labelFlipped(mid, W.finalAngle(sl.id)), false, `${sl.id} upright after a full spin`);
+  assert.equal(W.labelFlipped(mid, W.restAngle(sl.id) + 180), true, `${sl.id} turned on the far side`);
+}
+assert.equal(W.labelFlipped(180, 0), true);
+assert.equal(W.labelFlipped(180, 180), false);
+assert.equal(W.labelFlipped(-30, -360), false);
+
 console.log("dailyWheel selftest ok");

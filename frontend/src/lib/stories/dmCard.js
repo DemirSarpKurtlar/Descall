@@ -82,11 +82,28 @@ export function hidesText(mark) {
 }
 
 /**
- * The line above the card, from the viewer's side. `ownerIsMe` = the viewer owns the story,
- * `senderIsMe` = the viewer sent the message. Returns { key, bold } (bold = the part the draft
- * sets in the primary ink, or null).
+ * Who the owner's mention card names ("Hikâyende Can'dan bahsettin"): the DM peer as the chat
+ * names them, else that person's own mention sticker in the story snapshot, else the story's only
+ * mention sticker. "" when nobody can be named (the line then stays "ondan bahsettin").
  */
-export function titleKey(mark, { ownerIsMe = false, senderIsMe = false } = {}) {
+export function mentionedName(mark, { peerId = "", peerName = "" } = {}) {
+  const named = String(peerName || "").trim();
+  if (named) return named;
+  const layers = (Array.isArray(mark?.snap?.layers) ? mark.snap.layers : []).filter(
+    (l) => l && l.type === "sticker" && l.kind === "mention" && String(l.name || "").trim(),
+  );
+  const id = String(peerId || "").toLowerCase();
+  const hit = id ? layers.find((l) => String(l.userId || "").toLowerCase() === id) : null;
+  if (hit) return String(hit.name).trim();
+  return layers.length === 1 ? String(layers[0].name).trim() : "";
+}
+
+/**
+ * The line above the card, from the viewer's side. `ownerIsMe` = the viewer owns the story,
+ * `senderIsMe` = the viewer sent the message, `named` = the owner's mention card can name the
+ * mentioned person (mentionedName).
+ */
+export function titleKey(mark, { ownerIsMe = false, senderIsMe = false, named = false } = {}) {
   const role = cardRole(mark);
   switch (role) {
     case "reaction":
@@ -95,7 +112,8 @@ export function titleKey(mark, { ownerIsMe = false, senderIsMe = false } = {}) {
       return ownerIsMe ? "stodm.title.repliedMine" : "stodm.title.replied";
     case "mention":
       // The owner sends the card: the owner reads "you mentioned them", the friend "mentioned you".
-      return senderIsMe || ownerIsMe ? "stodm.title.mentionedOut" : "stodm.title.mentionedIn";
+      if (senderIsMe || ownerIsMe) return named ? "stodm.title.mentionedOutName" : "stodm.title.mentionedOut";
+      return "stodm.title.mentionedIn";
     case "answer":
       return ownerIsMe ? "stodm.title.answeredMine" : "stodm.title.answered";
     case "voice":

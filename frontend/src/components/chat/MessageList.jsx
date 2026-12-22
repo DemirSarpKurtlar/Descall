@@ -2618,7 +2618,7 @@ function MessageBubbleView({
             <span>{t("msg4.forward.label")}</span>
           </div>
         )}
-        {storyReply ? <StoryReplyQuote story={storyReply} currentUserId={currentUserId} senderIsMe={isOwn} sentAt={message.createdAt || message.created_at || message.timestamp} /> : null}
+        {storyReply ? <StoryReplyQuote story={storyReply} currentUserId={currentUserId} senderIsMe={isOwn} sentAt={message.createdAt || message.created_at || message.timestamp} toId={isOwn ? message.to?.id || message.toUserId || message.to_user_id || "" : ""} /> : null}
         {reply && (
           <button
             type="button"
@@ -3288,12 +3288,15 @@ function countBubbleRender() {
  * and reading it in the bubble would re-render every bubble on each of them.
  */
 /** Story reply card (in-app stories): the owner named like the row header. */
-function StoryReplyQuote({ story, currentUserId, senderIsMe = false, sentAt }) {
+function StoryReplyQuote({ story, currentUserId, senderIsMe = false, sentAt, toId = "" }) {
   const senderLookup = useContext(SenderLookupContext);
   const mine = Boolean(story.ownerId) && String(story.ownerId) === String(currentUserId ?? "");
   const owner = story.ownerId ? senderLookup?.({ id: story.ownerId }) : null;
   const ownerName = (!mine && owner && owner.username ? resolveDisplayName(owner) : "") || story.ownerName || "";
-  return <StoryReplyCard story={story} ownerName={ownerName} owner={owner || { id: story.ownerId }} mine={mine} senderIsMe={senderIsMe} sentAt={sentAt} />;
+  // My own mention card names the friend it went to (the DM peer), like the row header would.
+  const peer = toId && story.event === "mention" ? senderLookup?.({ id: toId }) : null;
+  const peerName = peer && peer.username ? resolveDisplayName(peer) : "";
+  return <StoryReplyCard story={story} ownerName={ownerName} owner={owner || { id: story.ownerId }} mine={mine} senderIsMe={senderIsMe} sentAt={sentAt} peerId={toId} peerName={peerName} />;
 }
 
 function ReplyAuthorName({ reply, fallback }) {
