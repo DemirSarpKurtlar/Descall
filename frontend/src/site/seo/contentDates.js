@@ -27,10 +27,11 @@ export const PAGE_UPDATED = {
   // 2026-11-13: title, description and first paragraph name Descall as a voice chat app.
   "/": "2026-11-27",
   "/features": "2026-11-07",
+  // 2026-12-22: Microsoft Store button for Windows, setup file second.
   // 2026-12-15: title and description (Search Console click-through round).
   // 2026-12-13: "Download for Mac" (Apple Silicon and Intel). 2026-11-27: the download
   // started / direct link / all releases lines.
-  "/download": "2026-12-15",
+  "/download": "2026-12-22",
   "/faq": "2026-11-08",
   "/security": "2026-10-14",
   "/status": SITE_OPERATOR.statusReviewedIso,

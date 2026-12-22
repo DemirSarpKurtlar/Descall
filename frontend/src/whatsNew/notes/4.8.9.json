@@ -1,0 +1,53 @@
+{
+  "version": "4.8.9",
+  "date": "2026-12-22",
+  "hero": "CheckCircle",
+  "tr": {
+    "title": "Bildirimler ve kamera",
+    "summary": "Aramadayken bildirimler çalışıyor, hikâye kamerası normal açıyla çekiyor.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "HandTap",
+        "title": "Aramadayken bildirimler",
+        "text": "Tam ekran aramada gelen \"çevrimiçi oldu\" gibi bildirimlerin kapatma ve Mesaj düğmeleri artık çalışıyor."
+      },
+      {
+        "kind": "fix",
+        "icon": "Play",
+        "title": "Hikâye kamerası",
+        "text": "iPhone'da ön ve arka kamera artık aşırı yakınlaşmış çekmiyor."
+      },
+      {
+        "kind": "new",
+        "icon": "Storefront",
+        "title": "Microsoft Store",
+        "text": "Descall artık Microsoft Store'da. İndirme sayfasında Store ve kurulum dosyası yan yana."
+      }
+    ]
+  },
+  "en": {
+    "title": "Notifications and camera",
+    "summary": "Notifications work during calls, and the story camera films at its normal angle.",
+    "items": [
+      {
+        "kind": "fix",
+        "icon": "HandTap",
+        "title": "Notifications during calls",
+        "text": "The close and Message buttons on notifications such as \"is now online\" work during a full-screen call."
+      },
+      {
+        "kind": "fix",
+        "icon": "Play",
+        "title": "Story camera",
+        "text": "On iPhone the front and back cameras are no longer zoomed in too far."
+      },
+      {
+        "kind": "new",
+        "icon": "Storefront",
+        "title": "Microsoft Store",
+        "text": "Descall is now in the Microsoft Store. The download page offers the Store and the setup file."
+      }
+    ]
+  }
+}

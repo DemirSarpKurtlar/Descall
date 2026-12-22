@@ -5,6 +5,7 @@
  */
 import { SITE_OPERATOR } from "./siteIdentity.js";
 import { APP_STORE_URL } from "./appStoreLink.js";
+import { MICROSOFT_STORE_URL } from "../lib/desktopRelease.js";
 
 export const OWNER_NAME = SITE_OPERATOR.operatorName;
 
@@ -130,7 +131,7 @@ Descall is a free voice, video and chat app: servers with voice channels for fri
 
 ## Platforms
 
-- Windows desktop app: https://descall.com/download
+- Windows desktop app: ${MICROSOFT_STORE_URL} (Microsoft Store) or the setup file on https://descall.com/download
 - iPhone and iPad (App Store): ${APP_STORE_URL} (messages, voice and video calls, server voice channels; it can watch screen shares but not share its own screen)
 - Android (APK from the GitHub releases page): https://descall.com/download
 - Web (no install, any modern browser; also the desktop option on Mac and Linux): https://descall.com/app

@@ -23,7 +23,7 @@ import { SEO_DEFAULT_RELATED, SEO_PILLARS } from "../seoHubLinks.js";
 import { FEATURE_GROUPS, PREVIEW_SHOT_FILES, PREVIEW_SIZES, previewAvifSrcset, previewSrcset } from "./featureGroups.js";
 import { authHref } from "./prerenderCopy.js";
 import { formatDate } from "../../i18n/format.js";
-import { DESKTOP_RELEASE_FALLBACK } from "../../lib/desktopRelease.js";
+import { DESKTOP_RELEASE_FALLBACK, MICROSOFT_STORE_URL } from "../../lib/desktopRelease.js";
 import {
   LEGAL_EMAIL,
   briefLabel,
@@ -163,7 +163,9 @@ export function downloadTwin(loc, pathname) {
     <p class="seo-tw-dl-kicker">${escapeHtml(t("Platform"))}</p>
     <div class="seo-tw-dl-plats" aria-label="${escapeHtml(t("Platform"))}">${platform("Windows", "Monitor", "blue", t("Desktop app"), true, win)}${platform("Android", "Smartphone", "slate", "APK", false, ANDROID_RELEASES_PAGE_URL)}</div>
     <p class="seo-tw-dl-version"><span class="seo-tw-pulse" aria-hidden="true"></span><span>${escapeHtml(versionLine)}</span></p>
-    <a class="seo-tw-btn is-primary seo-tw-dl-cta" href="${win}" rel="noopener noreferrer">${twinIcon("Download", 18)}${escapeHtml(t("Download for Windows"))}</a>
+    <a class="seo-tw-btn is-primary seo-tw-dl-cta" href="${MICROSOFT_STORE_URL}" rel="noopener noreferrer">${twinIcon("Windows", 18)}${escapeHtml(t("Get it from Microsoft Store"))}</a>
+    <a class="seo-tw-btn is-soft seo-tw-dl-cta is-second" href="${win}" rel="noopener noreferrer">${twinIcon("Download", 18)}${escapeHtml(t("Download the setup file"))}</a>
+    <p class="seo-tw-dl-storenote">${escapeHtml(t("The Store version is checked by Microsoft and installs without a warning."))}</p>
   </div>
 </section>
 <p class="seo-tw-dl-os">${escapeHtml(t("Works on Windows, Android, iPhone and the web."))}</p>

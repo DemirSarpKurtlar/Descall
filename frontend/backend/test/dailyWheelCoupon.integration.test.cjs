@@ -62,7 +62,14 @@ const { check, finish } = harness("dailyWheelCoupon.integration.test.cjs");
         const b2 = balance(3);
         const r2 = await call(`/shop2/items/${other.item.id}/buy`, { method: "POST", body: { expectedPrice: other.price }, user: 3 });
         assert.equal(r2.status, 200, JSON.stringify(r2.body));
-        assert.equal(b2 - balance(3), other.price);
+        const led2 = rows("descoin_ledger").find((l) => l.user_id === U(3) && l.reason === "shop_purchase" && (l.meta?.itemIds || []).includes(String(other.item.id)));
+        assert.ok(led2, "the second purchase has its ledger row");
+        assert.equal(led2.meta.wheel, undefined, "the coupon is not used twice");
+        // Today's cards depend on the date. Two pieces of one set can come together, and the
+        // first one opens the 7-day set price, so only a card outside that set costs its full price.
+        const sameSet = Boolean(led.meta.setKey) && led2.meta.setKey === led.meta.setKey;
+        if (sameSet) assert.ok(b2 - balance(3) <= other.price, "a set piece never costs more than its card");
+        else assert.equal(b2 - balance(3), other.price);
       }
     });
 

@@ -34,16 +34,22 @@ const titlebarHost = mk("DIV").append(mk("DIV", "titlebar"));
 const root = mk("DIV", "root");
 const consent = mk("DIV", "dc-consent");
 const call = mk("DIV", "call-overlay");
+const toasts = mk("DIV", "t2-stack");
+root.append(mk("DIV", "app-root"), toasts);
 body.append(titlebarHost, root, consent, call);
 const doc = { body };
-for (const n of [body, titlebarHost, titlebarHost.children[0], root, consent, call]) n.ownerDocument = doc;
+for (const n of [body, titlebarHost, titlebarHost.children[0], root, ...root.children, consent, call]) n.ownerDocument = doc;
 
 const restore = inertOutside(call, keep);
 assert.equal(consent.inert, false, "the cookie bar stays clickable during a call");
 assert.equal(titlebarHost.children[0].inert, false, "the title bar stays usable");
-assert.equal(root.inert, true, "the app behind the call is inert");
+assert.equal(root.children[0].inert, true, "the app behind the call is inert");
+// User report (21 Dec 2026): "X is online" showed over a call, but neither its close x nor its
+// Mesaj button took a click, because the toast stack went inert with the page.
+assert.equal(root.inert, false, "the toast stack's host is not inert");
+assert.equal(toasts.inert, false, "toasts stay clickable during a call");
 restore();
-assert.equal(root.inert, false, "restore undoes it");
+assert.equal(root.children[0].inert, false, "restore undoes it");
 
 // The default keep list (other modals) is unchanged.
 inertOutside(call)();

@@ -216,3 +216,34 @@ export function recorderMime(isTypeSupported) {
   }
   return "";
 }
+
+/** iPhone, iPad (also with the desktop "Macintosh" UA) and Android: the camera sensor is rotated by the engine. */
+export function isMobileCamera(nav = typeof navigator !== "undefined" ? navigator : null) {
+  const ua = String(nav?.userAgent || "");
+  if (/iPhone|iPad|iPod|Android/i.test(ua)) return true;
+  return /Macintosh/i.test(ua) && Number(nav?.maxTouchPoints || 0) > 1;
+}
+
+/**
+ * Video constraints of the story camera. Phones ask in SENSOR orientation (landscape numbers):
+ * the engine picks the full 1920 x 1080 camera format and turns the frame upright by itself.
+ * Portrait numbers (1080 x 1920, aspectRatio 9 / 16) made iOS WebKit cut a portrait piece out of
+ * the landscape sensor, or hand it over unrotated, and the 9:16 canvas then covered it: both
+ * cameras looked about three times zoomed in (owner report, Dec 2026). A webcam is landscape and
+ * is never turned, so desktops keep the 9:16 cut.
+ */
+export function storyCameraConstraints(facing, { mobile = isMobileCamera() } = {}) {
+  const facingMode = { ideal: facing === "environment" ? "environment" : "user" };
+  if (mobile) return { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } };
+  return { facingMode, width: { ideal: 1080 }, height: { ideal: 1920 }, aspectRatio: { ideal: 9 / 16 } };
+}
+
+/** The zoom to apply so the picture starts at 1x, or null (no zoom control, already 1x or wider). */
+export function cameraZoomReset(caps, settings) {
+  const z = caps && caps.zoom;
+  const now = Number(settings && settings.zoom);
+  if (!z || !Number.isFinite(now) || now <= 1) return null;
+  const min = Number.isFinite(Number(z.min)) ? Number(z.min) : 1;
+  const target = Math.max(1, min);
+  return now > target ? target : null;
+}

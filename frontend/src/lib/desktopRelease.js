@@ -1,6 +1,10 @@
 export const LATEST_WINDOWS_SETUP_URL =
   "https://github.com/DemirSarpKurtlar/Descall/releases/latest/download/Descall-Setup.exe";
 
+/** Descall in the Microsoft Store (live since 21 Dec 2026, docs/desktop/microsoft-store.md). */
+export const MICROSOFT_STORE_ID = "9P0RB0CH834V";
+export const MICROSOFT_STORE_URL = `https://apps.microsoft.com/detail/${MICROSOFT_STORE_ID}`;
+
 export const DESKTOP_RELEASE_FALLBACK = {
   tagName: "",
   version: "",
