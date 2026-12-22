@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   classifyFile, checkVideoDuration, buildMeta, isDirty, nowFromActivity, moveCaption, pinchCaption,
   handleCaption, nudgeCaption, defaultCaption, recorderMime, PHOTO_MAX_BYTES, VIDEO_MAX_BYTES,
+  cameraZoomReset, isMobileCamera, storyCameraConstraints,
 } from "./composerModel.js";
 
 const f = (name, type, size = 1000) => ({ name, type, size });
@@ -21,6 +22,23 @@ assert.equal(checkVideoDuration(59.9).ok, true);
 assert.equal(checkVideoDuration(60.3).ok, true);
 assert.equal(checkVideoDuration(61).error, "videoLong");
 assert.equal(checkVideoDuration(Infinity).unknown, true);
+
+// Camera: phones ask in sensor orientation, portrait numbers cut a piece out of it (3x zoom on iOS).
+for (const facing of ["user", "environment"]) {
+  const c = storyCameraConstraints(facing, { mobile: true });
+  assert.equal(c.facingMode.ideal, facing);
+  assert.ok(c.width.ideal > c.height.ideal, "landscape numbers on phones");
+  assert.equal(c.aspectRatio, undefined, "no aspect ratio that asks for a crop");
+}
+assert.ok(storyCameraConstraints("user", { mobile: false }).height.ideal > 1080, "webcams keep the 9:16 cut");
+assert.equal(isMobileCamera({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)" }), true);
+assert.equal(isMobileCamera({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 5 }), true);
+assert.equal(isMobileCamera({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints: 0 }), false);
+assert.equal(isMobileCamera({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", maxTouchPoints: 10 }), false);
+assert.equal(cameraZoomReset({ zoom: { min: 0.5, max: 10 } }, { zoom: 2 }), 1);
+assert.equal(cameraZoomReset({ zoom: { min: 0.5, max: 10 } }, { zoom: 1 }), null);
+assert.equal(cameraZoomReset({}, { zoom: 2 }), null);
+assert.equal(cameraZoomReset(null, null), null);
 
 // meta per mode
 assert.equal(buildMeta({ mode: "media" }).error, "noMedia");

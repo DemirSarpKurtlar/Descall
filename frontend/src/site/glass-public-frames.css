@@ -1508,6 +1508,17 @@ body.has-mkt .login-modal :focus-visible {
   border-radius: var(--r-xl);
 }
 
+.mkt .mkt-download-panel-cta.is-second {
+  margin-top: 10px;
+}
+
+.mkt .mkt-download-storenote {
+  margin: 12px 2px 0;
+  font-size: var(--fs-13, 13px);
+  line-height: 1.45;
+  color: var(--mkt-muted);
+}
+
 .mkt .mkt-download-trust {
   justify-content: center;
   margin-top: 48px;

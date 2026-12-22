@@ -77,7 +77,7 @@ import { contextMenuPoint } from "../lib/contextMenuPlacement";
 
 // Layers left usable while the full-screen call is open: the Electron title bar and the cookie bar.
 // Aramayı devret layers (capsule, ask, device menu, phone sheet) stay live over the call.
-const CALL_INERT_KEEP = ".titlebar, .dc-consent, .chd-received, .chd-ask, .chd-pop, .chd-sheet, .chd-sheet-scrim";
+const CALL_INERT_KEEP = ".titlebar, .t2-stack, .dc-consent, .chd-received, .chd-ask, .chd-pop, .chd-sheet, .chd-sheet-scrim";
 
 /*
  * Google Meet-style call overlay
@@ -260,6 +260,8 @@ export default function CallOverlay({ call, groupCall, me, groupName = "", onRet
     const prev = document.activeElement;
     // The cookie bar (z 12000) draws above the full-screen call (z 10000), so it stays
     // usable: made inert with the rest of the page it could not be accepted during a call.
+    // The toasts (.t2-stack, z 100500) too: "X is online" showed over the call, but neither its
+    // close x nor its Mesaj button took a click (user report, 21 Dec 2026).
     const restoreInert = inertOutside(el, CALL_INERT_KEEP);
     const timer = setTimeout(() => {
       if (el.contains(document.activeElement)) return;

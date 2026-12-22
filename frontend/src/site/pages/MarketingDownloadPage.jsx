@@ -7,11 +7,12 @@ import {
   IconSmartphone,
   IconCheck,
   IconApple,
+  IconWindows,
 } from "../icons";
 import SeoProductPreview from "../components/SeoProductPreview";
 import { fetchLatestDesktopRelease } from "../../lib/githubRelease";
 import { formatReleaseLabel } from "../../lib/releaseVersion";
-import { DESKTOP_RELEASE_FALLBACK, macDownloadFrom } from "../../lib/desktopRelease";
+import { DESKTOP_RELEASE_FALLBACK, MICROSOFT_STORE_URL, macDownloadFrom } from "../../lib/desktopRelease";
 import { useT } from "../../context/localeContextInstance";
 import JsonLd, { buildBreadcrumbLd } from "../JsonLd";
 import SeoRelatedLinks from "../components/SeoRelatedLinks";
@@ -124,6 +125,10 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
   const downloadLabel =
     selectedPlatform === "android" ? t("Download APK") : selectedPlatform === "mac" && macUrl ? t("Download for Mac") : t("Download for Windows");
 
+  // Windows: the Microsoft Store is the main button (no SmartScreen warning), the setup file is
+  // the second one. Android / Mac keep their single file.
+  const viaStore = selectedPlatform === "windows";
+
   const versionLine = loading
     ? t("Checking for updates…")
     : releaseLabel
@@ -145,6 +150,15 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
       page: "/download",
       placement: "download_primary",
       label: selectedPlatform,
+      intent: "download",
+    });
+  };
+
+  const trackStore = () => {
+    Funnel.ctaClick({
+      page: "/download",
+      placement: "download_primary",
+      label: "windows_store",
       intent: "download",
     });
   };
@@ -242,15 +256,30 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
             <span className="mkt-pulse" aria-hidden />
             <span>{versionLine}</span>
           </p>
+          {viaStore ? (
+            <a
+              className={`mkt-btn mkt-btn-primary mkt-download-panel-cta${appleMobile ? " is-apple" : ""}`}
+              href={MICROSOFT_STORE_URL}
+              {...downloadLinkProps(MICROSOFT_STORE_URL)}
+              onClick={trackStore}
+              data-testid="download-ms-store"
+            >
+              <IconWindows size={18} />
+              {t("Get it from Microsoft Store")}
+            </a>
+          ) : null}
           <a
-            className={`mkt-btn mkt-btn-primary mkt-download-panel-cta${appleMobile ? " is-apple" : ""}`}
+            className={`mkt-btn ${viaStore ? "mkt-btn-soft is-second" : "mkt-btn-primary"} mkt-download-panel-cta${appleMobile ? " is-apple" : ""}`}
             href={downloadUrl}
             {...downloadLinkProps(downloadUrl)}
             onClick={trackDownload}
           >
             <IconDownload size={18} />
-            {downloadLabel}
+            {viaStore ? t("Download the setup file") : downloadLabel}
           </a>
+          {viaStore && started !== "windows" ? (
+            <p className="mkt-download-storenote">{t("The Store version is checked by Microsoft and installs without a warning.")}</p>
+          ) : null}
           {started === selectedPlatform ? (
             <p className="mkt-download-started" role="status">
               <IconCheck size={14} aria-hidden />

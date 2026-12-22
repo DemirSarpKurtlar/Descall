@@ -13,7 +13,7 @@
  *   the finished video (also when the 60 s limit stops it) goes to onRecorded(file).
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { recorderMime, VIDEO_MAX_SEC } from "../../lib/stories/composerModel.js";
+import { cameraZoomReset, recorderMime, storyCameraConstraints, VIDEO_MAX_SEC } from "../../lib/stories/composerModel.js";
 
 const media = () => (typeof navigator !== "undefined" ? navigator.mediaDevices : null);
 
@@ -88,18 +88,21 @@ export function useStoryCamera({ onRecorded } = {}) {
     try {
       const s = await md.getUserMedia({
         audio: false,
-        video: { facingMode: { ideal: want }, width: { ideal: 1080 }, height: { ideal: 1920 }, aspectRatio: { ideal: 9 / 16 } },
+        video: storyCameraConstraints(want),
       });
       if (my !== seq.current) {
         stopStream(s);
         return null;
       }
       streamRef.current = s;
+      const track = s.getVideoTracks()[0];
+      const caps = typeof track?.getCapabilities === "function" ? track.getCapabilities() : null;
+      // A lens left zoomed in by an earlier capture starts at 1x again.
+      const zoom = cameraZoomReset(caps, typeof track?.getSettings === "function" ? track.getSettings() : null);
+      if (zoom != null) track.applyConstraints({ advanced: [{ zoom }] }).catch(() => {});
       setStream(s);
       setFacing(want);
       setStatus("live");
-      const track = s.getVideoTracks()[0];
-      const caps = typeof track?.getCapabilities === "function" ? track.getCapabilities() : null;
       setTorchState(caps && caps.torch ? false : null);
       return s;
     } catch (err) {
