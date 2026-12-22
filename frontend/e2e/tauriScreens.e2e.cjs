@@ -431,9 +431,12 @@ async function main() {
     if (mode !== 'backgrounded') return;
     // The shell event is delivered asynchronously; on a loaded runner 60 ms was not always enough.
     let set = false;
+    // A window focus that lands after the event clears the class again on purpose
+    // (lib/appVisibility.js VISIBLE_PROOF_EVENTS), so the event is sent again until it holds.
     for (let i = 0; i < 25 && !set; i += 1) {
       await sleep(80);
       set = await page.evaluate(() => document.documentElement.classList.contains('app-backgrounded'));
+      if (!set && i % 5 === 4) await page.evaluate(() => { window.__TAURI__.event.emit('app:visibility', { backgrounded: true }); });
     }
     if (!set) problems.push('shell app:visibility {backgrounded:true} did not set html.app-backgrounded');
   });
