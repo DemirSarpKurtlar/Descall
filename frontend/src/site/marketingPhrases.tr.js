@@ -352,8 +352,18 @@ export const MARKETING_TR = {
   "Staff can kick, ban, or time out members, and every action is logged.": "Yetkililer üyeleri atabilir, yasaklayabilir veya geçici susturabilir; tüm işlemler kayıt altında.",
   "Voice channels sit beside the text channels.": "Ses kanalları metin kanallarının yanındadır.",
   "Server list with text and voice channels": "Metin ve ses kanallı sunucu listesi",
-  "Windows installer and the Android APK. The browser app is the same account, with no install.":
-    "Windows kurucusu ve Android APK. Tarayıcı uygulaması aynı hesap, kurulum yok.",
+  "The Windows app, the iPhone and iPad app, or the web app with nothing to install. One account works in all of them.":
+    "Windows uygulaması, iPhone ve iPad uygulaması ya da kurulum istemeyen web uygulaması. Hepsinde aynı hesap çalışır.",
+  "Works on Windows, iPhone, iPad and in any browser, Android phones included.":
+    "Windows, iPhone ve iPad’de, Android telefonlar dahil her tarayıcıda çalışır.",
+  "The Android app is on its way. Until then Descall runs in your phone’s browser with the same account.":
+    "Android uygulaması yolda. O zamana kadar Descall telefonunun tarayıcısında aynı hesapla çalışır.",
+  "Messages, calls and server voice channels on your phone and tablet, with the account you use on your computer.":
+    "Mesajlar, aramalar ve sunucu ses kanalları telefonunda ve tabletinde, bilgisayardaki aynı hesapla.",
+  "Open Descall in the browser":
+    "Descall’ı tarayıcıda aç",
+  "Coming soon":
+    "Yakında",
   "The download and the website show the same servers and chats":
     "İndirilen uygulama ve site aynı sunucuları ve sohbetleri gösterir",
   "What you get": "Ne indiriyorsun",

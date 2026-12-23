@@ -8,6 +8,6 @@
 export const SYSTEM_REQUIREMENTS = [
   "Windows: Windows 10 veya 11, 64 bit. Kurulum dosyası indirme sayfasında; uygulama yeni sürüm çıktığında kendini günceller.",
   "iPhone ve iPad: App Store’dan, iOS ve iPadOS 15 ya da üzeri. Başkalarının ekran paylaşımını izleyebilirsin, kendi ekranını paylaşmak için bilgisayar gerekir.",
-  "Android: Android 7.0 ya da üzeri. APK her sürümle Descall’ın GitHub sürümler sayfasında yayımlanır; bağlantısı indirme sayfasında.",
+  "Android: uygulama yakında; o zamana kadar güncel bir mobil tarayıcı yeterli.",
   "Tarayıcı: kurulum yok, descall.com/app adresinden güncel bir masaüstü tarayıcısıyla. macOS ve Linux için masaüstü uygulaması olmadığından o bilgisayarlarda tarayıcıyı kullan.",
 ];

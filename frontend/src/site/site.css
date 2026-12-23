@@ -43,6 +43,11 @@ html.has-mkt:not([data-app-shell="1"]) body {
   overflow-y: auto !important;
   font-family: var(--mkt-font-body);
 }
+/* Only the document scrolls. With overflow set on the body too, the body became a scroll box of
+   its own and the sticky header scrolled away with the page. */
+html.has-mkt:not([data-app-shell="1"]) body {
+  overflow: visible !important;
+}
 html.has-mkt:not([data-app-shell="1"]) #root {
   height: auto !important;
   min-height: 100%;
@@ -2012,7 +2017,7 @@ a.mkt-feature-link {
   gap: 10px;
 }
 
-/* Windows, macOS and Android (the Mac card shows only once a notarized Mac build exists). */
+/* Windows, iPhone, Android; two by two once a notarized Mac build adds its card. */
 .mkt-download-platforms.is-three {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
