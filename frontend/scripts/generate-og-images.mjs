@@ -6,21 +6,23 @@
  *   og-discord.png                          the comparison / niche pages; led by the Descall
  *                                           name, no competitor name in the image
  *   og-invite.png, og-invite-tr.png         invite link previews without a server icon
+ *   og-features / download / about / contact / privacy / terms .png   the English page images
  *
  *   node scripts/generate-og-images.mjs --only=invite-tr   one invite image
  *   node scripts/generate-og-images.mjs            write every image
  *   node scripts/generate-og-images.mjs --only=tr  one language (or "discord")
  *
  * Each image is an HTML template (COPY below) rendered by Playwright Chromium. Not part of the build:
- * run it when the copy or the brand changes and commit the PNGs. Brand: base #1B1D26,
- * surface #393C4D, accent #587AF5, the mark from public/brand/descall-symbol.svg and the
+ * run it when the copy or the brand changes and commit the PNGs. Ground: the site's
+ * own (src/site/glass-public.css .mkt-bg), Deddy (public/brand/deddy, one pose per image), the mark from public/brand/descall-symbol.svg and the
  * wordmark from public/brand/descall-wordmark-white.svg. Text uses Inter (falls back to
  * Noto Sans / system sans; Inter and Noto both cover Turkish and Cyrillic).
  *
  * Playwright is not a project dependency. The script loads it from PLAYWRIGHT_MODULE, the
  * project's node_modules, or /opt/node22/lib/node_modules/playwright, and uses Chromium
  * from OG_CHROMIUM or /opt/pw-browsers/chromium when that exists (else Playwright's own).
- * Each PNG must stay under MAX_BYTES so link previews load fast.
+ * sharp (SHARP_PATH, or the backend's own copy) writes a 256-colour PNG: the soft ground would
+ * double the size otherwise. Each PNG must stay under MAX_BYTES so link previews load fast.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -31,7 +33,7 @@ import { OG_DEFAULT_IMAGES, OG_DISCORD_IMAGE, OG_INVITE_IMAGES } from "../src/si
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 const pub = path.join(root, "public");
-const MAX_BYTES = 120 * 1024;
+const MAX_BYTES = 200 * 1024;
 
 const CHIPS = (free, web = "Web") => [free, "Windows", "iPhone", "Android", web];
 
@@ -78,18 +80,27 @@ const COPY = {
     tagline: "Group calls, screen share and roles. No membership needed to talk.",
     chips: CHIPS("Free"),
   },
+  // English page images (seoConfig.js); other languages use their default image.
+  features: { lang: "en", headline: "Features", tagline: "Voice, servers, screen share", chips: [], pose: "headset" },
+  download: { lang: "en", headline: "Download", tagline: "Windows, Android, and the web app", chips: [], pose: "wave" },
+  about: { lang: "en", headline: "About", tagline: "Owned by Demir Sarp Kurtlar", chips: [], pose: "celebrate" },
+  contact: { lang: "en", headline: "Contact", tagline: "contact@descall.com", chips: [], pose: "wave" },
+  privacy: { lang: "en", headline: "Privacy", tagline: "What Descall collects and why", chips: [], pose: "wave" },
+  terms: { lang: "en", headline: "Terms", tagline: "Age, acceptable use, accounts", chips: [], pose: "wave" },
   // Invite links whose server or group has no icon (public/invite-preview.js).
   "invite-en": {
     lang: "en",
     headline: "You're invited to join a community",
     tagline: "Voice chat, servers and screen share with your friends",
     chips: CHIPS("Free to join"),
+    pose: "celebrate",
   },
   "invite-tr": {
     lang: "tr",
     headline: "Bir topluluğa katılmaya davet edildin",
     tagline: "Arkadaşlarınla sesli sohbet, sunucular ve ekran paylaşımı",
     chips: CHIPS("Katılmak ücretsiz"),
+    pose: "celebrate",
   },
 };
 
@@ -122,10 +133,11 @@ function svgInner(file, fill) {
   return { viewBox, inner };
 }
 
-const MARK = svgInner("descall-symbol.svg", "#587AF5");
 const WORDMARK = svgInner("descall-wordmark-white.svg", "#FFFFFF");
 
-function template({ lang, headline, tagline, chips }) {
+const deddy = (pose) => `data:image/webp;base64,${fs.readFileSync(path.join(pub, "brand/deddy", `${pose}.webp`)).toString("base64")}`;
+
+function template({ lang, headline, tagline, chips, pose = "wave" }) {
   return `<!doctype html>
 <html lang="${esc(lang)}"><head><meta charset="utf-8" />
 <style>
@@ -133,51 +145,56 @@ function template({ lang, headline, tagline, chips }) {
   html, body { width: 1200px; height: 630px; }
   body {
     position: relative; overflow: hidden;
-    background: #1B1D26;
+    background:
+      radial-gradient(860px 560px at 8% -6%, #4a69ea 0, rgba(68, 98, 226, 0.62) 40%, transparent 78%),
+      radial-gradient(700px 620px at 100% 62%, rgba(122, 88, 232, 0.7), transparent 74%),
+      #262b49;
     font-family: Inter, "Noto Sans", "Segoe UI", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  /* Flat shapes, no blurred gradients: smooth gradients dither and double the PNG size. */
-  .glow { position: absolute; width: 620px; height: 620px; left: -130px; top: 5px;
-    border-radius: 50%; background: #21253A; }
-  .glow2 { position: absolute; width: 420px; height: 420px; right: -150px; bottom: -230px;
-    border-radius: 50%; background: #1F2233; }
-  .wrap { position: absolute; left: 96px; right: 96px; top: 0; bottom: 0;
-    display: flex; align-items: center; gap: 56px; }
-  .tile { flex: none; width: 184px; height: 184px; border-radius: 44px; background: #393C4D;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 0 0 1px rgba(255,255,255,0.06) inset; }
-  .tile svg { width: 116px; height: 116px; }
-  .text { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
-  .wordmark { height: 84px; width: 363px; display: block; align-self: flex-start; }
-  .headline { color: #FFFFFF; font-size: 46px; line-height: 1.12; font-weight: 700; letter-spacing: -0.01em; }
-  .tagline { color: #C3C8DB; font-size: 30px; line-height: 1.3; font-weight: 500; }
-  .chips { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
-  .chip { color: #DCE3FF; background: #393C4D; border-radius: 999px; padding: 9px 20px;
-    font-size: 22px; font-weight: 600; }
-  .chip.accent { background: #587AF5; color: #FFFFFF; }
-  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: #587AF5; }
+  .text { position: absolute; left: 76px; top: 0; bottom: 0; width: 640px;
+    display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+  .wordmark { height: 66px; width: 285px; display: block; align-self: flex-start; margin-bottom: 8px; }
+  .headline { color: #FFFFFF; font-size: ${headline.length < 12 ? 92 : 54}px; line-height: 1.08; font-weight: 750; letter-spacing: -0.03em; text-wrap: balance; }
+  .tagline { color: #E3E8FF; font-size: 29px; line-height: 1.32; font-weight: 500; text-wrap: balance; }
+  .chips { display: flex; gap: 11px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { color: #F1F4FF; background: rgba(255, 255, 255, 0.16); border-radius: 999px; padding: 8px 16px;
+    font-size: 20px; font-weight: 600; white-space: nowrap; }
+  .chip.accent { background: #FFFFFF; color: #2f4fd0; }
+  .deddy { position: absolute; right: 18px; bottom: 22px; width: 480px; height: 560px; object-fit: contain; object-position: 50% 100%; }
+  .floor { position: absolute; right: 90px; bottom: 6px; width: 340px; height: 44px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(12, 14, 46, 0.55), transparent); }
 </style></head>
 <body>
-  <div class="glow"></div><div class="glow2"></div>
-  <div class="wrap">
-    <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="${MARK.viewBox}">${MARK.inner}</svg></div>
-    <div class="text">
-      <svg class="wordmark" xmlns="http://www.w3.org/2000/svg" viewBox="${WORDMARK.viewBox}" role="img" aria-label="Descall">${WORDMARK.inner}</svg>
-      <div class="headline">${esc(headline)}</div>
-      ${tagline ? `<div class="tagline">${esc(tagline)}</div>` : ""}
-      <div class="chips">${chips.map((c, i) => `<span class="chip${i === 0 ? " accent" : ""}">${esc(c)}</span>`).join("")}</div>
-    </div>
+  <div class="floor"></div><img class="deddy" alt="" src="${deddy(pose)}" />
+  <div class="text">
+    <svg class="wordmark" xmlns="http://www.w3.org/2000/svg" viewBox="${WORDMARK.viewBox}" role="img" aria-label="Descall">${WORDMARK.inner}</svg>
+    <div class="headline">${esc(headline)}</div>
+    ${tagline ? `<div class="tagline">${esc(tagline)}</div>` : ""}
+    ${chips.length ? `<div class="chips">${chips.map((c, i) => `<span class="chip${i === 0 ? " accent" : ""}">${esc(c)}</span>`).join("")}</div>` : ""}
   </div>
-  <div class="bar"></div>
 </body></html>`;
+}
+
+/** English page images: file names from seoConfig.js. */
+const PAGE_IMAGES = ["features", "download", "about", "contact", "privacy", "terms"];
+
+function loadSharp() {
+  for (const id of [process.env.SHARP_PATH, "sharp", path.join(root, "backend/node_modules/sharp")].filter(Boolean)) {
+    try {
+      return require(id);
+    } catch {
+      /* next */
+    }
+  }
+  throw new Error("sharp not found. Set SHARP_PATH.");
 }
 
 function jobs(only) {
   const list = Object.entries(COPY).map(([key, copy]) => ({
     key,
     lang: copy.lang || key,
-    file: key === "discord" ? OG_DISCORD_IMAGE : key.startsWith("invite-") ? OG_INVITE_IMAGES[key.slice(7)] : OG_DEFAULT_IMAGES[key],
+    file: PAGE_IMAGES.includes(key) ? `/og-${key}.png` : key === "discord" ? OG_DISCORD_IMAGE : key.startsWith("invite-") ? OG_INVITE_IMAGES[key.slice(7)] : OG_DEFAULT_IMAGES[key],
     ...copy,
   }));
   for (const key of Object.keys(OG_DEFAULT_IMAGES)) if (!COPY[key]) throw new Error(`no image copy for ${key}`);
@@ -190,6 +207,7 @@ async function main() {
   const todo = jobs(only);
   if (!todo.length) throw new Error(`nothing to render for --only=${only}`);
   const { chromium } = loadPlaywright();
+  const sharp = loadSharp();
   const browser = await chromium.launch({ executablePath: chromiumPath() });
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
   let failed = 0;
@@ -198,7 +216,8 @@ async function main() {
       await page.setContent(template(job), { waitUntil: "load" });
       await page.evaluate(() => document.fonts.ready);
       const out = path.join(pub, job.file.replace(/^\//, ""));
-      await page.screenshot({ path: out, type: "png", clip: { x: 0, y: 0, width: 1200, height: 630 } });
+      const shot = await page.screenshot({ type: "png", clip: { x: 0, y: 0, width: 1200, height: 630 } });
+      await sharp(shot).png({ palette: true, colours: 256, dither: 0.6, effort: 10, compressionLevel: 9 }).toFile(out);
       const bytes = fs.statSync(out).size;
       const over = bytes > MAX_BYTES;
       if (over) failed += 1;

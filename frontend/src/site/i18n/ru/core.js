@@ -14,6 +14,7 @@ export default {
   "A 6-digit code to {email}.": "6-значный код на {email}.",
   "A code was just sent. Wait a minute before requesting another.": "Код только что отправлен. Подождите минуту, прежде чем запросить новый.",
   "A few words joined into a phrase you use nowhere else.": "Соедините несколько слов во фразу, которую больше нигде не используете.",
+  "A server voice channel with the people already in the call": "Голосовой канал сервера с теми, кто уже в звонке",
   "A strong password that is easy to remember:": "Надёжный пароль, который легко запомнить:",
   "A suggestion could not be prepared. You can type your own password.": "Не удалось подготовить вариант. Можно ввести свой пароль.",
   "About": "О нас",

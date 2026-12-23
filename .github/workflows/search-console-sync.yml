@@ -25,6 +25,11 @@ on:
         type: boolean
         required: false
         default: false
+      inspect:
+        description: "Also ask Google whether our main pages are indexed (read only)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -70,3 +75,7 @@ jobs:
       - name: Sync the last days of Search Console data
         if: steps.gate.outputs.run == 'true'
         run: node frontend/scripts/search-console-sync.mjs
+
+      - name: Ask Google for the index status of the main pages
+        if: steps.gate.outputs.run == 'true' && github.event.inputs.inspect == 'true'
+        run: node frontend/scripts/search-console-inspect.mjs

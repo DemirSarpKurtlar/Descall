@@ -25,7 +25,7 @@ export default function FeaturesPage() {
         </p>
         {GROUPS.map((group) => (
           <div className={`mkt-shot-row${group.flip ? " is-flip" : ""}`} key={group.title}>
-            <SeoProductPreview mode={group.mode} frame="flat" caption={t(group.caption)} />
+            <SeoProductPreview mode={group.mode} frame="flat" caption={t(group.caption)} deddy={group.deddy} />
             <div className="mkt-shot-copy">
               <h2>{t(group.title)}</h2>
               <ul className="mkt-plain-list">

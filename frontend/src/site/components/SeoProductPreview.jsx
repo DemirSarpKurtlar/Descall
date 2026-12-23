@@ -1,4 +1,5 @@
 import { IconMic, IconMonitor } from "../icons";
+import Deddy from "./Deddy";
 import { PREVIEW_SIZES, previewAvifSrcset, previewSrcset } from "../seo/featureGroups.js";
 
 const SHOTS = {
@@ -20,6 +21,7 @@ export default function SeoProductPreview({
   priority = false,
   chipScreen = "Screen share",
   chipVoice = "Voice · Lobby",
+  deddy = null,
 }) {
   const kind = SHOTS[mode] ? mode : "chat";
   const shot = SHOTS[kind];
@@ -47,6 +49,7 @@ export default function SeoProductPreview({
             </picture>
           </div>
         </div>
+        {deddy ? <Deddy pose={deddy.pose} place={deddy.place} /> : null}
         {chips ? (
           <>
             <div className="seo-float-chip is-voice">

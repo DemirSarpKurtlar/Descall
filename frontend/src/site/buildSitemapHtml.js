@@ -115,11 +115,11 @@ ${faviconLinksHtml("  ")}
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0d0e13;
-      --surface: rgba(20, 21, 30, 0.72);
+      --bg: #262b49;
+      --surface: rgba(44, 50, 86, 0.72);
       --text: rgba(255, 255, 255, 0.96);
-      --muted: rgba(235, 238, 255, 0.62);
-      --accent: #8fa6ff;
+      --muted: rgba(235, 238, 255, 0.86);
+      --accent: #c3cfff;
       --accent-2: #30d158;
       --border: rgba(255, 255, 255, 0.1);
       --font-display: -apple-system, "SF Pro Display", Inter, system-ui, sans-serif;
@@ -128,33 +128,22 @@ ${faviconLinksHtml("  ")}
     * { box-sizing: border-box; }
     body {
       margin: 0;
+      position: relative;
+      isolation: isolate;
       min-height: 100vh;
       font-family: var(--font-body);
       color: var(--text);
       background: var(--bg);
       line-height: 1.5;
     }
+    /* Same ground as the site (src/site/glass-public.css .mkt-bg). */
     .bg {
-      position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
-    }
-    .orb {
-      position: absolute; border-radius: 50%; filter: blur(72px); opacity: 0.42;
-    }
-    .orb-a {
-      width: 520px; height: 420px; top: 0; left: 6%;
-      background: rgba(88, 122, 246, 0.46);
-    }
-    .orb-b {
-      width: 480px; height: 360px; right: 0; top: 0;
-      background: rgba(124, 92, 255, 0.24);
-    }
-    .grid-bg {
-      position: absolute; inset: 0;
-      background-image:
-        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
-      background-size: 48px 48px;
-      mask-image: radial-gradient(ellipse at 50% 18%, #000 18%, transparent 72%);
+      position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background:
+        radial-gradient(min(1150px, 170vw) 780px at 10% -80px, rgba(78, 110, 246, 0.86) 0%, rgba(68, 98, 226, 0.5) 40%, transparent 76%) no-repeat 0 0 / 100% 800px,
+        radial-gradient(min(940px, 150vw) 760px at 106% 700px, rgba(122, 88, 232, 0.5), transparent 72%) repeat-y 0 0 / 100% 2700px,
+        radial-gradient(min(940px, 150vw) 760px at -6% 1950px, rgba(76, 106, 238, 0.42), transparent 72%) repeat-y 0 0 / 100% 2700px,
+        #262b49;
     }
     .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 72px; }
     header.top {
@@ -166,12 +155,12 @@ ${faviconLinksHtml("  ")}
       color: var(--text); text-decoration: none; font-family: var(--font-display);
       font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em;
     }
-    .brand img { height: 22px; width: auto; border-radius: 0; display: block; }
+    .brand img { height: 22px; width: auto; border-radius: 0; display: block; filter: brightness(0) invert(1); }
     .top-links { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 8px 12px; border-radius: 999px;
-      background: rgba(255,255,255,0.04);
+      background: rgba(255,255,255,0.12);
       border: 1px solid var(--border);
       color: var(--accent); text-decoration: none;
       font-size: 13px; font-weight: 600;
@@ -195,7 +184,6 @@ ${faviconLinksHtml("  ")}
       border-radius: 22px;
       padding: 18px 18px 16px;
       margin-bottom: 16px;
-      backdrop-filter: blur(16px);
     }
     .section-head {
       display: flex; align-items: center; justify-content: space-between;
@@ -220,7 +208,7 @@ ${faviconLinksHtml("  ")}
       padding: 14px 14px 13px;
       border-radius: 14px;
       text-decoration: none; color: inherit;
-      background: rgba(0,0,0,0.22);
+      background: rgba(255,255,255,0.07);
       border: 1px solid rgba(255,255,255,0.06);
       transition: border-color .18s ease, transform .18s ease, background .18s ease;
       min-height: 104px;
@@ -259,9 +247,6 @@ ${faviconLinksHtml("  ")}
 </head>
 <body>
   <div class="bg" aria-hidden="true">
-    <div class="orb orb-a"></div>
-    <div class="orb orb-b"></div>
-    <div class="grid-bg"></div>
   </div>
   <div class="wrap">
     <header class="top">
@@ -309,21 +294,20 @@ export const SITEMAP_XSL = `<?xml version="1.0" encoding="UTF-8"?>
         <title>Descall Sitemap (XML)</title>
         <style>
           :root { color-scheme: dark; }
-          body { margin:0; font-family:system-ui,"Segoe UI",sans-serif; background:#0b0c10; color:#f2f3f5;
-            background-image: radial-gradient(80% 50% at 50% -10%, rgba(88,122,245,.28), transparent 55%);
+          body { margin:0; font-family:system-ui,"Segoe UI",sans-serif; background:radial-gradient(min(1150px,170vw) 780px at 10% -80px,rgba(78,110,246,.86),rgba(68,98,226,.5) 40%,transparent 76%) no-repeat #262b49; color:#f2f3f5;
             padding: 32px 20px 64px; }
           .wrap { max-width: 960px; margin: 0 auto; }
           h1 { font-family:"Avenir Next",system-ui,sans-serif; font-size: clamp(28px, 5vw, 40px); letter-spacing:-.03em; margin:0 0 8px; }
-          p { color:#949ba4; margin:0 0 22px; }
+          p { color:#d5dbe8; margin:0 0 22px; }
           .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:22px; }
-          .chips a { color:#8b9cff; text-decoration:none; font-weight:600; font-size:13px;
+          .chips a { color:#b9c7ff; text-decoration:none; font-weight:600; font-size:13px;
             padding:8px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.04); }
-          table { width:100%; border-collapse:collapse; background:rgba(30,31,34,.9); border:1px solid rgba(255,255,255,.08); border-radius:16px; overflow:hidden; }
+          table { width:100%; border-collapse:collapse; background:rgba(44,50,86,.8); border:1px solid rgba(255,255,255,.08); border-radius:16px; overflow:hidden; }
           th, td { text-align:left; padding:12px 14px; border-bottom:1px solid rgba(255,255,255,.06); font-size:14px; }
-          th { color:#b5bac1; font-weight:600; background:#17181c; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif; }
-          a { color:#8b9cff; text-decoration:none; word-break:break-all; }
+          th { color:#e3e8ff; font-weight:600; background:#343b66; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif; }
+          a { color:#b9c7ff; text-decoration:none; word-break:break-all; }
           a:hover { text-decoration:underline; }
-          .meta { font-size:12px; color:#949ba4; white-space:nowrap; }
+          .meta { font-size:12px; color:#c3cbe0; white-space:nowrap; }
         </style>
       </head>
       <body>

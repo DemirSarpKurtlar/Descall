@@ -7,6 +7,7 @@
  * src/i18n/locales/fr.js (loaded only when a lookup misses), then English.
  */
 export default {
+  "A direct message with a poll on Descall": "Un message privé avec un sondage sur Descall",
   "Accept": "Accepter",
   "Advanced templates": "Modèles avancés",
   "Advanced templates, Gaming, Friends, Community, Study, Streaming": "Modèles avancés : Gaming, Amis, Communauté, Études, Streaming",

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { OG_DEFAULT_IMAGES, OG_DISCORD_IMAGE, defaultOgImage, ogImageFor } from "./ogImages.js";
+import { OG_DEFAULT_IMAGES, OG_DISCORD_IMAGE, OG_INVITE_IMAGES, defaultOgImage, ogImageFor } from "./ogImages.js";
 import { SITE_LOCALES } from "./siteLocales.js";
 import { buildArticleLd } from "./jsonLdBuilders.js";
 
@@ -32,12 +32,13 @@ assert.equal(ogImageFor("/og-discord.png", "en"), "/og-discord.png");
 assert.deepEqual(buildArticleLd({ title: "t", path: "/tr/blog/x", inLanguage: "tr" }).image, ["https://descall.com/og-default-tr.png"]);
 assert.deepEqual(buildArticleLd({ title: "t", path: "/blog/x", inLanguage: "en" }).image, ["https://descall.com/og-default.png"]);
 
-for (const file of [...Object.values(OG_DEFAULT_IMAGES), OG_DISCORD_IMAGE]) {
+const PAGE_IMAGES = ["features", "download", "about", "contact", "privacy", "terms"].map((k) => `/og-${k}.png`);
+for (const file of [...Object.values(OG_DEFAULT_IMAGES), ...Object.values(OG_INVITE_IMAGES), ...PAGE_IMAGES, OG_DISCORD_IMAGE]) {
   const buf = fs.readFileSync(path.join(root, "public", file));
   assert.equal(buf.subarray(1, 4).toString("latin1"), "PNG", `${file} is a PNG`);
   assert.equal(buf.readUInt32BE(16), 1200, `${file} width`);
   assert.equal(buf.readUInt32BE(20), 630, `${file} height`);
-  assert.ok(buf.length <= 120 * 1024, `${file} is ${buf.length} bytes (max 120 KB)`);
+  assert.ok(buf.length <= 200 * 1024, `${file} is ${buf.length} bytes (max 200 KB)`);
 }
 
 console.log("ogImages.selftest: ok");

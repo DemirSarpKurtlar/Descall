@@ -4,13 +4,13 @@
 }
 
 .mkt {
-  --mkt-bg: #08090d;
-  --mkt-surface: rgba(22, 26, 38, 0.78);
+  --mkt-bg: #262b49;
+  --mkt-surface: rgba(44, 50, 86, 0.78);
   --mkt-text: #f4f6fb;
-  /* #d4dbe6 on #08090d stays WCAG AA for body copy */
+  /* #d4dbe6 on #262b49 stays WCAG AA for body copy */
   --mkt-muted: #d4dbe6;
-  --mkt-accent: #8eacff;
-  --mkt-accent-2: #2ad4b8;
+  --mkt-accent: #b9c8ff;
+  --mkt-accent-2: #a9bcff;
   --mkt-border: rgba(255, 255, 255, 0.12);
   --mkt-font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, system-ui, sans-serif;
   --mkt-font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", Inter, system-ui, sans-serif;
@@ -36,6 +36,7 @@
 /* Marketing React shell, never inherit app overflow:hidden / 100% height lock. */
 html.has-mkt:not([data-app-shell="1"]),
 html.has-mkt:not([data-app-shell="1"]) body {
+  background: #262b49; /* the site ground: overscroll and toolbars match the page */
   height: auto !important;
   min-height: 100%;
   overflow-x: hidden !important;
@@ -244,7 +245,7 @@ html.has-mkt:not([data-app-shell="1"]) #root {
   background: var(--mkt-surface);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 18px 40px rgba(10, 13, 42, 0.35);
 }
 
 .mkt-language-list[hidden] {
@@ -800,7 +801,7 @@ a.mkt-feature-link {
   border-radius: var(--r-xl);
   border: 1px solid rgba(255, 255, 255, 0.1);
   background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 25px 50px -12px rgba(10, 13, 42, 0.5);
   color: #fff;
   box-sizing: border-box;
   font-family: var(--mkt-font-body);
@@ -1192,8 +1193,8 @@ a.mkt-feature-link {
     padding: 8px;
     border: 1px solid var(--mkt-border);
     border-radius: var(--r-md);
-    background: rgba(22, 23, 28, 0.98);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+    background: rgba(44, 50, 86, 0.98);
+    box-shadow: 0 20px 50px rgba(10, 13, 42, 0.42);
     backdrop-filter: blur(18px);
   }
 
@@ -1333,7 +1334,7 @@ a.mkt-feature-link {
 .seo-landing {
   width: min(920px, 100%);
   margin: 0 auto;
-  padding: 8px 0 72px;
+  padding: 32px 0 72px;
 }
 
 .seo-breadcrumbs ol {
@@ -1478,7 +1479,7 @@ a.mkt-feature-link {
   padding: 12px 14px 12px 48px;
   border: 1px solid var(--mkt-border);
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.07);
   color: var(--mkt-text);
   line-height: 1.45;
 }
@@ -1518,7 +1519,7 @@ a.mkt-feature-link {
   border-radius: var(--r-md);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 40%),
-    rgba(30, 31, 34, 0.55);
+    rgba(44, 50, 86, 0.55);
 }
 
 .seo-pillar h3,
@@ -1568,7 +1569,7 @@ a.mkt-feature-link {
   overflow-x: auto;
   border: 1px solid var(--mkt-border);
   border-radius: var(--r-md);
-  background: rgba(30, 31, 34, 0.55);
+  background: rgba(44, 50, 86, 0.55);
 }
 
 .seo-table-wrap .mkt-table {
@@ -1640,7 +1641,7 @@ a.mkt-feature-link {
 .seo-faq-item {
   border: 1px solid var(--mkt-border);
   border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.07);
   overflow: hidden;
 }
 
@@ -1676,7 +1677,7 @@ a.mkt-feature-link {
   border-radius: var(--r-lg);
   background:
     radial-gradient(80% 120% at 10% 0%, rgba(88, 122, 245, 0.22), transparent 55%),
-    rgba(30, 31, 34, 0.65);
+    rgba(44, 50, 86, 0.65);
   text-align: center;
 }
 
@@ -1774,7 +1775,7 @@ a.mkt-feature-link {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 35%),
     #111214;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 18px 40px rgba(10, 13, 42, 0.35);
 }
 
 .seo-pp-rail {
@@ -1802,7 +1803,7 @@ a.mkt-feature-link {
 .seo-pp-list {
   padding: 12px 10px;
   border-right: 1px solid var(--mkt-border);
-  background: rgba(30, 31, 34, 0.65);
+  background: rgba(44, 50, 86, 0.65);
 }
 
 .seo-pp-list-title {
@@ -1991,9 +1992,9 @@ a.mkt-feature-link {
 .mkt-download-panel {
   border: 1px solid var(--mkt-border);
   border-radius: var(--r-lg);
-  background: rgba(14, 16, 24, 0.9);
+  background: rgba(44, 50, 86, 0.9);
   padding: 18px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 18px 40px rgba(10, 13, 42, 0.35);
 }
 
 .mkt-download-panel-kicker {
@@ -2167,38 +2168,11 @@ a.mkt-feature-link {
   margin-bottom: 8px;
 }
 
-.seo-landing.seo-tone-gaming .mkt-kicker { color: #f0b232; }
-.seo-landing.seo-tone-community .mkt-kicker { color: #2ad4b8; }
-.seo-landing.seo-tone-voice .mkt-kicker { color: #8eacff; }
-.seo-landing.seo-tone-friends .mkt-kicker { color: #e8a0c8; }
-.seo-landing.seo-tone-compare .mkt-kicker { color: #c9a46a; }
-
-.seo-landing.seo-tone-gaming .seo-hero {
-  padding: 8px 18px 18px;
-  border-radius: var(--r-lg);
-  background: linear-gradient(135deg, rgba(240, 178, 50, 0.08), transparent 60%);
-}
-.seo-landing.seo-tone-community .seo-hero {
-  padding: 8px 18px 18px;
-  border-radius: var(--r-lg);
-  background: linear-gradient(135deg, rgba(42, 212, 184, 0.08), transparent 60%);
-}
-.seo-landing.seo-tone-voice .seo-hero {
-  padding: 8px 18px 18px;
-  border-radius: var(--r-lg);
-  background: linear-gradient(135deg, rgba(88, 122, 245, 0.1), transparent 60%);
-}
-
-.seo-landing.seo-tone-friends .seo-hero {
-  padding: 8px 18px 18px;
-  border-radius: var(--r-lg);
-  background: linear-gradient(135deg, rgba(232, 160, 200, 0.1), transparent 60%);
-}
-.seo-landing.seo-tone-compare .seo-hero {
-  padding: 8px 18px 18px;
-  border-radius: var(--r-lg);
-  background: linear-gradient(135deg, rgba(201, 164, 106, 0.1), transparent 60%);
-}
+.seo-landing.seo-tone-gaming .mkt-kicker { color: #a9bcff; }
+.seo-landing.seo-tone-community .mkt-kicker { color: #c0b2ff; }
+.seo-landing.seo-tone-voice .mkt-kicker { color: #b9c8ff; }
+.seo-landing.seo-tone-friends .mkt-kicker { color: #c0b2ff; }
+.seo-landing.seo-tone-compare .mkt-kicker { color: #a9bcff; }
 
 .seo-switch-steps {
   list-style: none;

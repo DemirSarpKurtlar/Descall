@@ -72,6 +72,9 @@ const TR_FOOTER_HUBS = [
   { to: "/tr/blog", label: "Blog" },
 ];
 
+/** The ground at the top of the page (glass-public.css .mkt-bg). */
+const SITE_THEME_COLOR = "#4059c9";
+
 export default function MarketingLayout({ children, onSignIn, onSignUp }) {
   const t = useT();
   const { locale, setLocale, locales } = useLocale();
@@ -80,6 +83,16 @@ export default function MarketingLayout({ children, onSignIn, onSignUp }) {
   // Page markers as classes, not body:has(.mkt) (A3: whole-document restyles).
   useDocumentMarker("has-mkt", true, "body");
   useDocumentMarker("has-mkt", true, "html");
+  // Browser toolbars take the lit top of the page here; the app's own colour comes back after.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return undefined;
+    const before = meta.getAttribute("content");
+    meta.setAttribute("content", SITE_THEME_COLOR);
+    return () => {
+      if (meta.getAttribute("content") === SITE_THEME_COLOR) meta.setAttribute("content", before);
+    };
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathIsTr = isTrPath(location.pathname);

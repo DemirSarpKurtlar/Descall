@@ -2,7 +2,7 @@
    under the marketing shell, the cookie pill, or an invite landing. */
 
 .mkt {
-  --gp-deep: #0d0e13;
+  --gp-deep: #262b49;
   --gp-ok: #30d158;
   --gp-gold: #ffc94d;
   font-size: 16px;
@@ -18,8 +18,8 @@
   height: 56px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08)),
-    rgba(18, 20, 30, 0.55);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+    rgba(44, 50, 86, 0.55);
+  box-shadow: 0 16px 40px rgba(10, 13, 42, 0.38);
   transition: height 200ms ease, box-shadow 200ms ease;
 }
 
@@ -155,7 +155,7 @@
   border-radius: var(--r-xl);
   padding: 10px;
   background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 24px 64px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 24px 64px rgba(10, 13, 42, 0.35);
   transform: perspective(2400px) rotateY(-9deg) rotateX(3deg);
   transform-origin: left center;
 }
@@ -214,7 +214,7 @@
 .mkt .mkt-faq {
   border-radius: var(--r-xl);
   overflow: visible;
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(255, 255, 255, 0.075);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
 }
 
@@ -287,7 +287,7 @@
 .mkt .mkt-table {
   border-radius: var(--r-xl);
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(255, 255, 255, 0.075);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
   border: none;
 }
@@ -375,7 +375,7 @@
 
 .mkt .mkt-404 .lead {
   margin: 12px 0 28px;
-  color: rgba(235, 238, 255, 0.72);
+  color: rgba(235, 238, 255, 0.86);
 }
 
 .mkt .mkt-status-card {
@@ -387,8 +387,8 @@
   padding: 22px 24px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)),
-    rgba(20, 21, 30, 0.72);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+    rgba(44, 50, 86, 0.72);
+  box-shadow: 0 18px 48px rgba(10, 13, 42, 0.35);
 }
 
 .mkt .mkt-status-card::before {
@@ -410,7 +410,7 @@
   padding: 0;
   border-radius: var(--r-xl);
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(255, 255, 255, 0.075);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
 }
 
@@ -479,7 +479,7 @@
 }
 
 .mkt .legal-doc-cards {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 12px;
 }
 
@@ -505,8 +505,8 @@ body.has-mkt .legal-doc-toc {
   border: none;
   border-radius: var(--r-xl);
   padding: 18px 10px;
-  background: rgba(18, 20, 30, 0.45);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 18px 48px rgba(0, 0, 0, 0.28);
+  background: rgba(44, 50, 86, 0.55);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 18px 48px rgba(10, 13, 42, 0.28);
 }
 
 .mkt .legal-doc-toc a.is-current,
@@ -522,13 +522,13 @@ body.has-mkt .legal-doc-section {
   border-radius: var(--r-xl);
   padding: 28px 32px;
   margin-top: 12px;
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(255, 255, 255, 0.075);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
 }
 
 .mkt .legal-doc-section.is-rights,
 body.has-mkt .legal-doc-section.is-rights {
-  box-shadow: inset 0 0 0 1px rgba(143, 166, 255, 0.35), 0 18px 48px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(143, 166, 255, 0.35), 0 18px 48px rgba(10, 13, 42, 0.4);
 }
 
 .mkt .seo-blog-grid {
@@ -632,7 +632,7 @@ body.has-mkt .legal-doc-section.is-rights {
   border-radius: var(--r-md);
   gap: 10px;
   background: #000;
-  box-shadow: inset 0 0 0 1px rgba(166, 166, 166, 0.9), 0 8px 22px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(166, 166, 166, 0.9), 0 8px 22px rgba(10, 13, 42, 0.4);
 }
 
 .mkt .mkt-app-store svg {
@@ -674,7 +674,7 @@ body.has-mkt .login-modal h2 {
 body.has-mkt .login-modal input:focus,
 body.has-mkt .login-modal textarea:focus {
   outline: none;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 1.5px rgba(143, 166, 255, 0.85), 0 0 0 5px rgba(88, 122, 246, 0.22);
+  box-shadow: inset 0 1px 2px rgba(10, 13, 42, 0.3), 0 0 0 1.5px rgba(143, 166, 255, 0.85), 0 0 0 5px rgba(88, 122, 246, 0.22);
 }
 
 body.has-mkt .auth-otp {
@@ -698,11 +698,11 @@ body.has-mkt .auth-otp-cells span {
   font-weight: 700;
   color: #fff;
   background: rgba(0, 0, 0, 0.26);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3), inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 2px rgba(10, 13, 42, 0.3), inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
 }
 
 body.has-mkt .auth-otp-cells span.is-on {
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 1.5px rgba(143, 166, 255, 0.85), 0 0 0 5px rgba(88, 122, 246, 0.22);
+  box-shadow: inset 0 1px 2px rgba(10, 13, 42, 0.3), 0 0 0 1.5px rgba(143, 166, 255, 0.85), 0 0 0 5px rgba(88, 122, 246, 0.22);
 }
 
 body.has-mkt .auth-otp .auth-otp-input {
@@ -758,7 +758,7 @@ body.has-mkt .auth-otp .auth-otp-input {
 .invite-landing :focus-visible,
 body.has-mkt .login-modal :focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px #0d0e13, 0 0 0 4px #8fa6ff;
+  box-shadow: 0 0 0 2px #262b49, 0 0 0 4px #8fa6ff;
 }
 
 @media (max-width: 1024px) {
@@ -817,10 +817,10 @@ body.has-mkt .login-modal :focus-visible {
     border-radius: var(--r-xl);
     background:
       linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)),
-      rgba(20, 21, 30, 0.9);
+      rgba(44, 50, 86, 0.9);
     -webkit-backdrop-filter: blur(40px) saturate(200%);
     backdrop-filter: blur(40px) saturate(200%);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 24px 64px rgba(10, 13, 42, 0.55);
   }
 
   .mkt .mkt-nav.is-open .mkt-nav-link,
@@ -986,7 +986,9 @@ body.has-mkt .login-modal :focus-visible {
   .mkt .seo-crumbs {
     display: flex;
     flex-wrap: wrap;
+    width: fit-content;
     height: auto;
+    padding-block: 6px;
     max-width: 100%;
     white-space: normal;
   }
@@ -1201,10 +1203,10 @@ body.has-mkt .login-modal :focus-visible {
   padding: 10px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.06)),
-    rgba(22, 24, 36, 0.4);
+    rgba(44, 50, 86, 0.55);
   box-shadow:
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
-    0 18px 48px rgba(0, 0, 0, 0.4);
+    0 18px 48px rgba(10, 13, 42, 0.4);
 }
 
 .mkt .seo-product-preview.is-tilt .seo-device {
@@ -1216,7 +1218,7 @@ body.has-mkt .login-modal :focus-visible {
   border-radius: var(--r-xl);
   overflow: hidden;
   aspect-ratio: 1440 / 900;
-  background: #0d0e13;
+  background: #262b49;
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
 }
 
@@ -1242,10 +1244,10 @@ body.has-mkt .login-modal :focus-visible {
   color: rgba(255, 255, 255, 0.96);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)),
-    rgba(20, 21, 30, 0.62);
+    rgba(44, 50, 86, 0.62);
   -webkit-backdrop-filter: blur(26px) saturate(190%);
   backdrop-filter: blur(26px) saturate(190%);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34), inset 0 0 0 0.5px rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 32px rgba(10, 13, 42, 0.34), inset 0 0 0 0.5px rgba(255, 255, 255, 0.16);
 }
 
 /* Sit on the frame edge. The hang is shorter than the 10px bezel, so
@@ -1287,7 +1289,7 @@ body.has-mkt .login-modal :focus-visible {
 .mkt .seo-product-preview figcaption {
   margin-top: 18px;
   font-size: 13px;
-  color: rgba(235, 238, 255, 0.5);
+  color: rgba(235, 238, 255, 0.7);
   text-align: center;
 }
 
@@ -1305,7 +1307,7 @@ body.has-mkt .login-modal :focus-visible {
   border-radius: 32px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.035)),
-    rgba(18, 20, 30, 0.4);
+    rgba(44, 50, 86, 0.55);
   -webkit-backdrop-filter: blur(40px) saturate(190%);
   backdrop-filter: blur(40px) saturate(190%);
 }
@@ -1315,7 +1317,7 @@ body.has-mkt .login-modal :focus-visible {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(235, 238, 255, 0.5);
+  color: rgba(235, 238, 255, 0.7);
 }
 
 .mkt .mkt-servers-panel h2 {
@@ -1343,7 +1345,7 @@ body.has-mkt .login-modal :focus-visible {
   margin: 3px 0 0;
   font-size: 14.5px;
   line-height: 1.5;
-  color: rgba(235, 238, 255, 0.72);
+  color: rgba(235, 238, 255, 0.86);
 }
 
 .mkt .mkt-servers-panel .mkt-cta-row {
@@ -1360,7 +1362,7 @@ body.has-mkt .login-modal :focus-visible {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(235, 238, 255, 0.5);
+  color: rgba(235, 238, 255, 0.7);
 }
 
 .mkt .seo-pills {
@@ -1390,7 +1392,7 @@ body.has-mkt .login-modal :focus-visible {
   align-items: center;
   gap: 8px;
   background: rgba(255, 255, 255, 0.1);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 8px rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 8px rgba(10, 13, 42, 0.22);
   color: rgba(255, 255, 255, 0.96);
   text-decoration: none;
   font-size: 14px;
@@ -1414,7 +1416,7 @@ body.has-mkt .login-modal :focus-visible {
 }
 
 .mkt .seo-pill-chevron {
-  color: rgba(235, 238, 255, 0.5);
+  color: rgba(235, 238, 255, 0.7);
 }
 
 .mkt .mkt-download-panel {
@@ -1422,10 +1424,10 @@ body.has-mkt .login-modal :focus-visible {
   padding: 22px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)),
-    rgba(20, 21, 30, 0.62);
+    rgba(44, 50, 86, 0.62);
   -webkit-backdrop-filter: blur(40px) saturate(200%);
   backdrop-filter: blur(40px) saturate(200%);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 24px 64px rgba(10, 13, 42, 0.55);
 }
 
 .mkt .mkt-download-platform {
@@ -1437,8 +1439,8 @@ body.has-mkt .login-modal :focus-visible {
 }
 
 .mkt .mkt-download-platform.is-active {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.1));
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), inset 0 0 0 0.5px rgba(143, 166, 255, 0.55);
+  background: linear-gradient(180deg, rgba(88, 122, 246, 0.42), rgba(88, 122, 246, 0.24));
+  box-shadow: 0 4px 14px rgba(10, 13, 42, 0.25), inset 0 0 0 0.5px rgba(143, 166, 255, 0.55);
 }
 
 .mkt .mkt-download-platform-top {
@@ -1463,7 +1465,7 @@ body.has-mkt .login-modal :focus-visible {
 .mkt .mkt-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
-  color: rgba(235, 238, 255, 0.5);
+  color: rgba(235, 238, 255, 0.7);
 }
 
 /* One selected platform: only the active card shows its check. */
@@ -1471,7 +1473,7 @@ body.has-mkt .login-modal :focus-visible {
 .mkt .mkt-download-sub {
   font-size: 13px;
   font-weight: 500;
-  color: rgba(235, 238, 255, 0.6);
+  color: #e3e8f5;
 }
 
 .mkt .mkt-download-version {
@@ -1484,13 +1486,13 @@ body.has-mkt .login-modal :focus-visible {
   background: rgba(0, 0, 0, 0.22);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
   font-size: 14px;
-  color: rgba(235, 238, 255, 0.72);
+  color: rgba(235, 238, 255, 0.86);
 }
 
 .mkt .mkt-download-version-src {
   margin-left: auto;
   font-size: 13px;
-  color: rgba(235, 238, 255, 0.5);
+  color: rgba(235, 238, 255, 0.7);
 }
 
 .mkt .mkt-pulse {
@@ -1606,17 +1608,17 @@ body.has-mkt .login-modal :focus-visible {
   display: inline-flex;
   align-items: center;
   background: rgba(255, 255, 255, 0.06);
-  color: rgba(235, 238, 255, 0.72);
+  color: rgba(235, 238, 255, 0.86);
   font-weight: 600;
   font-size: 12px;
   text-decoration: none;
 }
 
-.mkt .mkt-trust-chip.is-link { color: #8fa6ff; }
+.mkt .mkt-trust-chip.is-link { color: #b9c8ff; }
 
 .mkt .mkt-footer-meta .mkt-footer-contact {
   margin-left: auto;
-  color: rgba(235, 238, 255, 0.72);
+  color: rgba(235, 238, 255, 0.86);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -1642,7 +1644,7 @@ body.has-mkt .login-modal input:-webkit-autofill:active {
   border-radius: var(--r-md);
   transition: background-color 99999s ease-out 0s;
   box-shadow:
-    0 0 0 1000px rgba(22, 24, 34, 0.96) inset,
+    0 0 0 1000px rgba(44, 50, 86, 0.96) inset,
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
 }
 
@@ -1686,7 +1688,7 @@ body.has-mkt .login-modal .forgot-password-flow .input-wrapper {
   border: 0;
   border-radius: var(--r-lg);
   background: rgba(0, 0, 0, 0.28);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 2px rgba(10, 13, 42, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.10);
   outline: none;
 }
 
@@ -1756,10 +1758,10 @@ body.has-mkt .login-modal .forgot-password-flow .input-wrapper:focus-within {
     border-radius: var(--r-xl);
     background:
       linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06)),
-      rgba(18, 20, 30, 0.82);
+      rgba(44, 50, 86, 0.82);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
     backdrop-filter: blur(24px) saturate(180%);
-    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 16px 40px rgba(0, 0, 0, 0.4);
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 16px 40px rgba(10, 13, 42, 0.4);
     transition: transform 220ms ease;
   }
 
@@ -1910,8 +1912,8 @@ body.has-mkt .login-modal .forgot-password-flow .input-wrapper:focus-within {
   border-radius: 32px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
-    rgba(20, 21, 30, 0.72);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 18px 48px rgba(0, 0, 0, 0.35);
+    rgba(44, 50, 86, 0.72);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 18px 48px rgba(10, 13, 42, 0.35);
 }
 
 .mkt-success h1,
@@ -1921,7 +1923,7 @@ body.has-mkt .login-modal .forgot-password-flow .input-wrapper:focus-within {
 
 .mkt-success-kicker {
   margin: 0;
-  color: #8fa6ff;
+  color: #b9c8ff;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -2110,7 +2112,7 @@ body.has-mkt .login-modal .forgot-password-flow .input-wrapper:focus-within {
   place-items: center;
   border-radius: 16px;
   background: #393c4d;
-  color: #8fa6ff;
+  color: #b9c8ff;
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -2128,7 +2130,7 @@ body.has-mkt .login-modal .forgot-password-flow .input-wrapper:focus-within {
 .mkt .founder-list > div:first-child { border-top: none; padding-top: 0; }
 .mkt .founder-list dt { font-size: 14px; font-weight: 600; color: var(--gp-t3, rgba(235, 238, 255, 0.6)); }
 .mkt .founder-list dd { margin: 0; font-size: 15px; line-height: 1.5; color: var(--gp-t1, #f7f8fc); }
-.mkt .info-doc a { color: #8fa6ff; font-weight: 600; text-decoration: none; }
+.mkt .info-doc a { color: #d3ddff; font-weight: 600; text-decoration: none; }
 .mkt .info-doc a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .mkt .founder-more { margin: 20px 0 0; color: var(--gp-t2, #d5dbe8); }
 @media (max-width: 600px) {

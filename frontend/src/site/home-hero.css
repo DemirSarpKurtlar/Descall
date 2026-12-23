@@ -1,25 +1,18 @@
-/* Home hero (approved 2026-10-19, design/ai-look-2026-10-19/01 + 05).
-   Flat dark background with one soft light from the top, no orbs or grid,
-   plain-colour title, real app screen in heavy frosted glass. */
-
-body.has-mkt-hh .mkt-bg {
-  background:
-    radial-gradient(120% 70% at 70% -10%, #1a2240 0%, rgba(14, 17, 32, 0.9) 48%, rgba(10, 12, 20, 0) 78%),
-    #0a0c14;
-}
+/* Home hero (approved 2026-10-19, design/ai-look-2026-10-19/01 + 05): plain-colour title, real
+   app screen in heavy frosted glass. The ground is the shared one (glass-public.css .mkt-bg). */
 
 /* Navigation = heavy frosted glass (strong blur, high-opacity tinted base). */
 .mkt .mkt-header {
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04) 40%),
-    rgba(22, 25, 38, 0.78);
+    rgba(44, 50, 86, 0.78);
   -webkit-backdrop-filter: blur(48px) saturate(180%);
   backdrop-filter: blur(48px) saturate(180%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
-    0 30px 80px rgba(0, 0, 0, 0.45),
-    0 8px 24px rgba(0, 0, 0, 0.3);
+    0 30px 80px rgba(10, 13, 42, 0.45),
+    0 8px 24px rgba(10, 13, 42, 0.3);
 }
 
 .mkt .mkt-hh {
@@ -49,7 +42,7 @@ body.has-mkt-hh .mkt-bg {
   margin: 22px 0 0;
   font-size: 20px;
   line-height: 1.45;
-  color: rgba(235, 238, 250, 0.72);
+  color: rgba(235, 238, 250, 0.86);
 }
 .mkt .mkt-hh-lead-short { display: none; }
 
@@ -104,7 +97,7 @@ body.has-mkt-hh .mkt-bg {
   margin: 30px 0 0;
   padding: 0;
   list-style: none;
-  color: rgba(225, 230, 245, 0.5);
+  color: rgba(225, 230, 245, 0.74);
   font-size: 14px;
   font-weight: 600;
 }
@@ -117,14 +110,14 @@ body.has-mkt-hh .mkt-bg {
   border-radius: 30px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04) 40%),
-    rgba(22, 25, 38, 0.62);
+    rgba(44, 50, 86, 0.62);
   -webkit-backdrop-filter: blur(48px) saturate(180%);
   backdrop-filter: blur(48px) saturate(180%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.22),
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
-    0 30px 80px rgba(0, 0, 0, 0.45),
-    0 8px 24px rgba(0, 0, 0, 0.3);
+    0 30px 80px rgba(10, 13, 42, 0.45),
+    0 8px 24px rgba(10, 13, 42, 0.3);
 }
 .mkt .mkt-pf-screen {
   display: block;
@@ -161,7 +154,7 @@ body.has-mkt-hh .mkt-bg {
     border-radius: 38px;
     background:
       linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 40%),
-      rgba(18, 20, 30, 0.82);
+      rgba(44, 50, 86, 0.82);
     -webkit-backdrop-filter: blur(64px) saturate(190%);
     backdrop-filter: blur(64px) saturate(190%);
   }

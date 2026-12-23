@@ -22,6 +22,7 @@ import { signalMarketingEngage } from "../analyticsGate";
 import { useMarketingHref } from "../useMarketingHref";
 import { useIsAppleMobile } from "../useIsAppleMobile";
 import { APP_STORE_URL } from "../appStoreLink";
+import Deddy from "../components/Deddy";
 
 const GITHUB_REPO = "DemirSarpKurtlar/Descall";
 const FALLBACK_WINDOWS_URL = DESKTOP_RELEASE_FALLBACK.windowsDownloadUrl;
@@ -136,7 +137,8 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
       : t("Latest release");
 
   // "v3.7.26 · Masaüstü uygulaması" instead of a raw file name.
-  const platformSub = (kind) => (releaseLabel ? `${releaseLabel} · ${kind}` : kind);
+  // Android names the version only while there is a direct APK (its own release line).
+  const platformSub = (kind, direct = true) => (releaseLabel && direct ? `${releaseLabel} · ${kind}` : kind);
 
   const openAuth = () => {
     signalMarketingEngage({ source: "download", intent: "register" });
@@ -249,7 +251,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
                 </span>
               </span>
               <strong>Android</strong>
-              <span className="mkt-download-sub">{platformSub("APK")}</span>
+              <span className="mkt-download-sub">{platformSub("APK", Boolean(androidUrl))}</span>
             </button>
           </div>
           <p className="mkt-download-version">
@@ -292,6 +294,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
               </span>
             </p>
           ) : null}
+          <Deddy pose="point-right" place="panel" eager />
         </div>
       </section>
 

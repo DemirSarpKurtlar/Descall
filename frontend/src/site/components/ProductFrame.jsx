@@ -29,7 +29,7 @@ const RESPONSIVE = /brand\/previews\/(02-dm|06-server|09-server-voice|11-friends
 /** Phone frame screen: at most 220 px wide (home-hero.css .mkt-pf-glass, 236 px minus padding). */
 const PHONE_SIZES = "min(220px, 60vw)";
 
-export default function ProductFrame({ kind = "chats", alt = "", priority = false }) {
+export default function ProductFrame({ kind = "chats", alt = "", priority = false, children = null }) {
   const f = FRAMES[kind] || FRAMES.chats;
   const base = import.meta.env.BASE_URL;
   const responsive = RESPONSIVE.test(f.desktop.src);
@@ -77,6 +77,7 @@ export default function ProductFrame({ kind = "chats", alt = "", priority = fals
           />
         </picture>
       </div>
+      {children}
     </figure>
   );
 }

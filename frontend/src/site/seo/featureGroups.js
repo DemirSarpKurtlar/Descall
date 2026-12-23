@@ -20,6 +20,7 @@ export const FEATURE_GROUPS = [
     title: "Voice, video, and screen share",
     caption: "A server voice channel with the people already in the call",
     flip: true,
+    deddy: { pose: "headset", place: "right" },
     items: [
       "WebRTC voice for DMs, groups, and server lobbies with noise controls when you need them.",
       "Group video for hangouts, watch parties, and squad briefings, browser or desktop.",
@@ -31,6 +32,7 @@ export const FEATURE_GROUPS = [
     mode: "friends",
     title: "Friends and presence",
     caption: "Friends list, ready for a lobby or a call",
+    deddy: { pose: "celebrate", place: "right" },
     items: [
       "Friend presence, activity status, and quick voice with your squad.",
       "Friend requests, online presence, and quick invites so your squad can jump into chat or voice.",

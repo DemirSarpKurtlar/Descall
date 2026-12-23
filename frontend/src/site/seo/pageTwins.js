@@ -20,6 +20,7 @@ import { isPrefixedLocale } from "../siteLocales.js";
 import { marketingHref } from "../marketingHref.js";
 import { SITE_OPERATOR } from "../siteIdentity.js";
 import { SEO_DEFAULT_RELATED, SEO_PILLARS } from "../seoHubLinks.js";
+import { deddyHtml } from "./deddy.js";
 import { FEATURE_GROUPS, PREVIEW_SHOT_FILES, PREVIEW_SIZES, previewAvifSrcset, previewSrcset } from "./featureGroups.js";
 import { authHref } from "./prerenderCopy.js";
 import { formatDate } from "../../i18n/format.js";
@@ -87,10 +88,10 @@ export function twinIcon(name, size) {
 }
 
 /** SeoProductPreview frame="flat": glass device, screenshot, caption. */
-function shotHtml(mode, caption, { priority = false } = {}) {
+function shotHtml(mode, caption, { priority = false, deddy = null } = {}) {
   const src = PREVIEW_SHOT_FILES[mode] || PREVIEW_SHOT_FILES.chat;
   const load = priority ? 'fetchpriority="high"' : 'loading="lazy"';
-  return `<figure class="seo-tw-shot"><div class="seo-tw-dev"><div class="seo-tw-scr"><picture><source type="image/avif" srcset="${previewAvifSrcset(src)}" sizes="${PREVIEW_SIZES}" /><img src="${src}" srcset="${previewSrcset(src)}" sizes="${PREVIEW_SIZES}" alt="${escapeHtml(caption)}" width="1440" height="900" ${load} decoding="async" /></picture></div></div><figcaption>${escapeHtml(caption)}</figcaption></figure>`;
+  return `<figure class="seo-tw-shot"><div class="seo-tw-dev"><div class="seo-tw-scr"><picture><source type="image/avif" srcset="${previewAvifSrcset(src)}" sizes="${PREVIEW_SIZES}" /><img src="${src}" srcset="${previewSrcset(src)}" sizes="${PREVIEW_SIZES}" alt="${escapeHtml(caption)}" width="1440" height="900" ${load} decoding="async" /></picture></div>${deddy ? deddyHtml(deddy.pose, deddy.place) : ""}</div><figcaption>${escapeHtml(caption)}</figcaption></figure>`;
 }
 
 const CHEVRON =
@@ -108,7 +109,7 @@ export function featuresTwin(loc, pathname) {
   const href = hrefFor(loc, pathname);
   const rows = FEATURE_GROUPS.map(
     (g, i) => `<div class="seo-tw-row${g.flip ? " is-flip" : ""}">
-    ${shotHtml(g.mode, t(g.caption), { priority: i === 0 })}
+    ${shotHtml(g.mode, t(g.caption), { priority: i === 0, deddy: g.deddy })}
     <div class="seo-tw-copy"><h2>${escapeHtml(t(g.title))}</h2><ul class="seo-tw-list">${g.items.map((it) => `<li>${escapeHtml(t(it))}</li>`).join("")}</ul></div>
   </div>`
   ).join("\n  ");
@@ -166,6 +167,7 @@ export function downloadTwin(loc, pathname) {
     <a class="seo-tw-btn is-primary seo-tw-dl-cta" href="${MICROSOFT_STORE_URL}" rel="noopener noreferrer">${twinIcon("Windows", 18)}${escapeHtml(t("Get it from Microsoft Store"))}</a>
     <a class="seo-tw-btn is-soft seo-tw-dl-cta is-second" href="${win}" rel="noopener noreferrer">${twinIcon("Download", 18)}${escapeHtml(t("Download the setup file"))}</a>
     <p class="seo-tw-dl-storenote">${escapeHtml(t("The Store version is checked by Microsoft and installs without a warning."))}</p>
+    ${deddyHtml("point-right", "panel", { eager: true })}
   </div>
 </section>
 <p class="seo-tw-dl-os">${escapeHtml(t("Works on Windows, Android, iPhone and the web."))}</p>

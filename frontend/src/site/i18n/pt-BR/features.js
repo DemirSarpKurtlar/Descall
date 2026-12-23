@@ -7,7 +7,6 @@
  * src/i18n/locales/pt-BR.js (loaded only when a lookup misses), then English.
  */
 export default {
-  "A server voice channel with the people already in the call": "Um canal de voz do servidor com as pessoas que já estão na chamada",
   "DMs and server chat with typing indicators, reactions, replies, and media, without Nitro walls on core chat.": "DMs e chat de servidor com indicador de digitação, reações, respostas e mídia, sem barreiras do Nitro no chat essencial.",
   "DesCoin cosmetics stay optional. Chat, servers, voice, and screen share remain free.": "Os cosméticos de DesCoin continuam opcionais. Chat, servidores, voz e compartilhamento de tela seguem gratuitos.",
   "Descall Features | Free Voice, Screen Share & Servers": "Recursos do Descall | Voz, tela e servidores grátis",

@@ -1,6 +1,7 @@
 "use strict";
 
 const express = require("express");
+const { createFeed } = require("../lib/desktopTauriUpdates");
 
 const router = express.Router();
 
@@ -282,6 +283,36 @@ function fallbackWithTag(tag) {
   };
 }
 
+/**
+ * The version people actually get. `releases/latest` is the last Electron release (v4.7.1, the
+ * migration bridge) while the Windows / Mac downloads are the Rust app on the desktop channel, so
+ * the download page kept saying "v4.7.1" for weeks. The channel's own latest.json names the
+ * version; it is a plain release asset, so it works without the REST API and its rate limit.
+ */
+const desktopFeed = createFeed({ channel: "production" });
+
+function withDesktopVersion(payload, manifest) {
+  const version = String(manifest?.version || "");
+  if (!/^\d+\.\d+\.\d+$/.test(version)) return payload;
+  const shown = semverOf(payload.version);
+  if (shown && compareSemver(shown, semverOf(version)) >= 0) return payload;
+  return {
+    ...payload,
+    tagName: `v${version}`,
+    version,
+    publishedAt: manifest.pub_date || payload.publishedAt,
+    htmlUrl: `https://github.com/${GITHUB_REPO}/releases/tag/desktop-v${version}`,
+  };
+}
+
+async function desktopVersioned(payload, feed = desktopFeed) {
+  try {
+    return withDesktopVersion(payload, await feed.latest());
+  } catch {
+    return payload;
+  }
+}
+
 function githubHeaders() {
   const headers = {
     Accept: "application/vnd.github+json",
@@ -345,9 +376,10 @@ router.get("/latest-release", async (_req, res) => {
       if (!payload.macDownloadUrl) payload.macDownloadUrl = pickMacDmgUrl(channel);
       if (payload.androidDownloadUrl) rememberApk({ url: payload.androidDownloadUrl, tag: payload.tagName });
       else payload.androidDownloadUrl = rememberApk(await recentApk())?.url || lastKnownApk?.url || null;
-      cache = { at: Date.now(), payload };
+      const shown = await desktopVersioned(payload);
+      cache = { at: Date.now(), payload: shown };
       res.set("Cache-Control", "public, max-age=120");
-      return res.json(payload);
+      return res.json(shown);
     }
 
     // Rate limit / outage: still serve a working Setup download for Windows
@@ -370,13 +402,13 @@ router.get("/latest-release", async (_req, res) => {
     }
     // Cached under the same CACHE_MS window as a successful lookup, so a
     // rate-limited GitHub API is retried at most once every 5 minutes.
-    const fallback = fallbackWithTag(await latestTagFromRedirect());
+    const fallback = await desktopVersioned(fallbackWithTag(await latestTagFromRedirect()));
     cache = { at: Date.now(), payload: fallback };
     res.set("Cache-Control", "public, max-age=60");
     return res.json(fallback);
   } catch (err) {
     console.warn("[latest-release] error:", err.message, "— serving fallback");
-    const fallback = fallbackWithTag(await latestTagFromRedirect());
+    const fallback = await desktopVersioned(fallbackWithTag(await latestTagFromRedirect()));
     res.set("Cache-Control", "public, max-age=60");
     return res.json(fallback);
   }
@@ -387,6 +419,8 @@ module.exports._test = {
   tagFromLocation,
   latestTagFromRedirect,
   fallbackWithTag,
+  withDesktopVersion,
+  desktopVersioned,
   FALLBACK_RELEASE,
   pickMacDmgUrl,
   channelMacUrl,

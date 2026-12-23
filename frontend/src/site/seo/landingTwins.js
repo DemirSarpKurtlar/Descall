@@ -345,7 +345,7 @@ export function discordAlternativeTwin(loc, pathname) {
     ),
     sec(
       t("Descall vs Discord at a glance"),
-      `<div class="seo-tl-table"><table><thead><tr><th>${esc(t("Capability"))}</th><th>Descall</th><th>Discord</th></tr></thead><tbody>${COMPARE_ROWS.map(
+      `<div class="seo-tl-table"><table class="is-compare"><thead><tr><th>${esc(t("Capability"))}</th><th>Descall</th><th>Discord</th></tr></thead><tbody>${COMPARE_ROWS.map(
         (r) => `<tr><td>${esc(t(r.feature))}</td><td>${esc(t(r.descall))}</td><td>${esc(t(r.discord))}</td></tr>`
       ).join("")}</tbody></table></div><p class="seo-tl-note"><a href="/compare/discord">${esc(t("Read the full Descall vs Discord comparison"))}</a></p>`
     ),
