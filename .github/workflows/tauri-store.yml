@@ -41,8 +41,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
       # Third-party actions pinned to a commit (this workflow can hold the Store client secret).
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
@@ -105,7 +105,7 @@ jobs:
           $h = (Get-FileHash $out -Algorithm SHA256).Hash.ToLower()
           "$h  $(Split-Path -Leaf $out)" | Tee-Object -FilePath store/SHA256SUMS.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: descall-store-msix-${{ env.VERSION }}
           path: store/
@@ -134,7 +134,7 @@ jobs:
           }
       - name: Microsoft Store CLI
         if: steps.can.outputs.ok == 'true'
-        uses: microsoft/microsoft-store-apppublisher@15abd1c50fcc164b19cb240fb04ef3c49bf715a2 # v1.1
+        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
       - name: Upload to the Store (${{ inputs.store_upload }})
         if: steps.can.outputs.ok == 'true'
         shell: pwsh
