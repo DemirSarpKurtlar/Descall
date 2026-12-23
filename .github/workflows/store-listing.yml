@@ -1,0 +1,39 @@
+# Microsoft Store listing images (desktop/tools/store): replaces the screenshots, logo and artwork
+# in every language, keeps the package and the texts. Manual only.
+#   status - read only: what the live listing has, whether a submission is pending;
+#   draft  - new submission with the images, not submitted;
+#   submit - the same, sent for certification (owner's go-ahead).
+# Stops when a submission is pending: a version in certification is never touched.
+name: Microsoft Store listing images
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [status, draft, submit]
+        default: status
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-listing
+  cancel-in-progress: false
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install --quiet pillow
+      - name: Store listing (${{ inputs.mode }})
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+          MODE: ${{ inputs.mode }}
+        run: python desktop/tools/store/store_listing.py "$MODE"

@@ -18,10 +18,10 @@ OUT = HERE / "Assets"
 
 # (base name, width, height, icon share of the shorter side)
 TILES = [
-    ("Square150x150Logo", 150, 150, 0.66),
-    ("Square71x71Logo", 71, 71, 0.70),
-    ("Square310x310Logo", 310, 310, 0.62),
-    ("Wide310x150Logo", 310, 150, 0.66),
+    ("Square150x150Logo", 150, 150, 1.0),
+    ("Square71x71Logo", 71, 71, 1.0),
+    ("Square310x310Logo", 310, 310, 1.0),
+    ("Wide310x150Logo", 310, 150, 0.92),
     ("StoreLogo", 50, 50, 1.0),
     ("Square44x44Logo", 44, 44, 1.0),
 ]
