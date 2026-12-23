@@ -392,7 +392,7 @@ Descall bağımsız bir uygulama olduğu için Windows SmartScreen kurulum dosya
 
 ## Diğer cihazlar
 
-- iPhone uygulamasını App Store'dan, Android uygulamasını indirme sayfasındaki bağlantıdan alabilirsin.
+- iPhone ve iPad uygulamasını App Store'dan alabilirsin. Android uygulaması yakında; o zamana kadar telefonunun tarayıcısında descall.com/app adresini aç.
 - macOS ve Linux için masaüstü uygulaması yok; o bilgisayarlarda Descall'ı tarayıcıdan kullan.`,
   },
 

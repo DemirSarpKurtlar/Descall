@@ -10,8 +10,8 @@ export const COMPARE_ROWS = [
   { feature: "Gaming server templates", descall: "Ready-made Gaming template", discord: "Bots / external tools" },
   { feature: "Friends, presence & status", descall: "Yes", discord: "Yes" },
   { feature: "Push notifications", descall: "Web / desktop / mobile FCM", discord: "Yes" },
-  { feature: "Desktop app", descall: "Windows installer + web + Android", discord: "All major platforms" },
-  { feature: "Mobile", descall: "Android APK + mobile web (+ iOS PWA)", discord: "Native iOS/Android" },
+  { feature: "Desktop app", descall: "Windows installer + web", discord: "All major platforms" },
+  { feature: "Mobile", descall: "iPhone and iPad app + mobile web (Android app coming soon)", discord: "Native iOS/Android" },
   { feature: "Encryption", descall: "TLS + secure WebRTC in transit", discord: "TLS + secure voice" },
   { feature: "Account security", descall: "Password, Google, optional 2FA", discord: "Password, OAuth, 2FA" },
   { feature: "Moderation", descall: "Kick, ban, timeout, audit log, invites", discord: "Deep tools + bots" },
@@ -44,7 +44,7 @@ export const COMPARE_FAQ = [
   },
   {
     q: "Is there a desktop app?",
-    a: "Yes. Download the Windows desktop client from the Download page. You can also use Descall fully in the browser, plus Android APK builds.",
+    a: "Yes. Download the Windows desktop client from the Download page. You can also use Descall fully in the browser, on Android phones too.",
   },
   {
     q: "Is Descall free?",
@@ -75,8 +75,8 @@ export const ALTERNATIVE_HUB_FAQ = [
     a: "Yes. Descall includes screen share in DM, group, and server calls, free, so squads can share a game and talk in one app.",
   },
   {
-    q: "Can I use this Discord alternative on Windows and Android?",
-    a: "Yes. Use the Windows desktop app, Android builds, or the full web app in a browser. Create a free account to chat, call, and open servers.",
+    q: "Can I use this Discord alternative on Windows and on my phone?",
+    a: "Yes. Use the Windows desktop app, the iPhone and iPad app, or the full web app in any browser, Android phones included. Create a free account to chat, call, and open servers.",
   },
 ];
 
@@ -126,8 +126,8 @@ export const ALTERNATIVE_PILLARS = [
     body: "Chat, servers, and calls are free. The shop is cosmetic (themes, frames, effects) via DesCoin, not a Nitro-style lock on talking to friends.",
   },
   {
-    title: "Desktop + web + Android",
-    body: "Install on Windows, open the web app anywhere, or use Android. A practical Discord alternative if your group mixes desktop gaming with mobile chat.",
+    title: "Desktop + web + iPhone",
+    body: "Install on Windows, open the web app anywhere, or use the iPhone app. A practical Discord alternative if your group mixes desktop gaming with mobile chat.",
   },
 ];
 
@@ -161,7 +161,7 @@ export const TURKEY_FAQ = [
   },
   {
     q: "Türk Discord alternatifi var mı?",
-    a: "Descall Türkiye’de geliştirilen, Türkçe arayüzlü bir Discord alternatifidir. Web, Windows ve Android ile klan, sınıf ve oyuncu grupları için tasarlandı.",
+    a: "Descall Türkiye’de geliştirilen, Türkçe arayüzlü bir Discord alternatifidir. Web, Windows ve iPhone ile klan, sınıf ve oyuncu grupları için tasarlandı.",
   },
   {
     q: "Descall’da Discord gibi sunucu var mı?",
@@ -169,7 +169,7 @@ export const TURKEY_FAQ = [
   },
   {
     q: "Türkiye’den Discord alternatifi arıyorum, Descall uygun mu?",
-    a: "Evet. Türkçe arayüz desteği, web + Windows istemcisi, Android ve sunucu sistemiyle Descall, Türkiye’deki oyuncu grupları için pratik bir Discord alternatifidir.",
+    a: "Evet. Türkçe arayüz desteği, web, Windows ve iPhone uygulamaları ve sunucu sistemiyle Descall, Türkiye’deki oyuncu grupları için pratik bir Discord alternatifidir.",
   },
   {
     q: "Descall ücretli mi?",
@@ -190,6 +190,7 @@ export const BLOG_POSTS = [
     description:
       "Rebuild a Discord community on Descall without losing people: map channels and roles, set up invites, move the voice nights, then switch over.",
     date: "2026-11-08",
+    updated: "2026-12-23",
     tags: ["Migration", "Servers"],
   },
   {
@@ -218,6 +219,7 @@ export const BLOG_POSTS = [
     description:
       "Teach or study together on Descall: a stage channel for lectures, the Text, code preset for slides, who may share, and tips for students joining.",
     date: "2026-11-08",
+    updated: "2026-12-23",
     tags: ["Screen share", "Classes"],
   },
   // How-to guides (Nov 2026 content round); bodies in seo/guideBodies.js.
@@ -238,6 +240,7 @@ export const BLOG_POSTS = [
     description:
       "Set up a study server with subject channels, focus rooms and a quiet voice room, then run sessions that people actually join. Free on Descall.",
     date: "2026-11-07",
+    updated: "2026-12-23",
     tags: ["Study groups", "How-to"],
   },
   {
@@ -270,10 +273,11 @@ export const BLOG_POSTS = [
   {
     slug: "descall-on-every-device",
     path: "/blog/descall-on-every-device",
-    title: "Descall on Windows, iPhone, Android and the web: which to use",
+    title: "Descall on Windows, iPhone and the web: which to use",
     description:
-      "Which Descall app fits you: the Windows desktop app, iPhone and iPad, Android or the browser, what each does best and how one account syncs.",
+      "Which Descall app fits you: the Windows desktop app, iPhone and iPad or the browser, what each does best and how one account syncs.",
     date: "2026-11-07",
+    updated: "2026-12-23",
     tags: ["Apps", "Download"],
   },
   {
@@ -283,7 +287,7 @@ export const BLOG_POSTS = [
     description:
       "Best Discord alternatives in 2026 for friends, servers, and voice, how Descall, Discord, Guilded, and others actually compare.",
     date: "2026-08-11",
-    updated: "2026-08-14",
+    updated: "2026-12-23",
     tags: ["Discord alternatives", "Roundup"],
   },
   {
@@ -303,7 +307,7 @@ export const BLOG_POSTS = [
     description:
       "How to move a friend group from Discord Nitro habits to a free Discord alternative with servers, voice, video, and screen share.",
     date: "2026-08-11",
-    updated: "2026-11-27",
+    updated: "2026-12-23",
     tags: ["Pricing", "Migration"],
   },
 ];
@@ -317,7 +321,7 @@ export const BLOG_FAQ_BY_SLUG = {
     },
     {
       q: "Do members need to install anything to join?",
-      a: "No. They can join from a browser at descall.com/app, or use the Windows, iPhone and iPad or Android app. Signing up is free with an e-mail address or a Google account.",
+      a: "No. They can join from a browser at descall.com/app, or use the Windows app or the iPhone and iPad app. Signing up is free with an e-mail address or a Google account.",
     },
     {
       q: "Which bot jobs does Descall cover?",

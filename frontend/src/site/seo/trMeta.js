@@ -21,19 +21,19 @@ export const TR_LANDING_META = [
   {
     "path": "/tr/discord-alternatifi",
     "title": "Descall: Türk Yapımı, Ücretsiz Discord Alternatifi (2026)",
-    "description": "Discord’a Türkiye’den erişemiyor musun? Descall VPN gerekmeden çalışır: ücretsiz sunucular, sesli ve görüntülü arama, ekran paylaşımı. Windows, iPhone, Android.",
+    "description": "Discord’a Türkiye’den erişemiyor musun? Descall VPN gerekmeden çalışır: ücretsiz sunucular, sesli ve görüntülü arama, ekran paylaşımı. Windows, iPhone, web.",
     "h1": "Discord alternatifi Descall: Türk yapımı, ücretsiz ses, sunucu ve ekran paylaşımı"
   },
   {
     "path": "/tr/turk-sohbet-uygulamasi",
     "title": "Türk Sohbet Uygulaması: Türkiye’de Geliştirilen Descall",
-    "description": "Türk sohbet uygulaması Descall: Türkiye’de geliştirilen, Türkçe ve ücretsiz. Sunucular, sesli ve görüntülü arama, ekran paylaşımı: Windows, iPhone, Android.",
+    "description": "Türk sohbet uygulaması Descall: Türkiye’de geliştirilen, Türkçe ve ücretsiz. Sunucular, sesli ve görüntülü arama, ekran paylaşımı: Windows, iPhone, web.",
     "h1": "Türk sohbet uygulaması Descall: Türkiye’de geliştirilen, Türkçe ve ücretsiz"
   },
   {
     "path": "/tr/sesli-sohbet-uygulamasi",
     "title": "Sesli Sohbet Uygulaması: Arkadaşlarla Ücretsiz | Descall",
-    "description": "Ücretsiz sesli sohbet uygulaması Descall: arkadaşlarınla kalıcı ses odaları, görüntülü arama, ekran paylaşımı ve gürültü bastırma. iPhone, Android, Windows.",
+    "description": "Ücretsiz sesli sohbet uygulaması Descall: arkadaşlarınla kalıcı ses odaları, görüntülü arama, ekran paylaşımı ve gürültü bastırma. iPhone, Windows, web.",
     "h1": "Sesli sohbet uygulaması: arkadaşlarınla ücretsiz, her akşam aynı odada"
   },
   {
@@ -58,7 +58,7 @@ export const TR_LANDING_META = [
   {
     "path": "/tr/teamspeak-alternatifi",
     "title": "Descall: Ücretsiz TeamSpeak Alternatifi, Sunucu Kiralamadan",
-    "description": "TeamSpeak alternatifi mi arıyorsun? Descall’da sunucu kiralamadan ücretsiz ses kanalları, yazılı sohbet, roller ve ekran paylaşımı: Windows, iPhone, Android.",
+    "description": "TeamSpeak alternatifi mi arıyorsun? Descall’da sunucu kiralamadan ücretsiz ses kanalları, yazılı sohbet, roller ve ekran paylaşımı: Windows, iPhone, web.",
     "h1": "TeamSpeak alternatifi: sunucu kiralamadan ücretsiz ses kanalları"
   },
   {
@@ -70,7 +70,7 @@ export const TR_LANDING_META = [
   {
     "path": "/tr/ucretsiz-grup-sesli-arama",
     "title": "Ücretsiz Grup Sesli Arama: Telefon ve Bilgisayar | Descall",
-    "description": "Arkadaşlarınla ücretsiz grup sesli ve görüntülü arama: 15 kişilik grup sohbetleri, her an açık ses kanalları ve ekran paylaşımı. iPhone, Android, Windows, web.",
+    "description": "Arkadaşlarınla ücretsiz grup sesli ve görüntülü arama: 15 kişilik grup sohbetleri, her an açık ses kanalları ve ekran paylaşımı. iPhone, Windows, web.",
     "h1": "Ücretsiz grup sesli arama: 15 kişilik grup ya da her an açık ses kanalı"
   },
   {
@@ -94,7 +94,7 @@ export const TR_LANDING_META = [
   {
     "path": "/tr/pubg-mobile-sesli-sohbet",
     "title": "PUBG Mobile Sesli Sohbet: Klan ve Ekip Odası | Descall",
-    "description": "PUBG Mobile klanın için ücretsiz sesli sohbet: maç dışında da açık ses odaları, roller ve duyurular. iPhone ve Android uygulaması arka planda da çalışır.",
+    "description": "PUBG Mobile klanın için ücretsiz sesli sohbet: maç dışında da açık ses odaları, roller ve duyurular. iPhone uygulaması arka planda da çalışır.",
     "h1": "PUBG Mobile sesli sohbet: klanın için maç dışında da açık bir oda"
   }
 ];
@@ -109,6 +109,7 @@ export const TR_BLOG_META = [
     "h1": "Discord topluluğunu Descall’a adım adım nasıl taşırsın?",
     "description": "Discord topluluğunu kimseyi kaybetmeden Descall’da yeniden kur: kanalları ve rolleri eşleştir, davetleri ayarla, ses akşamlarını taşı ve geçişi tamamla.",
     "date": "2026-11-08",
+    "updated": "2026-12-23",
     "tags": [
       "Geçiş",
       "Sunucular"
@@ -143,6 +144,7 @@ export const TR_BLOG_META = [
     "h1": "Online derslerde ve çalışma gruplarında ekran paylaşımı",
     "description": "Descall’da birlikte ders anlat ya da çalış: anlatım için sahne kanalı, slaytlar için “Yazı, kod” ayarı, paylaşım izinleri ve öğrenciler için ipuçları.",
     "date": "2026-11-08",
+    "updated": "2026-12-23",
     "tags": [
       "Ekran paylaşımı",
       "Dersler"
@@ -167,6 +169,7 @@ export const TR_BLOG_META = [
     "h1": "Sesli sohbetle online ders çalışma grubu nasıl kurulur?",
     "description": "Ders kanalları, odak odaları ve sessiz bir ses odasıyla çalışma sunucusu kur, insanların gerçekten katıldığı oturumlar düzenle. Descall’da ücretsiz.",
     "date": "2026-11-07",
+    "updated": "2026-12-23",
     "tags": [
       "Ders grupları",
       "Rehber"
@@ -207,10 +210,11 @@ export const TR_BLOG_META = [
   },
   {
     "slug": "descall-on-every-device",
-    "title": "Descall Uygulamaları: Windows, iPhone, Android, Tarayıcı",
-    "h1": "Windows, iPhone, Android ve web’de Descall: hangisini kullanmalı?",
-    "description": "Hangi Descall uygulaması sana uyar: Windows masaüstü, iPhone ve iPad, Android ya da tarayıcı; her biri neyde iyi ve tek hesap nasıl eşitlenir?",
+    "title": "Descall Uygulamaları: Windows, iPhone, Tarayıcı",
+    "h1": "Windows, iPhone ve web’de Descall: hangisini kullanmalı?",
+    "description": "Hangi Descall uygulaması sana uyar: Windows masaüstü, iPhone ve iPad ya da tarayıcı; her biri neyde iyi ve tek hesap nasıl eşitlenir?",
     "date": "2026-11-07",
+    "updated": "2026-12-23",
     "tags": [
       "Uygulamalar",
       "İndirme"
@@ -221,7 +225,7 @@ export const TR_BLOG_META = [
     "title": "Aboneliksiz ücretsiz sesli sohbet: geçiş rehberi",
     "description": "Arkadaş grubunu abonelik alışkanlığından sunucular, ses, görüntü ve ekran paylaşımı ücretsiz olan bir Discord alternatifine taşımanın pratik yolu.",
     "date": "2026-08-11",
-    "updated": "2026-11-27",
+    "updated": "2026-12-23",
     "tags": [
       "Fiyat",
       "Geçiş"

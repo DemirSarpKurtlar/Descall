@@ -15,7 +15,7 @@ export default {
   "Anyone tired of Nitro pressure": "Всем, кто устал от давления Nitro",
   "Built for friends & squads": "Для друзей и команд",
   "Calls without the bloat": "Звонки без лишнего",
-  "Can I use this Discord alternative on Windows and Android?": "Можно ли пользоваться этой альтернативой Discord на Windows и Android?",
+  "Can I use this Discord alternative on Windows and on my phone?": "Можно ли пользоваться этой альтернативой Discord на Windows и на телефоне?",
   "Capability": "Возможность",
   "Chat, servers, and calls are free. The shop is cosmetic (themes, frames, effects) via DesCoin, not a Nitro-style lock on talking to friends.": "Чат, серверы и звонки бесплатны. Магазин — только косметика (темы, рамки, эффекты) за DesCoin, а не платный доступ к общению с друзьями в стиле Nitro.",
   "Communities & creators": "Сообщества и авторы",
@@ -31,7 +31,7 @@ export default {
   "Descall still prioritizes DMs, presence, and quick server voice, so squads can hop into a call in one app.": "Descall по-прежнему делает упор на ЛС, статус в сети и быстрый голосовой чат на сервере, чтобы команда могла созвониться в одном приложении.",
   "Descall vs Discord at a glance": "Descall и Discord: коротко",
   "Descall: Free Discord Alternative for Voice and Servers": "Descall: бесплатная альтернатива Discord для голоса",
-  "Desktop + web + Android": "Компьютер + веб + Android",
+  "Desktop + web + iPhone": "Компьютер + веб + iPhone",
   "Direct messages and group chats with replies, reactions, polls, voice notes, pinned messages, slash commands and full-history message search, so the screenshot your friend sent three weeks ago is one search away.": "Личные сообщения и групповые чаты: ответы, реакции, опросы, голосовые сообщения, закреплённые сообщения, слеш-команды и поиск по всей истории — скриншот, который друг прислал три недели назад, найдётся одним поиском.",
   "Discord alternatifi (Türkiye)": "Discord alternatifi (Türkiye)",
   "Discord alternative · 2026": "Альтернатива Discord · 2026",
@@ -45,7 +45,7 @@ export default {
   "Gamers & squads": "Геймеры и команды",
   "Gaming server templates with squad-up, scrim, and clip channels in one app.": "Шаблоны игровых серверов с каналами для поиска тиммейтов, скримов и клипов в одном приложении.",
   "How to move your group": "Как перевести свою группу",
-  "Install on Windows, open the web app anywhere, or use Android. A practical Discord alternative if your group mixes desktop gaming with mobile chat.": "Установите на Windows, открывайте веб-версию где угодно или пользуйтесь Android. Практичная альтернатива Discord, если ваша группа совмещает игры на ПК с мобильным чатом.",
+  "Install on Windows, open the web app anywhere, or use the iPhone app. A practical Discord alternative if your group mixes desktop gaming with mobile chat.": "Установите на Windows, открывайте веб-версию где угодно или пользуйтесь приложением для iPhone. Практичная альтернатива Discord, если ваша группа совмещает игры на ПК с мобильным чатом.",
   "Invite the squad": "Пригласите команду",
   "Is there a Discord alternative with free screen share?": "Есть ли альтернатива Discord с бесплатной демонстрацией экрана?",
   "It depends on the job. If you need mega-servers and a huge bot store, Discord still leads. If you want free HD voice, screen share, and real servers without a Nitro wall, Descall is a strong free Discord alternative.": "Зависит от задачи. Если вам нужны мегасерверы и огромный магазин ботов, Discord по-прежнему впереди. Если вам нужны бесплатный HD-голос, демонстрация экрана и настоящие серверы без стены Nitro, Descall — сильная бесплатная альтернатива Discord.",
@@ -79,8 +79,8 @@ export default {
   "Who should switch to this Discord alternative?": "Кому стоит перейти на эту альтернативу Discord?",
   "Why people look for a Discord alternative": "Почему люди ищут альтернативу Discord",
   "Why people search for a Discord alternative": "Почему люди ищут альтернативу Discord",
-  "Windows desktop + web + Android": "Приложение для Windows + веб + Android",
-  "Windows desktop app, iPhone and iPad from the App Store, Android, and a full web app at descall.com/app that needs no install. One account works everywhere and your messages sync between devices.": "Приложение для Windows, iPhone и iPad из App Store, Android и полноценная веб-версия на descall.com/app, которую не нужно устанавливать. Один аккаунт работает везде, а сообщения синхронизируются между устройствами.",
+  "Windows desktop + web + iPhone": "Приложение для Windows + веб + iPhone",
+  "Windows desktop app, iPhone and iPad from the App Store, and a full web app at descall.com/app that needs no install. One account works everywhere and your messages sync between devices.": "Приложение для Windows, iPhone и iPad из App Store и полноценная веб-версия на descall.com/app, которую не нужно устанавливать. Один аккаунт работает везде, а сообщения синхронизируются между устройствами.",
   "Yes. Descall includes screen share in DM, group, and server calls, free, so squads can share a game and talk in one app.": "Да. В Descall есть бесплатная демонстрация экрана в звонках в ЛС, группах и на серверах, так что команда может показывать игру и общаться в одном приложении.",
-  "Yes. Use the Windows desktop app, Android builds, or the full web app in a browser. Create a free account to chat, call, and open servers.": "Да. Используйте приложение для Windows, сборки для Android или полную веб-версию в браузере. Создайте бесплатный аккаунт, чтобы общаться, звонить и открывать серверы."
+  "Yes. Use the Windows desktop app, the iPhone and iPad app, or the full web app in any browser, Android phones included. Create a free account to chat, call, and open servers.": "Да. Используйте приложение для Windows, приложение для iPhone и iPad или полную веб-версию в любом браузере, в том числе на телефонах Android. Создайте бесплатный аккаунт, чтобы общаться, звонить и открывать серверы."
 };

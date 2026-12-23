@@ -79,7 +79,10 @@ export function checkStructuredData(html, page) {
   const app = of("SoftwareApplication")[0];
   if (app) {
     const os = String(app.operatingSystem || "");
-    for (const p of ["Windows", "iOS", "Android", "Web"]) if (!os.includes(p)) problems.push(`SoftwareApplication.operatingSystem misses ${p}`);
+    for (const p of ["Windows", "iOS", "Web"]) if (!os.includes(p)) problems.push(`SoftwareApplication.operatingSystem misses ${p}`);
+    // No signed APK has been published: never tell search engines there is an Android app.
+    // Move Android to the list above when the first one ships.
+    if (os.includes("Android")) problems.push("SoftwareApplication.operatingSystem names Android, but there is no Android app yet");
     const urls = [].concat(app.downloadUrl || [], app.installUrl || [], app.sameAs || []).join(" ");
     if (!/https:\/\/apps\.apple\.com\//.test(urls)) problems.push("SoftwareApplication has no App Store URL");
     const offers = [].concat(app.offers || []);

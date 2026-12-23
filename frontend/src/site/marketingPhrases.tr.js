@@ -68,7 +68,7 @@ export const MARKETING_TR = {
   "Crystal-clear group and server calls": "Berrak grup ve sunucu aramaları",
   "Descall": "Descall",
   "Descall is a free Discord alternative with real servers (roles, channels, templates), real-time chat, voice and video calls, and screen share, without Nitro paywalls for the features you actually use.": "Descall; gerçek sunucular (roller, kanallar, şablonlar), anlık sohbet, berrak ses/görüntü ve ekran paylaşımı sunan ücretsiz bir Discord alternatifidir, Nitro duvarı olmadan.",
-  "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, Android builds, and a browser app.": "Descall; DM, gerçek sunucular, WebRTC ses/görüntü, ekran paylaşımı, Windows masaüstü, Android ve tarayıcı uygulaması olan modern bir mesajlaşma uygulamasıdır.",
+  "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, an iPhone and iPad app, and a browser app.": "Descall; DM, gerçek sunucular, WebRTC ses/görüntü, ekran paylaşımı, Windows masaüstü, iPhone ve iPad ile tarayıcı uygulaması olan modern bir mesajlaşma uygulamasıdır.",
   "Descall is an independent beta product. Core chat, servers, and voice are free while we grow with real communities.": "Descall bağımsız bir beta üründür. Temel sohbet, sunucular ve ses ücretsizdir; gerçek topluluklarla büyüyoruz.",
   "Descall is an independent messaging and voice platform for friends, gaming squads, and small communities who want Discord-style servers without Nitro paywalls on core chat and calls.": "Descall; arkadaşlar, oyun ekipleri ve küçük topluluklar için Discord tarzı sunucular isteyen bağımsız bir mesajlaşma ve ses platformudur, temel sohbet ve aramalarda Nitro duvarı yoktur.",
   "Descall UI, servers, chat, and voice in one app": "Descall arayüzü, sunucular, sohbet ve ses tek uygulamada",
@@ -76,8 +76,7 @@ export const MARKETING_TR = {
   "Descall vs Discord, who should switch?": "Descall mi Discord mu, kim geçmeli?",
   "DesCoin cosmetics stay optional. Chat, servers, voice, and screen share remain free.": "DesCoin kozmetikleri isteğe bağlı kalır. Sohbet, sunucu, ses ve ekran paylaşımı ücretsizdir.",
   "Desktop": "Masaüstü",
-  "Desktop & Android": "Masaüstü ve Android",
-  "Desktop + web + Android": "Masaüstü + web + Android",
+  "Desktop + web + iPhone": "Masaüstü + web + iPhone",
   "Discord alternative": "Discord alternatifi",
   "Discord alternatives": "Discord alternatifleri",
   "Discord is powerful, and heavy. Friend groups and communities often want a lighter Discord alternative: real servers with roles and channels, fewer Nitro prompts, faster calls, and gaming servers without installing a dozen bots. Descall is built for that.": "Discord güçlü, ve ağır. Arkadaş grupları ve topluluklar daha hafif bir Discord alternatifi ister: rollü kanallı gerçek sunucular, daha az Nitro baskısı, hızlı aramalar ve bot labirenti olmadan oyun sunucuları. Descall bunun için.",
@@ -153,7 +152,7 @@ export const MARKETING_TR = {
   "Is Descall free?": "Descall ücretsiz mi?",
   "Quick answers": "Kısa cevaplar",
   "Which app can I use for voice chat with friends in Turkey?": "Türkiye’de arkadaşlarla sesli sohbet için hangi uygulamayı kullanabilirim?",
-  "Descall. It is free, built in Türkiye with a full Turkish interface, and opens from Turkey directly. Servers have voice channels that stay open, and DMs and group chats have voice and video calls and screen share, on Windows, iPhone and iPad, Android and the web.": "Descall’ı. Ücretsiz, Türkiye’de geliştiriliyor, arayüzü baştan sona Türkçe ve Türkiye’den doğrudan açılıyor. Sunucularda her an açık ses kanalları, DM’lerde ve grup sohbetlerinde sesli ve görüntülü arama ve ekran paylaşımı var; Windows, iPhone ve iPad, Android ve web’de.",
+  "Descall. It is free, built in Türkiye with a full Turkish interface, and opens from Turkey directly. Servers have voice channels that stay open, and DMs and group chats have voice and video calls and screen share, on Windows, iPhone and iPad, and the web.": "Descall’ı. Ücretsiz, Türkiye’de geliştiriliyor, arayüzü baştan sona Türkçe ve Türkiye’den doğrudan açılıyor. Sunucularda her an açık ses kanalları, DM’lerde ve grup sohbetlerinde sesli ve görüntülü arama ve ekran paylaşımı var; Windows, iPhone ve iPad ile web’de.",
   "Yes. Chat, servers, voice, video and screen share are free on every platform. Descall+ and Descall Ultra are optional memberships with extra tools, mostly for the desktop app; for now they are given out by the Descall team and through codes, with no published prices. Optional cosmetics use DesCoin.": "Evet. Sohbet, sunucular, ses, görüntü ve ekran paylaşımı her platformda ücretsiz. Descall+ ve Descall Ultra, çoğu masaüstü uygulaması için ek araçlar sunan isteğe bağlı üyelikler; şimdilik Descall ekibi tarafından ve kodlarla veriliyor, yayımlanmış bir fiyat yok. İsteğe bağlı kozmetikler DesCoin ile alınır.",
   "Does Descall work on iPhone?": "Descall iPhone’da çalışır mı?",
   "Yes. The Descall app for iPhone and iPad is on the App Store, with messages, voice and video calls and server voice channels. It can watch screen shares; to share your own screen, use the Windows app or a browser on a computer.": "Evet. Descall’ın iPhone ve iPad uygulaması App Store’da: mesajlar, sesli ve görüntülü aramalar ve sunucu ses kanalları. Ekran paylaşımlarını izleyebilir; kendi ekranını paylaşmak için Windows uygulamasını ya da bilgisayardaki bir tarayıcıyı kullan.",
@@ -184,7 +183,7 @@ export const MARKETING_TR = {
   "Need an account? Register": "Hesabın yok mu? Kayıt ol",
   "Notify me": "Beni haberdar et",
   "Open menu": "Menüyü aç",
-  "Open the Download page and get the Windows installer. You can also use the full web app in the browser, plus Android APK builds.": "İndir sayfasından Windows kurucusunu al. Tarayıcıdaki tam web uygulamasını veya Android APK’yı da kullanabilirsin.",
+  "Open the Download page and get the Windows installer. You can also use the full web app in the browser, on Android phones too.": "İndir sayfasından Windows kurucusunu al. Android telefonlar dahil, tarayıcıdaki tam web uygulamasını da kullanabilirsin.",
   "Open the web app": "Web uygulamasını aç",
   "Platform": "Platform",
   "Opening email app as fallback…": "Yedek olarak e-posta uygulaması açılıyor…",
@@ -253,7 +252,7 @@ export const MARKETING_TR = {
   "Switch in three steps": "Üç adımda geçiş",
   "Talk": "Birlikte",
   "Talk together": "Birlikte konuş",
-  "Descall is a free voice chat app for you and your friends: voice channels, screen sharing, and servers. One account on iPhone, Android, Windows, and the browser.": "Descall, arkadaşlarınla konuşman için ücretsiz bir sesli sohbet uygulaması: ses kanalları, ekran paylaşımı ve sunucular. iPhone, Android, Windows ve tarayıcıda aynı hesap.",
+  "Descall is a free voice chat app for you and your friends: voice channels, screen sharing, and servers. One account on iPhone, Windows, and the browser.": "Descall, arkadaşlarınla konuşman için ücretsiz bir sesli sohbet uygulaması: ses kanalları, ekran paylaşımı ve sunucular. iPhone, Windows ve tarayıcıda aynı hesap.",
   "Voice chat, screen sharing, and servers.": "Sesli sohbet, ekran paylaşımı ve sunucular.",
   "Platforms": "Platformlar",
   "A direct message with a poll on Descall": "Descall'da anketli bir özel mesaj",
@@ -294,7 +293,7 @@ export const MARKETING_TR = {
   "Where can I get support?": "Destek nereden alınır?",
   "Why Choose Descall?": "Neden Descall?",
   "Why Descall": "Neden Descall",
-  "Windows installer plus Android builds, or use the full web app in the browser.": "Windows kurucusu ve Android derlemeleri, veya tarayıcıdaki tam web uygulaması.",
+  "Windows installer and iPhone app, or use the full web app in the browser.": "Windows kurucusu ve iPhone uygulaması, veya tarayıcıdaki tam web uygulaması.",
   "wins if you want a lighter Discord alternative with real servers (roles, channels, templates), friends voice, and screen share, with free core features.": "gerçek sunucular (roller, kanallar, şablonlar), arkadaş sesi ve ekran paylaşımı isteyenler için, temel özellikler ücretsiz.",
   "Yes. Create a free account (or sign in with Google) to chat, create servers, and start calls.": "Evet. Sohbet, sunucu ve arama için ücretsiz hesap oluştur (veya Google ile giriş yap).",
   "Yes. Create a server from scratch or pick an advanced template. You get categories, text/voice/stage channels, roles, permission overrides, invites, moderation tools, and optional community rules.": "Evet. Sıfırdan veya gelişmiş şablonla sunucu kur. Kategoriler, metin/ses/sahne kanalları, roller, izinler, davetler, moderasyon ve isteğe bağlı topluluk kuralları hazır gelir.",
@@ -336,8 +335,8 @@ export const MARKETING_TR = {
   "A server voice channel with the people already in the call":
     "Aramadaki kişilerle bir sunucu ses kanalı",
   "Voice next to the chat": "Sohbetin yanında ses",
-  "Join a voice channel from the server list. Share your screen in 1080p. iPhone, Android, Windows, and the browser use one account.":
-    "Ses kanalına sunucu listesinden katıl. Ekranı 1080p paylaş. iPhone, Android, Windows ve tarayıcı aynı hesabı kullanır.",
+  "Join a voice channel from the server list. Share your screen in 1080p. iPhone, Windows, and the browser use one account.":
+    "Ses kanalına sunucu listesinden katıl. Ekranı 1080p paylaş. iPhone, Windows ve tarayıcı aynı hesabı kullanır.",
   "Download on the App Store": "App Store'dan indir",
   "Download the desktop app": "Masaüstü uygulamasını indir",
   "App Store": "App Store",
@@ -367,8 +366,8 @@ export const MARKETING_TR = {
   "The download and the website show the same servers and chats":
     "İndirilen uygulama ve site aynı sunucuları ve sohbetleri gösterir",
   "What you get": "Ne indiriyorsun",
-  "Accounts, the Windows and Android downloads, calls, screen share, and what we store.":
-    "Hesaplar, Windows ve Android indirmeleri, aramalar, ekran paylaşımı ve sakladığımız veriler.",
+  "Accounts, the Windows and iPhone apps, calls, screen share, and what we store.":
+    "Hesaplar, Windows ve iPhone uygulamaları, aramalar, ekran paylaşımı ve sakladığımız veriler.",
   "Create a free account. Chat, voice, screen share, and servers stay on the same account.":
     "Ücretsiz hesap aç. Sohbet, ses, ekran paylaşımı ve sunucular aynı hesapta kalır.",
   "Voice, video, and screen share": "Ses, görüntü ve ekran paylaşımı",
@@ -388,7 +387,7 @@ export const MARKETING_TR = {
   "The API row is checked live from your browser each time you open this page.":
     "API satırı, bu sayfayı her açtığında tarayıcından canlı olarak kontrol edilir.",
   Author: "Yazar",
-  "Download Descall for Windows, iPhone, Android and the web": "Descall’ı indir: Windows, iPhone, Android ve tarayıcı",
+  "Download Descall for Windows, iPhone and the web": "Descall’ı indir: Windows, iPhone ve tarayıcı",
   "iPhone and iPad app on the App Store": "App Store’da iPhone ve iPad uygulaması",
   "Descall: voice chat, servers and screen sharing for friends": "Descall: arkadaşlarınla sesli sohbet, sunucular ve ekran paylaşımı",
   // Register form, as-you-type checks (components/auth/SignupFieldMessage.jsx): the same

@@ -52,7 +52,7 @@ export const TR_LANDINGS_NOV13 = {
     kicker: "Windows · Oyun · Ücretsiz",
     short: "Oyun için sesli sohbet programı",
     lead:
-      "Oyun oynarken arkadaşlarınla konuşmak için ayrı bir sesli sohbet programı mı arıyorsun? Descall, Windows’ta arka planda sessizce çalışan ücretsiz bir programdır: maç bittiğinde kapanmayan ses kanalları, yapay zekâ gürültü bastırma, bas-konuş, kişi bazlı ses düzeyi ve oyun sesiyle birlikte ekran paylaşımı tek yerde. Aynı hesapla iPhone, Android ve tarayıcıdan da bağlanırsın. Klanın ya da takımın için rolleri ve kanalları hazır bir sunucu da kurarsın; bot ya da abonelik gerekmez.",
+      "Oyun oynarken arkadaşlarınla konuşmak için ayrı bir sesli sohbet programı mı arıyorsun? Descall, Windows’ta arka planda sessizce çalışan ücretsiz bir programdır: maç bittiğinde kapanmayan ses kanalları, yapay zekâ gürültü bastırma, bas-konuş, kişi bazlı ses düzeyi ve oyun sesiyle birlikte ekran paylaşımı tek yerde. Aynı hesapla iPhone’dan ve tarayıcıdan da bağlanırsın. Klanın ya da takımın için rolleri ve kanalları hazır bir sunucu da kurarsın; bot ya da abonelik gerekmez.",
     sections: [
       {
         h: "Oyun içi ses varken neden ayrı bir program?",
@@ -86,7 +86,7 @@ export const TR_LANDINGS_NOV13 = {
             ["Yazılı sohbet ve kanallar", "Sınırlı", "Temel düzeyde", "Yazı, ses ve sahne kanalları"],
             ["Ekran paylaşımı", "Genelde yok", "Programa ve sürüme göre değişir", "Var; Windows’ta oyun sesiyle"],
             ["Gürültü bastırma", "Oyuna göre değişir", "Programa göre değişir", "Yapay zekâ, üç seviye"],
-            ["Telefondan katılma", "Oyuna bağlı", "Ayrı mobil uygulamalarla", "iPhone, iPad, Android ve tarayıcı"],
+            ["Telefondan katılma", "Oyuna bağlı", "Ayrı mobil uygulamalarla", "iPhone, iPad ve tarayıcı"],
             ["Fiyat", "Oyunla gelir", "Program ücretsiz; sunucu koşulları değişir", "Ücretsiz"],
           ],
         },
@@ -182,7 +182,7 @@ export const TR_LANDINGS_NOV13 = {
       },
       {
         q: "Arkadaşlarım telefondan katılabilir mi?",
-        a: "Evet. iPhone ve iPad uygulaması, Android uygulaması ve tarayıcı sürümüyle aynı ses kanalına katılabilirler.",
+        a: "Evet. iPhone ve iPad uygulaması ve tarayıcı sürümüyle aynı ses kanalına katılabilirler.",
       },
       {
         q: "Descall ücretsiz mi?",
@@ -250,7 +250,7 @@ export const TR_LANDINGS_NOV13 = {
         h: "Descall’da sunucuyla uğraşmadan ses kanalı",
         p: [
           "Descall’da bir sunucu oluşturmak barındırma anlamına gelmez; uygulamada “sunucu” dediğimiz şey senin topluluk alanın. Oyun merkezi şablonunu seçtiğinde ses odaları, sahne kanalı, yetkili alanı ve roller hazır gelir. Moderator ve Helper rolleri seste üyeleri susturabilir ve odalar arasında taşıyabilir; aynı izinleri bir kaptan rolüne de verebilirsin.",
-          "Yeni gelen biri için adım sayısı az: davet bağlantısını açar, sunucuyu önizler, e‑posta adresi ya da Google hesabıyla ücretsiz hesap açar ve katılır. Kurulum yapmak istemeyen bir arkadaşın tarayıcıdan, telefondaki biri iPhone ya da Android uygulamasından aynı odaya gelir.",
+          "Yeni gelen biri için adım sayısı az: davet bağlantısını açar, sunucuyu önizler, e‑posta adresi ya da Google hesabıyla ücretsiz hesap açar ve katılır. Kurulum yapmak istemeyen bir arkadaşın tarayıcıdan, telefondaki biri iPhone uygulamasından ya da telefonunun tarayıcısından aynı odaya gelir.",
         ],
       },
       {
@@ -432,7 +432,7 @@ export const TR_LANDINGS_NOV13 = {
     kicker: "Grup araması · Sesli ve görüntülü",
     short: "Ücretsiz grup sesli arama",
     lead:
-      "Arkadaşlarınla ücretsiz grup sesli arama yapmanın iki yolu var: 15 kişiye kadar bir grup sohbetinden herkesi aramak ya da bir sunucuda istediğin zaman girip çıkılan bir ses kanalı açmak. Descall’da ikisi de ücretsiz; görüntülü arama ve ekran paylaşımı da dahil. iPhone, Android, Windows ve tarayıcıdan aynı hesapla katılırsın.",
+      "Arkadaşlarınla ücretsiz grup sesli arama yapmanın iki yolu var: 15 kişiye kadar bir grup sohbetinden herkesi aramak ya da bir sunucuda istediğin zaman girip çıkılan bir ses kanalı açmak. Descall’da ikisi de ücretsiz; görüntülü arama ve ekran paylaşımı da dahil. iPhone, Windows ve tarayıcıdan aynı hesapla katılırsın.",
     sections: [
       {
         h: "Grup araması mı, ses kanalı mı?",
@@ -468,7 +468,7 @@ export const TR_LANDINGS_NOV13 = {
       {
         h: "Telefondan katılmak",
         p: [
-          "iPhone ve iPad uygulaması mesajlaşmayı, birebir ve grup halinde sesli ve görüntülü aramaları ve sunucu ses kanallarını kapsar; birebir aramalar iPhone’un arama ekranında çalar. Android uygulamasıyla da aramalara ve ses kanallarına katılır, bildirim alırsın. Telefon uygulamaları arka plana alındığında ses bağlantısını sürdürür; başka bir uygulamaya geçtiğinde konuşma kesilmez.",
+          "iPhone ve iPad uygulaması mesajlaşmayı, birebir ve grup halinde sesli ve görüntülü aramaları ve sunucu ses kanallarını kapsar; birebir aramalar iPhone’un arama ekranında çalar. Android uygulaması yakında; o zamana kadar Android telefonda aramalara ve ses kanallarına tarayıcıdan katılırsın. Telefon uygulamaları arka plana alındığında ses bağlantısını sürdürür; başka bir uygulamaya geçtiğinde konuşma kesilmez.",
           "Bilgisayar başındaki arkadaşın Windows uygulamasından, kurulum yapmak istemeyen biri tarayıcıdan aynı aramaya gelir. Herkes aynı ücretsiz hesabı kullanır; bilgisayardan kalkman gerekirse aynı kanala telefonundan devam edersin.",
         ],
       },
@@ -515,7 +515,7 @@ export const TR_LANDINGS_NOV13 = {
       },
       {
         q: "Bilgisayardan ve telefondan aynı aramaya katılabilir miyiz?",
-        a: "Evet. Windows uygulaması, iPhone ve iPad uygulaması, Android uygulaması ve tarayıcı sürümü aynı aramaya ve aynı ses kanalına bağlanır.",
+        a: "Evet. Windows uygulaması, iPhone ve iPad uygulaması ve tarayıcı sürümü aynı aramaya ve aynı ses kanalına bağlanır.",
       },
       {
         q: "Görüntülü grup araması da var mı?",
@@ -558,7 +558,7 @@ export const TR_LANDINGS_NOV13 = {
             ["Uzaktaki arkadaşı duymak", "Hayır, yakınlık esaslı", "Evet, odadaki herkesi"],
             ["Oyun kapalıyken", "Ses de kapanır", "Oda açık kalır"],
             ["Java ve Bedrock birlikte", "Moda ve sunucuya bağlı", "Fark etmez, herkes aynı odada"],
-            ["Telefondan katılma", "Moda bağlı", "iPhone, iPad ve Android uygulaması"],
+            ["Telefondan katılma", "Moda bağlı", "iPhone ve iPad uygulaması, tarayıcı"],
             ["Ekran paylaşımı", "Yok", "Var, kalite ayarlarıyla"],
           ],
         },
@@ -605,7 +605,7 @@ export const TR_LANDINGS_NOV13 = {
       {
         h: "Bilgisayar, telefon ve tablet bir arada",
         p: [
-          "Minecraft oyuncuları farklı cihazlarda oynar; ses odası buna takılmamalı. Bilgisayardaki arkadaşın Windows uygulamasından ya da tarayıcıdan, telefonda veya tablette oynayan biri iPhone, iPad ya da Android uygulamasından aynı odaya gelir. Telefon uygulamaları arka plana alındığında ses bağlantısını sürdürür, yani oyuna geçince konuşma kesilmez. Aynı cihazda hem oyunun hem Descall’ın sesini rahat duymak için kulaklık kullan.",
+          "Minecraft oyuncuları farklı cihazlarda oynar; ses odası buna takılmamalı. Bilgisayardaki arkadaşın Windows uygulamasından ya da tarayıcıdan, telefonda veya tablette oynayan biri iPhone ya da iPad uygulamasından aynı odaya gelir. Telefon uygulamaları arka plana alındığında ses bağlantısını sürdürür, yani oyuna geçince konuşma kesilmez. Aynı cihazda hem oyunun hem Descall’ın sesini rahat duymak için kulaklık kullan.",
         ],
       },
       {
@@ -638,7 +638,7 @@ export const TR_LANDINGS_NOV13 = {
       },
       {
         q: "Minecraft Bedrock’ta arkadaşlarla nasıl konuşurum?",
-        a: "Bedrock oyuncuları genelde oyunun dışındaki bir sesli sohbet uygulaması kullanır. Descall’ın iPhone, iPad ve Android uygulamalarıyla telefonda ya da tablette oynarken de aynı ses odasında kalırsın.",
+        a: "Bedrock oyuncuları genelde oyunun dışındaki bir sesli sohbet uygulaması kullanır. Descall’ın iPhone ve iPad uygulamasıyla telefonda ya da tablette oynarken de aynı ses odasında kalırsın.",
       },
       {
         q: "Java ve Bedrock oyuncuları aynı ses odasında olabilir mi?",
@@ -841,7 +841,7 @@ export const TR_LANDINGS_NOV13 = {
       {
         h: "Wild Rift ve telefondan katılanlar",
         p: [
-          "Grubunda telefonda oynayan arkadaşlar da olabilir. iPhone, iPad ve Android uygulamalarıyla aynı ses odasına katılırlar; telefon uygulamaları arka plana alındığında ses bağlantısını sürdürür. Aynı telefonda hem oyunun hem Descall’ın sesini rahat duymak için kulaklık kullanmak iyi olur. Bilgisayardan uzaktaki biri de tarayıcıdan, kurulum yapmadan girebilir.",
+          "Grubunda telefonda oynayan arkadaşlar da olabilir. iPhone ve iPad uygulamasıyla aynı ses odasına katılırlar; telefon uygulamaları arka plana alındığında ses bağlantısını sürdürür. Aynı telefonda hem oyunun hem Descall’ın sesini rahat duymak için kulaklık kullanmak iyi olur. Bilgisayardan uzaktaki biri de tarayıcıdan, kurulum yapmadan girebilir.",
         ],
       },
       {
@@ -881,7 +881,7 @@ export const TR_LANDINGS_NOV13 = {
       },
       {
         q: "Telefondaki arkadaşlarım katılabilir mi?",
-        a: "Evet. iPhone, iPad ve Android uygulamaları ya da tarayıcı sürümüyle aynı ses kanalına katılabilirler.",
+        a: "Evet. iPhone ve iPad uygulaması ya da tarayıcı sürümüyle aynı ses kanalına katılabilirler.",
       },
       {
         q: "Descall ücretsiz mi?",
@@ -896,7 +896,7 @@ export const TR_LANDINGS_NOV13 = {
     kicker: "PUBG Mobile · Ekip ve klan",
     short: "PUBG Mobile sesli sohbet",
     lead:
-      "PUBG Mobile’ın kendi takım sesi maç sırasında dört kişilik ekibin için yeterli. Ama klanın maç dışında da konuşmak, bir sonraki maçı planlamak ya da eksik oyuncuyu beklerken bir arada kalmak istiyorsa ayrı bir ses odası işe yarar. Descall’ın iPhone ve Android uygulamalarıyla ücretsiz bir klan sunucusu kurarsın; uygulama arka plandayken de ses sürer.",
+      "PUBG Mobile’ın kendi takım sesi maç sırasında dört kişilik ekibin için yeterli. Ama klanın maç dışında da konuşmak, bir sonraki maçı planlamak ya da eksik oyuncuyu beklerken bir arada kalmak istiyorsa ayrı bir ses odası işe yarar. Descall’ın iPhone uygulamasıyla ücretsiz bir klan sunucusu kurarsın; uygulama arka plandayken de ses sürer.",
     sections: [
       {
         h: "Oyunun kendi sesi neyi kapsar?",
@@ -981,7 +981,7 @@ export const TR_LANDINGS_NOV13 = {
       },
       {
         h: "Sistem gereksinimleri",
-        p: ["Telefonda iPhone ya da Android uygulaması, istersen bilgisayarda Windows uygulaması:"],
+        p: ["Telefonda iPhone uygulaması, istersen bilgisayarda Windows uygulaması:"],
         list: SYSTEM_REQUIREMENTS,
       },
     ],
@@ -992,7 +992,7 @@ export const TR_LANDINGS_NOV13 = {
       },
       {
         q: "Descall oyun oynarken arka planda çalışır mı?",
-        a: "Evet. iPhone ve Android uygulamaları arka plana alındığında ses bağlantısını sürdürür; ses odasına girip oyuna geçtiğinde konuşma devam eder.",
+        a: "Evet. iPhone uygulaması arka plana alındığında ses bağlantısını sürdürür; ses odasına girip oyuna geçtiğinde konuşma devam eder.",
       },
       {
         q: "Oyun içi ses ile Descall aynı anda açık olabilir mi?",
@@ -1004,7 +1004,7 @@ export const TR_LANDINGS_NOV13 = {
       },
       {
         q: "Hangi telefonlarda çalışır?",
-        a: "iPhone ve iPad’de iOS ve iPadOS 15 ya da üzeri, Android’de 7.0 ya da üzeri. Android uygulaması Descall’ın GitHub sürümler sayfasında APK olarak yayımlanır.",
+        a: "iPhone ve iPad’de iOS ve iPadOS 15 ya da üzeri. Android uygulaması yakında; o zamana kadar telefonun tarayıcısında descall.com/app adresini açman yeterli.",
       },
       {
         q: "Klan sunucusu kurmak ücretli mi?",

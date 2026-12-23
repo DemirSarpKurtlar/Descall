@@ -15,7 +15,7 @@ export default {
   "Anyone tired of Nitro pressure": "Tous ceux qui en ont assez de la pression de Nitro",
   "Built for friends & squads": "Conçu pour les amis et les squads",
   "Calls without the bloat": "Des appels sans superflu",
-  "Can I use this Discord alternative on Windows and Android?": "Puis-je utiliser cette alternative à Discord sur Windows et Android ?",
+  "Can I use this Discord alternative on Windows and on my phone?": "Puis-je utiliser cette alternative à Discord sur Windows et sur mon téléphone ?",
   "Capability": "Fonctionnalité",
   "Chat, servers, and calls are free. The shop is cosmetic (themes, frames, effects) via DesCoin, not a Nitro-style lock on talking to friends.": "Le chat, les serveurs et les appels sont gratuits. La boutique est cosmétique (thèmes, cadres, effets) avec des DesCoin, pas un verrou façon Nitro pour parler à tes amis.",
   "Communities & creators": "Communautés et créateurs",
@@ -31,7 +31,7 @@ export default {
   "Descall still prioritizes DMs, presence, and quick server voice, so squads can hop into a call in one app.": "Descall reste centré sur les MP, la présence et le vocal de serveur rapide, pour que les squads puissent lancer un appel dans une seule appli.",
   "Descall vs Discord at a glance": "Descall vs Discord en un coup d'œil",
   "Descall: Free Discord Alternative for Voice and Servers": "Descall : alternative gratuite à Discord, vocal et serveurs",
-  "Desktop + web + Android": "Ordinateur + web + Android",
+  "Desktop + web + iPhone": "Ordinateur + web + iPhone",
   "Direct messages and group chats with replies, reactions, polls, voice notes, pinned messages, slash commands and full-history message search, so the screenshot your friend sent three weeks ago is one search away.": "Des messages privés et des chats de groupe avec réponses, réactions, sondages, messages vocaux, messages épinglés, commandes slash et recherche dans tout l'historique des messages : la capture d'écran envoyée par ton ami il y a trois semaines n'est qu'à une recherche de toi.",
   "Discord alternatifi (Türkiye)": "Discord alternatifi (Türkiye)",
   "Discord alternative · 2026": "Alternative à Discord · 2026",
@@ -45,7 +45,7 @@ export default {
   "Gamers & squads": "Joueurs et équipes",
   "Gaming server templates with squad-up, scrim, and clip channels in one app.": "Des modèles de serveur de jeu avec salons pour former une équipe, organiser des scrims et partager des clips, dans une seule application.",
   "How to move your group": "Comment faire migrer ton groupe",
-  "Install on Windows, open the web app anywhere, or use Android. A practical Discord alternative if your group mixes desktop gaming with mobile chat.": "Installe-le sur Windows, ouvre l'appli web n'importe où ou utilise Android. Une alternative à Discord pratique si ton groupe mêle jeu sur PC et chat sur mobile.",
+  "Install on Windows, open the web app anywhere, or use the iPhone app. A practical Discord alternative if your group mixes desktop gaming with mobile chat.": "Installe-le sur Windows, ouvre l'appli web n'importe où ou utilise l'appli iPhone. Une alternative à Discord pratique si ton groupe mêle jeu sur PC et chat sur mobile.",
   "Invite the squad": "Invite ton équipe",
   "Is there a Discord alternative with free screen share?": "Existe-t-il une alternative à Discord avec partage d'écran gratuit ?",
   "It depends on the job. If you need mega-servers and a huge bot store, Discord still leads. If you want free HD voice, screen share, and real servers without a Nitro wall, Descall is a strong free Discord alternative.": "Ça dépend du besoin. Si tu as besoin de méga-serveurs et d'une énorme boutique de bots, Discord reste en tête. Si tu veux du vocal HD gratuit, le partage d'écran et de vrais serveurs sans mur Nitro, Descall est une solide alternative gratuite à Discord.",
@@ -79,8 +79,8 @@ export default {
   "Who should switch to this Discord alternative?": "Qui devrait passer à cette alternative à Discord ?",
   "Why people look for a Discord alternative": "Pourquoi chercher une alternative à Discord",
   "Why people search for a Discord alternative": "Pourquoi les gens cherchent une alternative à Discord",
-  "Windows desktop + web + Android": "Bureau Windows + web + Android",
-  "Windows desktop app, iPhone and iPad from the App Store, Android, and a full web app at descall.com/app that needs no install. One account works everywhere and your messages sync between devices.": "Appli de bureau Windows, iPhone et iPad via l'App Store, Android, et une appli web complète sur descall.com/app, sans installation. Un seul compte fonctionne partout et tes messages se synchronisent entre tes appareils.",
+  "Windows desktop + web + iPhone": "Bureau Windows + web + iPhone",
+  "Windows desktop app, iPhone and iPad from the App Store, and a full web app at descall.com/app that needs no install. One account works everywhere and your messages sync between devices.": "Appli de bureau Windows, iPhone et iPad via l'App Store, et une appli web complète sur descall.com/app, sans installation. Un seul compte fonctionne partout et tes messages se synchronisent entre tes appareils.",
   "Yes. Descall includes screen share in DM, group, and server calls, free, so squads can share a game and talk in one app.": "Oui. Descall inclut le partage d'écran dans les appels en MP, en groupe et sur les serveurs, gratuitement, pour que les squads puissent partager un jeu et discuter dans une seule appli.",
-  "Yes. Use the Windows desktop app, Android builds, or the full web app in a browser. Create a free account to chat, call, and open servers.": "Oui. Utilise l'appli de bureau Windows, les versions Android ou l'appli web complète dans un navigateur. Crée un compte gratuit pour discuter, appeler et ouvrir des serveurs."
+  "Yes. Use the Windows desktop app, the iPhone and iPad app, or the full web app in any browser, Android phones included. Create a free account to chat, call, and open servers.": "Oui. Utilise l'appli de bureau Windows, l'appli iPhone et iPad ou l'appli web complète dans n'importe quel navigateur, y compris sur un téléphone Android. Crée un compte gratuit pour discuter, appeler et ouvrir des serveurs."
 };

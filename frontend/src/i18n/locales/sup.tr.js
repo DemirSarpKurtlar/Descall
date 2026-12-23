@@ -63,7 +63,7 @@ export default {
   "cat.privacy": "Gizlilik ve KVKK",
   "cat.privacy.desc": "Verilerin, hesap silme, engelleme ve şikâyet.",
   "cat.apps": "Uygulamalar",
-  "cat.apps.desc": "Windows, iPhone, Android ve web; bildirimler ve güncellemeler.",
+  "cat.apps.desc": "Windows, iPhone ve web; bildirimler ve güncellemeler.",
   "cat.other": "Başka bir konu",
 
   "topic.empty": "Bu konuda henüz yazı yok.",

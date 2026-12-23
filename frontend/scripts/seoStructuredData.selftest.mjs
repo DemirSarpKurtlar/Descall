@@ -57,6 +57,7 @@ const rated = features.replace('"@type":"SoftwareApplication"', '"@type":"Softwa
 assert.match(checkStructuredData(rated, fpage).join("\n"), /rating \/ review markup/);
 const noIos = features.replace(/"operatingSystem":"[^"]*"/, '"operatingSystem":"Windows, Android, Web"');
 assert.match(checkStructuredData(noIos, fpage).join("\n"), /operatingSystem misses iOS/);
+assert.match(checkStructuredData(noIos, fpage).join("\n"), /names Android/);
 
 // Brand entity: App Store in Organization.sameAs, square logo, no WebSite.logo, no fake search.
 const home = shell("/");

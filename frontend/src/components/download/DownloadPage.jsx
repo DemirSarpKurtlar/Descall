@@ -255,7 +255,7 @@ export default function DownloadPage({ onLogin, onRegister, onGoogleLogin, authL
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
           >
-            {t("Voice chat, screen share and servers with your friends, on Windows and Android.")}
+            {t("Voice chat, screen share and servers with your friends, on Windows, iPhone and the web.")}
           </motion.p>
 
           {/* Login Button */}

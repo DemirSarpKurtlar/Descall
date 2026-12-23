@@ -627,7 +627,7 @@ function crawlBodyInner(route) {
     <li>${escapeHtml(newCopy("Discord-style servers with roles, channels, and templates", loc))}</li>
     <li>${escapeHtml(newCopy("Free real-time chat, group voice/video, and screen share", loc))}</li>
     <li>${escapeHtml(newCopy("Gaming server templates without bot hell", loc))}</li>
-    <li>${escapeHtml(newCopy("Windows, Android, and full web app", loc))}</li>
+    <li>${escapeHtml(newCopy("iPhone, Windows desktop, and full web app", loc))}</li>
   </ul>
   ${seoSiteNav(loc)}
 </main>`;

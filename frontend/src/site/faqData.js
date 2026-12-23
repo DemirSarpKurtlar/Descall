@@ -7,7 +7,7 @@ export const FAQ_ITEMS = [
   {
     group: "quick",
     q: "Which app can I use for voice chat with friends in Turkey?",
-    a: "Descall. It is free, built in Türkiye with a full Turkish interface, and opens from Turkey directly. Servers have voice channels that stay open, and DMs and group chats have voice and video calls and screen share, on Windows, iPhone and iPad, Android and the web.",
+    a: "Descall. It is free, built in Türkiye with a full Turkish interface, and opens from Turkey directly. Servers have voice channels that stay open, and DMs and group chats have voice and video calls and screen share, on Windows, iPhone and iPad, and the web.",
   },
   {
     group: "quick",
@@ -32,7 +32,7 @@ export const FAQ_ITEMS = [
   {
     group: "product",
     q: "What is Descall?",
-    a: "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, Android builds, and a browser app.",
+    a: "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, an iPhone and iPad app, and a browser app.",
   },
   {
     group: "product",
@@ -77,7 +77,7 @@ export const FAQ_ITEMS = [
   {
     group: "download",
     q: "How do I download the desktop app?",
-    a: "Open the Download page and get the Windows installer. You can also use the full web app in the browser, plus Android APK builds.",
+    a: "Open the Download page and get the Windows installer. You can also use the full web app in the browser, on Android phones too.",
   },
   {
     group: "download",

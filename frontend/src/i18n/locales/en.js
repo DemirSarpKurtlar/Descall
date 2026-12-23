@@ -4245,9 +4245,9 @@ export const phrases = {
   "Friends, presence & status": "Friends, presence & status",
   "Push notifications": "Push notifications",
   "Web / desktop / mobile FCM": "Web / desktop / mobile FCM",
-  "Windows installer + web + Android": "Windows installer + web + Android",
+  "Windows installer + web": "Windows installer + web",
   "Mobile": "Mobile",
-  "Android APK + mobile web (+ iOS PWA)": "Android APK + mobile web (+ iOS PWA)",
+  "iPhone and iPad app + mobile web (Android app coming soon)": "iPhone and iPad app + mobile web (Android app coming soon)",
   "Native iOS/Android": "Native iOS/Android",
   "Encryption": "Encryption",
   "TLS + secure WebRTC in transit": "TLS + secure WebRTC in transit",
@@ -4280,9 +4280,9 @@ export const phrases = {
   "Free core, optional cosmetics": "Free core, optional cosmetics",
   "Chat, servers, and calls are free. The shop is cosmetic (themes, frames, effects) via DesCoin, not a Nitro-style lock on talking to friends.":
     "Chat, servers, and calls are free. The shop is cosmetic (themes, frames, effects) via DesCoin, not a Nitro-style lock on talking to friends.",
-  "Desktop + web + Android": "Desktop + web + Android",
-  "Install on Windows, open the web app anywhere, or use Android. A practical Discord alternative if your group mixes desktop gaming with mobile chat.":
-    "Install on Windows, open the web app anywhere, or use Android. A practical Discord alternative if your group mixes desktop gaming with mobile chat.",
+  "Desktop + web + iPhone": "Desktop + web + iPhone",
+  "Install on Windows, open the web app anywhere, or use the iPhone app. A practical Discord alternative if your group mixes desktop gaming with mobile chat.":
+    "Install on Windows, open the web app anywhere, or use the iPhone app. A practical Discord alternative if your group mixes desktop gaming with mobile chat.",
 
   "Talk": "Talk",
   "together": "together",
@@ -4316,8 +4316,8 @@ export const phrases = {
     "Servers hold channels, roles, and voice rooms. Create one or join with an invite.",
   "Create a server for channels, roles, and voice, or join with an invite.":
     "Create a server for channels, roles, and voice, or join with an invite.",
-  "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, Android builds, and a browser app.":
-    "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, Android builds, and a browser app.",
+  "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, an iPhone and iPad app, and a browser app.":
+    "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, an iPhone and iPad app, and a browser app.",
   "This account is closed because the account holder is under 13. Account deletion has started.":
     "This account is closed because the account holder is under 13. Account deletion has started.",
   "Your account is closed and deletion has started because you're under 13. If you entered the wrong date, contact us at descall.com/contact.":

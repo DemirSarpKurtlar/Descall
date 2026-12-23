@@ -19,7 +19,7 @@ export const NICHE_LANDINGS = {
       "Invites, kick/ban/timeout, audit logs, and optional rules",
       "Voice/video and screen share for hangouts",
       "Free core messaging, cosmetics optional via DesCoin",
-      "Web + Windows + Android so members can join anywhere",
+      "Web + Windows + iPhone so members can join anywhere",
     ],
     sections: [
       {
@@ -83,7 +83,7 @@ export const NICHE_LANDINGS = {
       },
       {
         h: "Desktop and mobile reality",
-        p: "Install the Windows client for desktop gaming, use Android or the web app when you’re away from the PC. We don’t claim every platform Discord covers, we claim the ones Descall ships today.",
+        p: "Install the Windows client for desktop gaming, use the iPhone app or the web app when you’re away from the PC. We don’t claim every platform Discord covers, we claim the ones Descall ships today.",
       },
       {
         h: "Pricing honesty",
@@ -188,7 +188,7 @@ export const NICHE_LANDINGS = {
     sections: [
       {
         h: "Websites like Discord vs installable apps",
-        p: "Descall runs fully in the browser and also ships Windows + Android clients. If you want websites like Discord without forcing every friend to install something heavy first, start on the web, then download.",
+        p: "Descall runs fully in the browser and also has Windows and iPhone apps. If you want websites like Discord without forcing every friend to install something heavy first, start on the web, then download.",
       },
       {
         h: "How to evaluate platforms like Discord",
@@ -206,7 +206,7 @@ export const NICHE_LANDINGS = {
       },
       {
         q: "Is Descall a website like Discord?",
-        a: "Descall is a full web app plus Windows and Android clients, so yes, you can use it like a Discord-style website without installing first.",
+        a: "Descall is a full web app plus Windows and iPhone apps, so yes, you can use it like a Discord-style website without installing first.",
       },
       {
         q: "Where can I compare Discord competitors?",
@@ -249,7 +249,7 @@ export const NICHE_LANDINGS = {
       },
       {
         h: "Checklist for a clean switch",
-        p: "Create accounts → make a group → pin Download for Windows/Android → move voice for 14 days → move your server → decide what remains on Discord.",
+        p: "Create accounts → make a group → pin Download for Windows/iPhone → move voice for 14 days → move your server → decide what remains on Discord.",
       },
     ],
     faq: [

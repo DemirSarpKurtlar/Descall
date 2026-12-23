@@ -113,7 +113,7 @@ export default function CompareDiscordPage({ onSignIn }) {
         <ol className="seo-steps">
           <li>{t("Create a Descall server from a template (or start from scratch) and invite your core squad.")}</li>
           <li>{t("Assign roles and tune channel permissions for staff / announcements.")}</li>
-          <li>{t("Pin the Download link for Windows / Android users.")}</li>
+          <li>{t("Pin the Download link for Windows / iPhone users.")}</li>
           <li>{t("Move nightly voice to Descall for two weeks.")}</li>
           <li>{t("Keep Discord only for bot-heavy communities you still need.")}</li>
         </ol>

@@ -48,11 +48,11 @@ const EXTRA_TR = {
   "Download Descall": "Descall’ı indir",
   "Download Descall for Windows, Free Voice Chat App":
     "Windows için Descall indir, Ücretsiz sesli sohbet",
-  "Get the Windows desktop app, Android builds, or the full web app in your browser.":
-    "Windows masaüstü uygulamasını, Android derlemelerini veya tarayıcıdaki tam web uygulamasını alın.",
+  "Get the Windows desktop app, the iPhone and iPad app, or the full web app in your browser.":
+    "Windows masaüstü uygulamasını, iPhone ve iPad uygulamasını veya tarayıcıdaki tam web uygulamasını alın.",
   "Platforms": "Platformlar",
   "Windows installer for the native desktop client": "Yerel masaüstü istemcisi için Windows kurucusu",
-  "Android APK builds for mobile": "Mobil için Android APK derlemeleri",
+  "iPhone and iPad app on the App Store": "App Store’da iPhone ve iPad uygulaması",
   "Full-featured web app at descall.com, no install required":
     "descall.com’da tam özellikli web uygulaması, kurulum gerekmez",
   "What you get": "Neler var",
@@ -225,9 +225,9 @@ export function homeHero(loc) {
         statusNote:
           "Descall bağımsız bir beta üründür. Temel sohbet, sunucular ve ses, gerçek topluluklarla büyürken ücretsizdir.",
         h1: "Descall: arkadaşlarınla sesli sohbet, sunucular ve ekran paylaşımı",
-        lead: "Descall, arkadaşlarınla konuşman için ücretsiz bir sesli sohbet uygulaması: ses kanalları, ekran paylaşımı ve sunucular. iPhone, Android, Windows ve tarayıcıda aynı hesap.",
+        lead: "Descall, arkadaşlarınla konuşman için ücretsiz bir sesli sohbet uygulaması: ses kanalları, ekran paylaşımı ve sunucular. iPhone, Windows ve tarayıcıda aynı hesap.",
         voiceTitle: "Sohbetin yanında ses",
-        voiceBody: "Ses kanalına sunucu listesinden katıl. Ekranı 1080p paylaş. iPhone, Android, Windows ve tarayıcı aynı hesabı kullanır.",
+        voiceBody: "Ses kanalına sunucu listesinden katıl. Ekranı 1080p paylaş. iPhone, Windows ve tarayıcı aynı hesabı kullanır.",
         serversTitle: "Rol ve kanallı sunucular",
         serversBody: "Şablondan ya da boş bir sunucudan başla. Şablonlarda metin kanalları, ses kanalları ve Yönetici, Moderatör, Üye rolleri vardır.",
         serversPoints: [
@@ -240,7 +240,7 @@ export function homeHero(loc) {
           "Rol, kanal izni, davet ve moderasyonlu Discord tarzı sunucular",
           "Temel iletişimde Nitro duvarı olmadan HD ses/görüntü ve ekran paylaşımı",
           "Bot karmaşası olmadan hazır oyun şablonları",
-          "iPhone, Windows masaüstü, Android ve tam web uygulaması",
+          "iPhone, Windows masaüstü ve tam web uygulaması",
         ],
         core: "Temel özellikler",
         features: [
@@ -267,7 +267,7 @@ export function homeHero(loc) {
           },
           {
             title: "Her cihaz",
-            body: "iPhone, Windows masaüstü, Android ve tam web uygulaması",
+            body: "iPhone, Windows masaüstü ve tam web uygulaması",
           },
         ],
         featureCards: [
@@ -297,9 +297,9 @@ export function homeHero(loc) {
         statusNote:
           "Descall is an independent beta product. Core chat, servers, and voice are free while we grow with real communities.",
         h1: "Descall: voice chat, servers and screen sharing for friends",
-        lead: "Descall is a free voice chat app for you and your friends: voice channels, screen sharing, and servers. One account on iPhone, Android, Windows, and the browser.",
+        lead: "Descall is a free voice chat app for you and your friends: voice channels, screen sharing, and servers. One account on iPhone, Windows, and the browser.",
         voiceTitle: "Voice next to the chat",
-        voiceBody: "Join a voice channel from the server list. Share your screen in 1080p. iPhone, Android, Windows, and the browser use one account.",
+        voiceBody: "Join a voice channel from the server list. Share your screen in 1080p. iPhone, Windows, and the browser use one account.",
         serversTitle: "Servers with roles and channels",
         serversBody: "Start from a template or an empty server. Templates include text channels, voice channels, and roles such as Admin, Moderator, and Member.",
         serversPoints: [
@@ -312,7 +312,7 @@ export function homeHero(loc) {
           "Discord-style servers with roles, channel overrides, invites, and moderation",
           "HD voice/video and screen share without Nitro paywalls on core communication",
           "Gaming templates so squads get set up without bot hell",
-          "iPhone, Windows desktop, Android, and full web app",
+          "iPhone, Windows desktop, and full web app",
         ],
         core: "Core features",
         features: [
@@ -339,7 +339,7 @@ export function homeHero(loc) {
           },
           {
             title: "Every device",
-            body: "iPhone, Windows desktop, Android, and full web app",
+            body: "iPhone, Windows desktop, and full web app",
           },
         ],
         featureCards: [

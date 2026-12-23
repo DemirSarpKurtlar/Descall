@@ -36,7 +36,7 @@ export const FEATURE_GROUPS = [
     items: [
       "Friend presence, activity status, and quick voice with your squad.",
       "Friend requests, online presence, and quick invites so your squad can jump into chat or voice.",
-      "Windows installer plus Android builds, or use the full web app in the browser.",
+      "Windows installer and iPhone app, or use the full web app in the browser.",
       "DesCoin cosmetics stay optional. Chat, servers, voice, and screen share remain free.",
     ],
   },

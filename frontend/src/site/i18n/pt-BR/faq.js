@@ -7,11 +7,11 @@
  * src/i18n/locales/pt-BR.js (loaded only when a lookup misses), then English.
  */
 export default {
-  "Accounts, the Windows and Android downloads, calls, screen share, and what we store.": "Contas, os downloads para Windows e Android, chamadas, compartilhamento de tela e o que armazenamos.",
+  "Accounts, the Windows and iPhone apps, calls, screen share, and what we store.": "Contas, os apps para Windows e iPhone, chamadas, compartilhamento de tela e o que armazenamos.",
   "Descall FAQ | Is It Free? Voice, Screen Share & Apps": "FAQ do Descall | É grátis? Voz, tela compartilhada e apps",
-  "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, Android builds, and a browser app.": "O Descall é um app moderno de mensagens e chamadas com DMs, servidores de verdade, voz/vídeo WebRTC, controles de qualidade do compartilhamento de tela, um cliente para Windows, versões para Android e um app no navegador.",
+  "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, an iPhone and iPad app, and a browser app.": "O Descall é um app moderno de mensagens e chamadas com DMs, servidores de verdade, voz/vídeo WebRTC, controles de qualidade do compartilhamento de tela, um cliente para Windows, um app para iPhone e iPad e um app no navegador.",
   "Descall vs Discord, who should switch?": "Descall vs Discord: quem deveria mudar?",
-  "Descall. It is free, built in Türkiye with a full Turkish interface, and opens from Turkey directly. Servers have voice channels that stay open, and DMs and group chats have voice and video calls and screen share, on Windows, iPhone and iPad, Android and the web.": "O Descall. Ele é gratuito, desenvolvido na Turquia com uma interface completa em turco e abre direto da Turquia. Os servidores têm canais de voz sempre abertos, e as DMs e os chats em grupo têm chamadas de voz e vídeo e compartilhamento de tela, no Windows, iPhone e iPad, Android e na web.",
+  "Descall. It is free, built in Türkiye with a full Turkish interface, and opens from Turkey directly. Servers have voice channels that stay open, and DMs and group chats have voice and video calls and screen share, on Windows, iPhone and iPad, and the web.": "O Descall. Ele é gratuito, desenvolvido na Turquia com uma interface completa em turco e abre direto da Turquia. Os servidores têm canais de voz sempre abertos, e as DMs e os chats em grupo têm chamadas de voz e vídeo e compartilhamento de tela, no Windows, iPhone e iPad e na web.",
   "Do I need an account?": "Preciso de uma conta?",
   "Do server templates include roles?": "Os modelos de servidor incluem cargos?",
   "Does Descall work on iPhone?": "O Descall funciona no iPhone?",
@@ -20,9 +20,9 @@ export default {
   "How do I download the desktop app?": "Como baixo o app para computador?",
   "How do I move my community from Discord?": "Como levo minha comunidade do Discord para o Descall?",
   "How do server invites work?": "Como funcionam os convites de servidor?",
-  "Open the Download page and get the Windows installer. You can also use the full web app in the browser, plus Android APK builds.": "Abra a página de Download e baixe o instalador para Windows. Você também pode usar o app web completo no navegador, além das versões APK para Android.",
+  "Open the Download page and get the Windows installer. You can also use the full web app in the browser, on Android phones too.": "Abra a página de Download e baixe o instalador para Windows. Você também pode usar o app web completo no navegador, inclusive em celulares Android.",
   "Quick answers": "Respostas rápidas",
-  "Quick answers: is Descall free, how calls and screen share work, Windows/Android download, accounts, and privacy.": "Respostas rápidas: se o Descall é grátis, como funcionam chamadas e compartilhamento de tela, download para Windows/Android, contas e privacidade.",
+  "Quick answers: is Descall free, how calls and screen share work, Windows and iPhone apps, accounts, and privacy.": "Respostas rápidas: se o Descall é grátis, como funcionam chamadas e compartilhamento de tela, apps para Windows e iPhone, contas e privacidade.",
   "Rebuild it on Descall. There is no import tool, so start from a server template, map your channels and roles, create an invite link with an expiry and a use limit, and hold the first voice night with your most active members before you invite everyone. The Descall blog has a step-by-step guide.": "Recriando-a no Descall. Não existe ferramenta de importação, então comece com um modelo de servidor, mapeie seus canais e cargos, crie um link de convite com validade e limite de usos e faça a primeira noite de voz com os membros mais ativos antes de convidar todo mundo. O blog do Descall tem um guia passo a passo.",
   "Server members with invite permission can create invite links. Opening an invite lets you preview the server and join after signing in.": "Membros do servidor com permissão de convite podem criar links de convite. Ao abrir um convite, você vê uma prévia do servidor e pode entrar depois de fazer login.",
   "Servers & communities": "Servidores e comunidades",

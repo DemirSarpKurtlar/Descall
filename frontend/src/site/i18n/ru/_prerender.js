@@ -49,7 +49,7 @@ export default {
   "Why teams switch": "Почему команды переходят",
   "You can add a key or a password later in Settings > Security.": "Ключ или пароль можно добавить позже в Настройки > Безопасность.",
   "Your account is open": "Ваш аккаунт открыт",
-  "iPhone, Windows desktop, Android, and full web app": "iPhone, приложение для Windows, Android и полноценная веб-версия",
+  "iPhone, Windows desktop, and full web app": "iPhone, приложение для Windows и полноценная веб-версия",
   "or with your email": "или по email",
   "{count} in the room": "В комнате: {count}",
   "{count} people online": "В сети: {count}",

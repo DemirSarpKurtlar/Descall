@@ -57,7 +57,7 @@ export default function HomePage({ onSignIn, onSignUp }) {
             ) : (
               <>
                 <span className="mkt-hh-lead-long">
-                  {t("Descall is a free voice chat app for you and your friends: voice channels, screen sharing, and servers. One account on iPhone, Android, Windows, and the browser.")}
+                  {t("Descall is a free voice chat app for you and your friends: voice channels, screen sharing, and servers. One account on iPhone, Windows, and the browser.")}
                 </span>
                 <span className="mkt-hh-lead-short">{t("Voice chat, screen sharing, and servers.")}</span>
               </>
@@ -97,9 +97,9 @@ export default function HomePage({ onSignIn, onSignUp }) {
           </div>
           <ul className="mkt-hh-platforms" aria-label={t("Platforms")}>
             <li><IconApple size={16} />iPhone</li>
-            <li><IconAndroid size={16} />Android</li>
             <li><IconWindows size={16} />Windows</li>
             <li><IconBrowser size={16} />Web</li>
+            <li><IconAndroid size={16} />{["Android", t("Coming soon")].join(" · ")}</li>
           </ul>
         </div>
         <ProductFrame kind="chats" priority alt={t("Descall chat, with servers and a voice channel in the same window")}>
@@ -112,7 +112,7 @@ export default function HomePage({ onSignIn, onSignUp }) {
         <div className="mkt-shot-copy">
           <h2>{t("Voice next to the chat")}</h2>
           <p>
-            {t("Join a voice channel from the server list. Share your screen in 1080p. iPhone, Android, Windows, and the browser use one account.")}
+            {t("Join a voice channel from the server list. Share your screen in 1080p. iPhone, Windows, and the browser use one account.")}
           </p>
           <div className="mkt-cta-row" style={{ marginTop: 24 }}>
             <button

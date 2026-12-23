@@ -64,7 +64,7 @@ export default {
   "cat.privacy": "Privacy and KVKK",
   "cat.privacy.desc": "Your data, deleting your account, blocking and reporting.",
   "cat.apps": "Apps",
-  "cat.apps.desc": "Windows, iPhone, Android and the web, notifications and updates.",
+  "cat.apps.desc": "Windows, iPhone and the web, notifications and updates.",
   "cat.other": "Something else",
 
   "topic.empty": "There are no articles in this topic yet.",

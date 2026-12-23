@@ -91,7 +91,7 @@ const SECTION_SYSTEM = {
 const SECTION_NO_VPN = {
   h: "Türkiye’de VPN olmadan çalışır mı?",
   p: [
-    "Evet. Descall Türkiye’de geliştirilir ve descall.com, Windows uygulaması, App Store’daki iPhone ve iPad uygulaması, Android uygulaması ve tarayıcı sürümü Türkiye’den doğrudan açılır; VPN ya da DNS ayarı gerekmez. Sesli ve görüntülü aramalar, doğrudan bağlantının kurulamadığı katı ev, yurt ya da okul ağlarında aktarma sunucularına geçer, bu yüzden çoğu ağdan bağlanabilirsin.",
+    "Evet. Descall Türkiye’de geliştirilir ve descall.com, Windows uygulaması, App Store’daki iPhone ve iPad uygulaması ve tarayıcı sürümü Türkiye’den doğrudan açılır; VPN ya da DNS ayarı gerekmez. Sesli ve görüntülü aramalar, doğrudan bağlantının kurulamadığı katı ev, yurt ya da okul ağlarında aktarma sunucularına geçer, bu yüzden çoğu ağdan bağlanabilirsin.",
   ],
 };
 
@@ -108,7 +108,7 @@ export const TR_LANDINGS = {
     // Breadcrumb / hub-list label.
     short: "Discord alternatifi",
     lead:
-      "Türk yapımı, yerli bir Discord alternatifi mi arıyorsun? Descall, arkadaş grupları, klanlar, sınıflar ve küçük topluluklar için Türkiye’de geliştirilen ücretsiz bir sohbet uygulamasıdır; Türkiye’den VPN gerekmeden açılır ve Windows, iPhone, Android ve tarayıcıda çalışır. Sunucularını roller ve kanallarla kurarsın, sesli ve görüntülü konuşursun, ekranını paylaşırsın ve hazır oyun şablonlarıyla sunucunu dakikalar içinde kurarsın. Temel iletişim için abonelik yoktur; arayüz tamamen Türkçedir.",
+      "Türk yapımı, yerli bir Discord alternatifi mi arıyorsun? Descall, arkadaş grupları, klanlar, sınıflar ve küçük topluluklar için Türkiye’de geliştirilen ücretsiz bir sohbet uygulamasıdır; Türkiye’den VPN gerekmeden açılır ve Windows, iPhone ve tarayıcıda çalışır. Sunucularını roller ve kanallarla kurarsın, sesli ve görüntülü konuşursun, ekranını paylaşırsın ve hazır oyun şablonlarıyla sunucunu dakikalar içinde kurarsın. Temel iletişim için abonelik yoktur; arayüz tamamen Türkçedir.",
     sections: [
       {
         h: "Neden bu kadar çok kişi Discord alternatifi arıyor?",
@@ -133,7 +133,7 @@ export const TR_LANDINGS = {
           "Ekran paylaşımı: kalite ön ayarlarıyla oyun, sunum veya ders paylaşımı",
           "Gürültü azaltma: klavye ve fan sesini bastıran isteğe bağlı mikrofon filtresi",
           "Oyun şablonu: ekip toplama, klip ve scrim kanallarıyla hazır sunucu",
-          "Windows masaüstü uygulaması, App Store’da iPhone ve iPad uygulaması, Android uygulaması ve kurulum gerektirmeyen tarayıcı sürümü",
+          "Windows masaüstü uygulaması, App Store’da iPhone ve iPad uygulaması ve kurulum gerektirmeyen tarayıcı sürümü",
         ],
       },
       {
@@ -158,7 +158,7 @@ export const TR_LANDINGS = {
           "2. Sunucunu kur: boş bir sunucuyla başla ya da Oyun, Arkadaşlar, Topluluk, Ders veya Yayın şablonlarından birini seç. Roller ve kanallar otomatik gelir; isimleri dilediğin gibi değiştir.",
           "3. Arkadaşlarını davet et: davet bağlantısı oluştur ve grup sohbetine at. Bağlantıyı açan kişi sunucuyu önizler ve giriş yaptıktan sonra katılır.",
           "4. İlk sesli akşamı Descall’da yap: alışkanlık sesle taşınır. Bir akşam herkes aynı ses kanalına girdiğinde geçişin en zor kısmı biter.",
-          "5. Masaüstü ve mobil: Windows kullananlar masaüstü uygulamasını, telefondan bağlanacaklar App Store’daki iPhone ve iPad uygulamasını ya da Android uygulamasını kurabilir. Aynı hesap her yerde çalışır.",
+          "5. Masaüstü ve mobil: Windows kullananlar masaüstü uygulamasını, telefondan bağlanacaklar App Store’daki iPhone ve iPad uygulamasını kurabilir; Android telefonlarda uygulama gelene kadar tarayıcı yeterli. Aynı hesap her yerde çalışır.",
         ],
       },
       {
@@ -182,7 +182,7 @@ export const TR_LANDINGS = {
       },
       {
         q: "Descall Türkiye’de çalışıyor mu?",
-        a: "Evet. Descall Türkiye’de geliştirilir; descall.com, Windows uygulaması, iPhone ve iPad uygulaması, Android uygulaması ve tarayıcı sürümü Türkiye’den VPN gerekmeden kullanılabilir.",
+        a: "Evet. Descall Türkiye’de geliştirilir; descall.com, Windows uygulaması, iPhone ve iPad uygulaması ve tarayıcı sürümü Türkiye’den VPN gerekmeden kullanılabilir.",
       },
       {
         q: "Discord sunucumu Descall’a taşıyabilir miyim?",
@@ -194,7 +194,7 @@ export const TR_LANDINGS = {
       },
       {
         q: "Telefonda kullanabilir miyim?",
-        a: "Evet. App Store’da iPhone ve iPad uygulaması (iOS 15 ve üzeri), Android uygulaması (Android 7.0 ve üzeri) var; masaüstünde Windows uygulaması ve tarayıcı sürümü bulunur. iPhone ve iPad başkalarının ekran paylaşımını izleyebilir, kendi ekranını paylaşmak için bilgisayar gerekir.",
+        a: "Evet. App Store’da iPhone ve iPad uygulaması (iOS 15 ve üzeri) var; Android uygulaması yakında, o zamana kadar telefon tarayıcısı yeterli. Masaüstünde Windows uygulaması ve tarayıcı sürümü bulunur. iPhone ve iPad başkalarının ekran paylaşımını izleyebilir, kendi ekranını paylaşmak için bilgisayar gerekir.",
       },
     ],
     related: related("/tr/discord-alternatifi", ["migrate", "program", "teamspeak", "screenProgram", "group", "devices"]),
@@ -207,7 +207,7 @@ export const TR_LANDINGS = {
     // Breadcrumb / hub-list label.
     short: "Türkiye’de geliştirilen sohbet uygulaması",
     lead:
-      "Türk sohbet uygulaması, yani Türk yapımı, Türkçe ve Discord benzeri bir sesli sohbet uygulaması mı arıyorsun? Descall’ı Türkiye’de bağımsız bir geliştirici olan Demir Sarp Kurtlar geliştiriyor. Sunucular, roller, sesli ve görüntülü sohbet ve ekran paylaşımı Türkçe bir arayüzde ve ücretsiz olarak sunuluyor; Windows, iPhone ve iPad, Android ve tarayıcıda aynı hesapla çalışıyor.",
+      "Türk sohbet uygulaması, yani Türk yapımı, Türkçe ve Discord benzeri bir sesli sohbet uygulaması mı arıyorsun? Descall’ı Türkiye’de bağımsız bir geliştirici olan Demir Sarp Kurtlar geliştiriyor. Sunucular, roller, sesli ve görüntülü sohbet ve ekran paylaşımı Türkçe bir arayüzde ve ücretsiz olarak sunuluyor; Windows, iPhone ve iPad ile tarayıcıda aynı hesapla çalışıyor.",
     sections: [
       {
         h: "Türkiye’de geliştirilen bir sohbet uygulamasından ne beklenir?",
@@ -236,7 +236,7 @@ export const TR_LANDINGS = {
           "Birebir ve grup halinde sesli/görüntülü arama",
           "Kalite ön ayarlı ekran paylaşımı",
           "İsteğe bağlı gürültü azaltma",
-          "Windows, iPhone ve iPad (App Store), Android ve tarayıcı; tek hesap",
+          "Windows, iPhone ve iPad (App Store) ve tarayıcı; tek hesap",
           "Yedi dilde arayüz: Türkçe, İngilizce, Almanca, İspanyolca, Fransızca, Portekizce (Brezilya) ve Rusça",
         ],
       },
@@ -302,7 +302,7 @@ export const TR_LANDINGS = {
     kicker: "Sesli sohbet · Ücretsiz",
     h1: "Sesli sohbet uygulaması: arkadaşlarınla ücretsiz, her akşam aynı odada",
     lead:
-      "Descall, arkadaş grupları ve topluluklar için ücretsiz bir sesli sohbet uygulamasıdır. Telefon araması gibi tek seferlik değil, istediğin zaman girip çıkabildiğin kalıcı ses odaları sunar. Sesli ve görüntülü arama, ekran paylaşımı ve gürültü azaltma ücretsizdir; Windows, iPhone ve iPad, Android ve tarayıcıdan aynı hesapla bağlanırsın. Türkiye’de geliştirilir, Türkçedir ve Türkiye’den VPN gerekmeden açılır.",
+      "Descall, arkadaş grupları ve topluluklar için ücretsiz bir sesli sohbet uygulamasıdır. Telefon araması gibi tek seferlik değil, istediğin zaman girip çıkabildiğin kalıcı ses odaları sunar. Sesli ve görüntülü arama, ekran paylaşımı ve gürültü azaltma ücretsizdir; Windows, iPhone ve iPad ile tarayıcıdan aynı hesapla bağlanırsın. Türkiye’de geliştirilir, Türkçedir ve Türkiye’den VPN gerekmeden açılır.",
     sections: [
       {
         h: "Sesli sohbet uygulamasından ne beklemeli?",
@@ -328,7 +328,7 @@ export const TR_LANDINGS = {
           "İsteğe bağlı gürültü azaltma (klavye, fan, arka plan sesi)",
           "Konuşan kişi göstergesi, susturma ve sağırlaştırma",
           "Rol bazlı kanal izinleri: belirli ses odalarını sadece belirli rollere aç",
-          "Windows masaüstü uygulaması, iPhone ve iPad uygulaması, Android uygulaması ve tarayıcı sürümü",
+          "Windows masaüstü uygulaması, iPhone ve iPad uygulaması ve tarayıcı sürümü",
           "Hepsi ücretsiz; abonelik gerekmez",
         ],
       },
@@ -361,7 +361,7 @@ export const TR_LANDINGS = {
       {
         h: "Hemen başla",
         p: [
-          "Ücretsiz hesap aç, bir sunucu oluştur ve davet bağlantısını arkadaşlarına gönder. Kurulum istemeyenler tarayıcıdan, Windows kullananlar masaüstü uygulamasından, telefondan bağlanmak isteyenler iPhone ve iPad ya da Android uygulamasından katılabilir. İlk ses kanalına girmen bir dakikadan kısa sürer.",
+          "Ücretsiz hesap aç, bir sunucu oluştur ve davet bağlantısını arkadaşlarına gönder. Kurulum istemeyenler tarayıcıdan, Windows kullananlar masaüstü uygulamasından, telefondan bağlanmak isteyenler iPhone ve iPad uygulamasından katılabilir. İlk ses kanalına girmen bir dakikadan kısa sürer.",
         ],
       },
     ],
@@ -380,7 +380,7 @@ export const TR_LANDINGS = {
       },
       {
         q: "Telefondan sesli sohbete katılabilir miyim?",
-        a: "Evet. App Store’daki iPhone ve iPad uygulamasıyla, Android uygulamasıyla ya da telefon tarayıcısından ses kanallarına katılabilirsin. Telefon uygulamaları arka plana alındığında ses bağlantısını sürdürür.",
+        a: "Evet. App Store’daki iPhone ve iPad uygulamasıyla ya da Android dahil telefon tarayıcısından ses kanallarına katılabilirsin. Telefon uygulamaları arka plana alındığında ses bağlantısını sürdürür.",
       },
     ],
     related: related("/tr/sesli-sohbet-uygulamasi", ["group", "program", "screenProgram", "voice", "mic", "devices"]),
@@ -427,7 +427,7 @@ export const TR_LANDINGS = {
         h: "Arkadaşlarınla iletişimde kalmak için seçenekler",
         p: [
           "Sadece mesajlaşma yeterliyse WhatsApp veya Telegram grupları iş görür. Kalıcı ses odaları, roller ve kanallarla düzenli bir sunucu, ve ekran paylaşımı istiyorsan Descall gibi Discord tarzı bir uygulama daha uygun olur.",
-          "Descall Türkiye’de geliştirilir, Türkiye’den doğrudan erişilebilir ve şunları ücretsiz sunar: sunucular, roller ve kanal izinleri, hazır şablonlar, sesli ve görüntülü arama, kalite ön ayarlı ekran paylaşımı, gürültü azaltma, hazır oyun şablonları. Windows, iPhone ve iPad, Android ve tarayıcıdan kullanılabilir.",
+          "Descall Türkiye’de geliştirilir, Türkiye’den doğrudan erişilebilir ve şunları ücretsiz sunar: sunucular, roller ve kanal izinleri, hazır şablonlar, sesli ve görüntülü arama, kalite ön ayarlı ekran paylaşımı, gürültü azaltma, hazır oyun şablonları. Windows, iPhone ve iPad ile tarayıcıdan kullanılabilir.",
         ],
       },
       {
@@ -469,13 +469,13 @@ export const TR_LANDINGS = {
       {
         h: "Nasıl değerlendirdik?",
         p: [
-          "Her uygulamayı Discord’un en çok kullanılan beş işine göre değerlendirdik: kalıcı ses odaları, grup mesajlaşma, sunucu/kanal/rol yapısı, ekran paylaşımı ve hazır sunucu şablonları. Bunlara fiyat, Türkçe arayüz, Türkiye’den erişim ve platform desteğini (Windows, iPhone, Android, tarayıcı) ekledik. Özellik bilgileri, uygulamaların genel ve uzun süredir bilinen yeteneklerine dayanıyor; fiyat ve özellik ayrıntıları zamanla değişebilir, karar vermeden önce resmi sitelerini kontrol etmeni öneririz.",
+          "Her uygulamayı Discord’un en çok kullanılan beş işine göre değerlendirdik: kalıcı ses odaları, grup mesajlaşma, sunucu/kanal/rol yapısı, ekran paylaşımı ve hazır sunucu şablonları. Bunlara fiyat, Türkçe arayüz, Türkiye’den erişim ve platform desteğini (Windows, iPhone, tarayıcı) ekledik. Özellik bilgileri, uygulamaların genel ve uzun süredir bilinen yeteneklerine dayanıyor; fiyat ve özellik ayrıntıları zamanla değişebilir, karar vermeden önce resmi sitelerini kontrol etmeni öneririz.",
         ],
       },
       {
         h: "Descall",
         p: [
-          "Güçlü yanları: Discord’a en yakın yapı. Sunucular, kategoriler, yazı/ses/sahne kanalları, rol hiyerarşisi ve kanal izinleri, hazır şablonlar, davet bağlantıları ve yerleşik moderasyon var. Sesli/görüntülü arama, kalite ön ayarlı ekran paylaşımı, gürültü azaltma ve hazır oyun şablonları ücretsiz. Türkiye’de geliştiriliyor, Türkçe arayüzü var, Türkiye’den doğrudan erişiliyor. Windows, iPhone ve iPad, Android ve tarayıcıda çalışıyor.",
+          "Güçlü yanları: Discord’a en yakın yapı. Sunucular, kategoriler, yazı/ses/sahne kanalları, rol hiyerarşisi ve kanal izinleri, hazır şablonlar, davet bağlantıları ve yerleşik moderasyon var. Sesli/görüntülü arama, kalite ön ayarlı ekran paylaşımı, gürültü azaltma ve hazır oyun şablonları ücretsiz. Türkiye’de geliştiriliyor, Türkçe arayüzü var, Türkiye’den doğrudan erişiliyor. Windows, iPhone ve iPad ile tarayıcıda çalışıyor.",
           "Zayıf yanları: Discord’un bot pazarı ve entegrasyon ekosistemi yok. Beta aşamasında olduğu için zaman zaman hatalarla karşılaşılabilir. Çok büyük, herkese açık topluluklar için tasarlanmadı; arkadaş grupları, klanlar ve küçük‑orta topluluklar için en iyi sonucu verir. Tüm mesaj geçmişi için varsayılan uçtan uca şifreleme iddiası yok.",
           "Kimin için: Discord’daki sunucu + ses + ekran paylaşımı alışkanlığını korumak isteyen arkadaş grupları, oyun klanları ve öğrenci toplulukları.",
         ],
@@ -606,7 +606,7 @@ const EXTRA = {
     faq: [
       {
         q: "Descall’ı kullanmak için VPN gerekir mi?",
-        a: "Hayır. Descall Türkiye’de geliştirilir ve web sitesi, Windows, iPhone, iPad ve Android uygulamaları Türkiye’den doğrudan açılır.",
+        a: "Hayır. Descall Türkiye’de geliştirilir ve web sitesi, Windows, iPhone ve iPad uygulamaları Türkiye’den doğrudan açılır.",
       },
       {
         q: "Descall güvenli mi?",
@@ -628,7 +628,7 @@ const EXTRA = {
         h: "Gündelik kullanımda Descall",
         p: [
           "Akşam saatlerinde arkadaşlarınla sunucundaki “Sohbet” ses kanalına girersin; kimin konuştuğunu görürsün, biri oyundaki bir anı göstermek istediğinde ekranını paylaşır. Gün içinde DM’lerden yazışır, grup sohbetinde link ve görsel paylaşırsın. Hafta sonu klan maçı varsa duyuru kanalından herkese haber verirsin.",
-          "Okul döneminde aynı sunucuda bir “Ders” kategorisi açıp çalışma odası kurabilir, sınav öncesi birlikte soru çözerken ekran paylaşabilirsin. Bunların hepsi tek uygulamada ve tek hesapla olur; Windows’ta masaüstü uygulaması, telefonda iPhone ya da Android uygulaması veya herhangi bir bilgisayarda tarayıcı sürümüyle.",
+          "Okul döneminde aynı sunucuda bir “Ders” kategorisi açıp çalışma odası kurabilir, sınav öncesi birlikte soru çözerken ekran paylaşabilirsin. Bunların hepsi tek uygulamada ve tek hesapla olur; Windows’ta masaüstü uygulaması, telefonda iPhone uygulaması veya herhangi bir bilgisayarda tarayıcı sürümüyle.",
         ],
       },
       {
@@ -650,7 +650,7 @@ const EXTRA = {
     faq: [
       {
         q: "Türk sohbet uygulaması Descall’ı kullanmak için VPN gerekir mi?",
-        a: "Hayır. Descall Türkiye’de geliştirilir; web sitesi, Windows, iPhone, iPad ve Android uygulamaları Türkiye’den doğrudan açılır.",
+        a: "Hayır. Descall Türkiye’de geliştirilir; web sitesi, Windows, iPhone ve iPad uygulamaları Türkiye’den doğrudan açılır.",
       },
       {
         q: "Descall ücretsiz mi?",
@@ -658,7 +658,7 @@ const EXTRA = {
       },
       {
         q: "Descall hangi cihazlarda çalışıyor?",
-        a: "Windows masaüstü uygulaması (Windows 10 ve 11, 64 bit), App Store’da iPhone ve iPad uygulaması (iOS 15 ve üzeri), Android uygulaması (Android 7.0 ve üzeri) ve kurulum gerektirmeyen tarayıcı sürümü var. Aynı hesapla hepsinden bağlanabilirsin.",
+        a: "Windows masaüstü uygulaması (Windows 10 ve 11, 64 bit), App Store’da iPhone ve iPad uygulaması (iOS 15 ve üzeri) ve kurulum gerektirmeyen tarayıcı sürümü var. Aynı hesapla hepsinden bağlanabilirsin.",
       },
     ],
   },
@@ -786,7 +786,7 @@ const EXTRA2 = {
   "/tr/turk-sohbet-uygulamasi": {
     h: "Discord kullanıcılarının en çok sorduğu üç şey",
     p: [
-      "“Arkadaşlarım da gelecek mi?” Geçişin en zor kısmı bu. Descall’da kayıt ücretsiz ve tarayıcıdan bir dakikada yapılabildiği için arkadaşlarından bir şey kurmalarını istemek zorunda değilsin; davet bağlantısını göndermen yeterli. Masaüstü, iPhone ya da Android uygulamasını sonradan, isteyen kurar.",
+      "“Arkadaşlarım da gelecek mi?” Geçişin en zor kısmı bu. Descall’da kayıt ücretsiz ve tarayıcıdan bir dakikada yapılabildiği için arkadaşlarından bir şey kurmalarını istemek zorunda değilsin; davet bağlantısını göndermen yeterli. Masaüstü ya da iPhone uygulamasını sonradan, isteyen kurar.",
       "“Sunucumu sıfırdan mı kuracağım?” Boş bir sunucuyla da başlayabilirsin, ama şablonlar işin büyük kısmını yapar. Oyun, Topluluk, Ders, Arkadaşlar ve Yayın şablonları rolleri, kategorileri ve kanalları hazır getirir; sen sadece isimleri ve izinleri kendine göre düzenlersin.",
       "“Ses kalitesi nasıl?” Descall sesi ve görüntüyü WebRTC ile taşır; zor ağlarda bağlantı kurulabilmesi için TURN sunucuları kullanılır. Kulaklık ve isteğe bağlı gürültü azaltma ile çoğu grup ilk akşamdan farkı hissetmez. Bir sorun yaşarsan geri bildirim göndermen, sorunun hızlı çözülmesine yardımcı olur.",
     ],

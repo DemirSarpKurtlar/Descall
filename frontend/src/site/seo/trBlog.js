@@ -50,7 +50,7 @@ export const TR_BLOG_BODIES = {
       },
       {
         h: "Direnenleri ikna etmek",
-        p: "Her grupta bir uygulama daha kurmak istemeyen biri vardır. Ona web bağlantısını, yani descall.com/app adresini gönder; bir dakika içinde tarayıcıdan aramaya katılabilsin. iPhone, iPad veya Android kullanan arkadaşlar mobil uygulamayı sonra kurabilir; uzun oturumlar için de Windows uygulaması var. Grubunda Türkiye’de yaşayan biri varsa: haberlere göre Discord’a Türkiye’den erişim 9 Ekim 2024’te mahkeme kararıyla engellendi (durum değişmiş olabilir; tarihli kaynaklar “Discord açıldı mı?” sayfasında). Descall, o arkadaşının belki de ihtiyaç duyduğu dolambaçlı çözümleri ortadan kaldırıyor.",
+        p: "Her grupta bir uygulama daha kurmak istemeyen biri vardır. Ona web bağlantısını, yani descall.com/app adresini gönder; bir dakika içinde tarayıcıdan aramaya katılabilsin. iPhone veya iPad kullanan arkadaşlar mobil uygulamayı sonra kurabilir; uzun oturumlar için de Windows uygulaması var. Grubunda Türkiye’de yaşayan biri varsa: haberlere göre Discord’a Türkiye’den erişim 9 Ekim 2024’te mahkeme kararıyla engellendi (durum değişmiş olabilir; tarihli kaynaklar “Discord açıldı mı?” sayfasında). Descall, o arkadaşının belki de ihtiyaç duyduğu dolambaçlı çözümleri ortadan kaldırıyor.",
       },
       {
         h: "İptali kendi takviminle yap",

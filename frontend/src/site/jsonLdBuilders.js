@@ -109,7 +109,7 @@ export function buildSoftwareApplicationLd() {
     "@id": APP_ID,
     name: SITE_NAME,
     applicationCategory: "CommunicationApplication",
-    operatingSystem: "Windows, iOS, iPadOS, Android, Web",
+    operatingSystem: "Windows, iOS, iPadOS, Web",
     url: absoluteUrl("/"),
     downloadUrl: [absoluteUrl("/download"), APP_STORE_URL],
     installUrl: APP_STORE_URL,
@@ -248,7 +248,7 @@ export function buildDiscordAlternativeAppLd(path = "/discord-alternative") {
       "Group voice and video calls",
       "Screen share",
       "Windows desktop app",
-      "Android APK",
+      "iPhone and iPad app",
     ],
   };
 }

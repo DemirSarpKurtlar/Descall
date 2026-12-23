@@ -2054,7 +2054,7 @@ Descall bağımsız bir uygulama olduğu için Windows SmartScreen kurulum dosya
 
 ## Diğer cihazlar
 
-- iPhone uygulamasını App Store''dan, Android uygulamasını indirme sayfasındaki bağlantıdan alabilirsin.
+- iPhone ve iPad uygulamasını App Store''dan alabilirsin. Android uygulaması yakında; o zamana kadar telefonunun tarayıcısında descall.com/app adresini aç.
 - macOS ve Linux için masaüstü uygulaması yok; o bilgisayarlarda Descall''ı tarayıcıdan kullan.', array['windows', 'indir', 'kurulum', 'smartscreen', 'masaüstü uygulaması', 'exe']::text[], 1, '2026-12-07T00:00:00.000Z') on conflict do nothing;
 insert into public.help_article_translations (article_id, locale, title, summary, body, keywords, source_rev, updated_at) values ('308dfbab-0dc9-5d06-8315-985b47d71f18', 'en', 'Downloading the Windows app and the SmartScreen warning', 'Download the installer from descall.com; SmartScreen may ask you to confirm it the first time.', 'The Descall Windows app gives you steadier voice than a browser, push to talk and screen sharing with sound. It updates itself.
 
@@ -2075,7 +2075,7 @@ Because Descall is an independent app, Windows SmartScreen may ask you to confir
 
 ## Other devices
 
-- Get the iPhone app from the App Store and the Android app from the link on the download page.
+- Get the iPhone and iPad app from the App Store. The Android app is on its way; until then, open descall.com/app in your phone''s browser.
 - There is no desktop app for macOS or Linux; use Descall in a browser on those computers.', array['windows', 'download', 'install', 'smartscreen', 'desktop app', 'exe']::text[], 1, '2026-12-07T00:00:00.000Z') on conflict do nothing;
 insert into public.help_article_translations (article_id, locale, title, summary, body, keywords, source_rev, updated_at) values ('308dfbab-0dc9-5d06-8315-985b47d71f18', 'de', 'Windows-App herunterladen und die SmartScreen-Warnung', 'Lade das Installationsprogramm von descall.com; SmartScreen fragt beim ersten Mal eventuell nach einer Bestätigung.', 'Die Descall-App für Windows bietet stabileren Ton als der Browser, Push-to-Talk und Bildschirmübertragung mit Ton. Sie aktualisiert sich selbst.
 
@@ -2096,7 +2096,7 @@ Weil Descall eine unabhängige App ist, fragt Windows SmartScreen beim ersten Ma
 
 ## Andere Geräte
 
-- Die iPhone-App bekommst du im App Store, die Android-App über den Link auf der Download-Seite.
+- Die App für iPhone und iPad bekommst du im App Store. Die Android-App ist unterwegs; bis dahin öffnest du descall.com/app im Browser deines Handys.
 - Für macOS und Linux gibt es keine Desktop-App; nutze Descall dort im Browser.', array['windows', 'herunterladen', 'installieren', 'smartscreen', 'desktop-app', 'exe']::text[], 1, '2026-12-07T00:00:00.000Z') on conflict do nothing;
 insert into public.help_article_translations (article_id, locale, title, summary, body, keywords, source_rev, updated_at) values ('308dfbab-0dc9-5d06-8315-985b47d71f18', 'es', 'Descargar la app de Windows y el aviso de SmartScreen', 'Descarga el instalador desde descall.com; SmartScreen puede pedirte que lo confirmes la primera vez.', 'La app de Descall para Windows ofrece un sonido más estable que el navegador, pulsar para hablar y compartir pantalla con sonido. Se actualiza sola.
 
@@ -2117,7 +2117,7 @@ Como Descall es una app independiente, Windows SmartScreen puede pedirte que con
 
 ## Otros dispositivos
 
-- Consigue la app de iPhone en el App Store y la de Android con el enlace de la página de descarga.
+- Consigue la app para iPhone y iPad en el App Store. La app para Android está en camino; mientras tanto, abre descall.com/app en el navegador del teléfono.
 - No hay app de escritorio para macOS ni Linux; usa Descall en el navegador en esos ordenadores.', array['windows', 'descargar', 'instalar', 'smartscreen', 'app de escritorio', 'exe']::text[], 1, '2026-12-07T00:00:00.000Z') on conflict do nothing;
 insert into public.help_article_translations (article_id, locale, title, summary, body, keywords, source_rev, updated_at) values ('308dfbab-0dc9-5d06-8315-985b47d71f18', 'fr', 'Télécharger l''application Windows et l''avertissement SmartScreen', 'Télécharge le programme d''installation sur descall.com ; SmartScreen peut demander une confirmation la première fois.', 'L''application Descall pour Windows offre un son plus stable qu''un navigateur, le push-to-talk et le partage d''écran avec le son. Elle se met à jour toute seule.
 
@@ -2138,7 +2138,7 @@ Comme Descall est une application indépendante, Windows SmartScreen peut te dem
 
 ## Autres appareils
 
-- L''application iPhone est sur l''App Store, l''application Android via le lien de la page de téléchargement.
+- L''application iPhone et iPad est sur l''App Store. L''application Android arrive ; d''ici là, ouvre descall.com/app dans le navigateur de ton téléphone.
 - Il n''y a pas d''application de bureau pour macOS ni Linux ; utilise Descall dans un navigateur sur ces ordinateurs.', array['windows', 'télécharger', 'installer', 'smartscreen', 'application de bureau', 'exe']::text[], 1, '2026-12-07T00:00:00.000Z') on conflict do nothing;
 insert into public.help_article_translations (article_id, locale, title, summary, body, keywords, source_rev, updated_at) values ('308dfbab-0dc9-5d06-8315-985b47d71f18', 'pt-BR', 'Como baixar o app para Windows e o aviso do SmartScreen', 'Baixe o instalador em descall.com; o SmartScreen pode pedir confirmação na primeira vez.', 'O app do Descall para Windows tem som mais estável que o navegador, apertar para falar e transmissão de tela com som. Ele se atualiza sozinho.
 
@@ -2159,7 +2159,7 @@ Como o Descall é um app independente, o Windows SmartScreen pode pedir que voc�
 
 ## Outros dispositivos
 
-- O app para iPhone está na App Store, e o app para Android pelo link da página de download.
+- O app para iPhone e iPad está na App Store. O app para Android está a caminho; até lá, abra descall.com/app no navegador do celular.
 - Não existe app para desktop no macOS nem no Linux; nesses computadores, use o Descall no navegador.', array['windows', 'baixar', 'instalar', 'smartscreen', 'app para desktop', 'exe']::text[], 1, '2026-12-07T00:00:00.000Z') on conflict do nothing;
 insert into public.help_article_translations (article_id, locale, title, summary, body, keywords, source_rev, updated_at) values ('308dfbab-0dc9-5d06-8315-985b47d71f18', 'ru', 'Как скачать приложение для Windows и предупреждение SmartScreen', 'Скачай установщик на descall.com; SmartScreen может попросить подтверждение при первом запуске.', 'Приложение Descall для Windows даёт более стабильный звук, чем браузер, режим рации и демонстрацию экрана со звуком. Оно обновляется само.
 
@@ -2180,7 +2180,7 @@ Descall — независимое приложение, поэтому при �
 
 ## Другие устройства
 
-- Приложение для iPhone есть в App Store, для Android — по ссылке на странице загрузки.
+- Приложение для iPhone и iPad есть в App Store. Приложение для Android уже в пути; а пока открой descall.com/app в браузере телефона.
 - Приложения для macOS и Linux нет; на этих компьютерах используй Descall в браузере.', array['windows', 'скачать', 'установить', 'smartscreen', 'приложение для компьютера', 'exe']::text[], 1, '2026-12-07T00:00:00.000Z') on conflict do nothing;
 insert into public.help_article_translations (article_id, locale, title, summary, body, keywords, source_rev, updated_at) values ('a4138b1d-48bd-541e-8870-bbc953946357', 'tr', 'Bildirimler gelmiyor', 'Cihaz izinlerini, Descall bildirim ayarlarını ve sohbet bazında sessize alma seçeneklerini kontrol et.', 'Mesaj ya da arama bildirimleri gelmiyorsa nedeni çoğu zaman bir izin ya da sessize alınmış bir sohbettir.
 

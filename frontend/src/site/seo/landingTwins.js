@@ -196,7 +196,7 @@ export function compareTwin(loc, pathname) {
       `${steps([
         t("Create a Descall server from a template (or start from scratch) and invite your core squad."),
         t("Assign roles and tune channel permissions for staff / announcements."),
-        t("Pin the Download link for Windows / Android users."),
+        t("Pin the Download link for Windows / iPhone users."),
         t("Move nightly voice to Descall for two weeks."),
         t("Keep Discord only for bot-heavy communities you still need."),
       ])}<p class="seo-tl-note"><a href="${esc(mirror("/blog/leave-nitro-keep-voice-chat"))}">${esc(t("Read the full migration guide"))}</a></p>`
@@ -234,7 +234,7 @@ export function compareTwin(loc, pathname) {
 }
 
 const ALTERNATIVE_OPTIONS = [
-  { name: "Descall", blurb: "Best free Discord alternative for friend groups: chat, voice, video, screen share, Windows + Android.", href: "/discord-alternative", highlight: true },
+  { name: "Descall", blurb: "Best free Discord alternative for friend groups: chat, voice, video, screen share, Windows + iPhone.", href: "/discord-alternative", highlight: true },
   { name: "Discord", blurb: "Still the default for huge communities and bots. Heavy for small groups that only need calls and a small server.", href: "/compare/discord" },
   { name: "Guilded", blurb: "Servers + calendars with a gaming tilt. More structure than friend DMs need; Descall stays lighter for daily voice.", href: "/best-discord-alternative-for-gamers" },
   { name: "TeamSpeak / Mumble", blurb: "Voice-first classics. Weak for modern chat, presence, and mobile.", href: "/best-discord-alternative-for-gamers" },
@@ -334,7 +334,7 @@ export function discordAlternativeTwin(loc, pathname) {
           "Advanced templates (gaming, community…)",
           "Free chat, voice, video, and screen share",
           "Ready-made gaming server templates",
-          "Windows desktop + web + Android",
+          "Windows desktop + web + iPhone",
           "Cosmetics via DesCoin, core stays free",
         ].map((x) => t(x))
       )}`

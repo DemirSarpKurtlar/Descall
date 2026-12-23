@@ -392,7 +392,7 @@ Como Descall es una app independiente, Windows SmartScreen puede pedirte que con
 
 ## Otros dispositivos
 
-- Consigue la app de iPhone en el App Store y la de Android con el enlace de la página de descarga.
+- Consigue la app para iPhone y iPad en el App Store. La app para Android está en camino; mientras tanto, abre descall.com/app en el navegador del teléfono.
 - No hay app de escritorio para macOS ni Linux; usa Descall en el navegador en esos ordenadores.`,
   },
 

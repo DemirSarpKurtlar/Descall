@@ -44,7 +44,7 @@ export const BLOG_BODIES = {
       },
       {
         h: "Getting the holdouts on board",
-        p: "Every group has one person who will not install another app. Send them the web link, descall.com/app, so they can join the call from a browser in a minute. Friends on iPhone, iPad or Android can install the mobile app later, and the Windows app is there for long sessions. If someone in your group lives in Türkiye, where public reports describe Discord as blocked by a court order since 9 October 2024 (the situation may have changed; our Turkish page “Discord açıldı mı?” lists the dated sources), Descall also removes the workarounds they may have needed.",
+        p: "Every group has one person who will not install another app. Send them the web link, descall.com/app, so they can join the call from a browser in a minute. Friends on iPhone or iPad can install the mobile app later, and the Windows app is there for long sessions. If someone in your group lives in Türkiye, where public reports describe Discord as blocked by a court order since 9 October 2024 (the situation may have changed; our Turkish page “Discord açıldı mı?” lists the dated sources), Descall also removes the workarounds they may have needed.",
       },
       {
         h: "Cancel on your own schedule",
@@ -60,7 +60,7 @@ export const BLOG_BODIES = {
       },
       {
         h: "Descall: free voice, video and servers for friend groups",
-        p: "Descall is the closest match if you want what most groups use Discord for, without a subscription. You get DMs, group chats, servers with roles and permissions, text, voice and stage channels, group voice and video calls and screen share with quality presets. It runs on Windows, iPhone and iPad, Android and the web, in Turkish and English, and it works in Turkey. Its limits are real: it is smaller and newer, has no bot marketplace and no big public server discovery. It fits friend groups, gaming squads and small to medium communities best.",
+        p: "Descall is the closest match if you want what most groups use Discord for, without a subscription. You get DMs, group chats, servers with roles and permissions, text, voice and stage channels, group voice and video calls and screen share with quality presets. It runs on Windows, iPhone and iPad, and the web, in Turkish and English, and it works in Turkey. Its limits are real: it is smaller and newer, has no bot marketplace and no big public server discovery. It fits friend groups, gaming squads and small to medium communities best.",
       },
       {
         h: "TeamSpeak: voice first, with your own server",

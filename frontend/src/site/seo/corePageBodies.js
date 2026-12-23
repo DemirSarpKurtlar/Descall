@@ -169,7 +169,7 @@ export function corePageBody(path) {
       <h1>${escapeHtml(copy.h1)}</h1>
       <p class="seo-hh-lead"><span class="seo-hh-lead-long">${escapeHtml(copy.lead)}</span><span class="seo-hh-lead-short">${escapeHtml(tc("Voice chat, screen sharing, and servers."))}</span></p>
       <p class="seo-hh-cta"><a class="seo-hh-btn is-primary" href="${homeHref(loc)}?auth=register" rel="nofollow" data-hydrate data-auth="register">${escapeHtml(n.startFree)}</a><a class="seo-hh-btn is-secondary" href="${h("/download")}">${twinIcon("Windows", 18)}${escapeHtml(tc("Download the desktop app"))}</a></p>
-      <ul class="seo-hh-platforms"><li>${twinIcon("Apple", 16)}iPhone</li><li>${twinIcon("Android", 16)}Android</li><li>${twinIcon("Windows", 16)}Windows</li><li>${twinIcon("Browser", 16)}Web</li></ul>
+      <ul class="seo-hh-platforms"><li>${twinIcon("Apple", 16)}iPhone</li><li>${twinIcon("Windows", 16)}Windows</li><li>${twinIcon("Browser", 16)}Web</li><li>${twinIcon("Android", 16)}${escapeHtml(["Android", tc("Coming soon")].join(" · "))}</li></ul>
     </div>
     <figure class="seo-pf"><div class="seo-pf-glass"><picture><source media="(max-width: 768px)" type="image/avif" srcset="/brand/previews/hero-ios-chats-480.avif 480w, /brand/previews/hero-ios-chats.avif 780w" sizes="min(220px, 60vw)" width="780" height="1688" /><source media="(max-width: 768px)" srcset="/brand/previews/hero-ios-chats-480.webp 480w, /brand/previews/hero-ios-chats.webp 780w" sizes="min(220px, 60vw)" width="780" height="1688" /><source type="image/avif" srcset="/brand/previews/hero-desktop-dm.avif" /><img class="seo-pf-screen" src="/brand/previews/hero-desktop-dm.webp" width="1440" height="900" alt="${escapeHtml(tc("Descall chat, with servers and a voice channel in the same window"))}" fetchpriority="high" decoding="async" /></picture></div>${deddyHtml("wave", "hero", { eager: true })}</figure>
   </section>
@@ -232,7 +232,7 @@ export function corePageBody(path) {
     case "/compare/discord":
       return landingTwinMain(compareTwin(loc, path), brandBlock(loc), navBlock(loc));
 
-    case "/discord-alternative-turkey": return `\n<main> ${brandBlock(loc)} <h1>Türkiye için en iyi Discord alternatifi: Descall</h1> <p>Discord alternatifi, muadili veya benzeri uygulama mı arıyorsun? Descall: ücretsiz sohbet, sesli arama ve ekran paylaşımı. Türkçe arayüz.</p> ${ctaRow("/download", "Windows / Android indir")}
+    case "/discord-alternative-turkey": return `\n<main> ${brandBlock(loc)} <h1>Türkiye için en iyi Discord alternatifi: Descall</h1> <p>Discord alternatifi, muadili veya benzeri uygulama mı arıyorsun? Descall: ücretsiz sohbet, sesli arama ve ekran paylaşımı. Türkçe arayüz.</p> ${ctaRow("/download", "Windows / iPhone indir")}
   <h2>Neden Türkiye’de Discord alternatifi aranıyor?</h2>
   <p>Nitro baskısı, ağır arayüz ve bot karmaşası istemeyen gruplar daha hafif bir uygulama arıyor. Descall klan, sınıf ve oyuncu toplulukları için tasarlandı.</p>
   <p><a href="/discord-alternative">English hub</a> · <a href="/alternatives">Alternatives list</a> · <a href="/tr">Türkçe ana sayfa</a></p>

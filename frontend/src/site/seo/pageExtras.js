@@ -64,7 +64,7 @@ export const PAGE_EXTRAS = {
       {
         h: "What Descall is",
         p: [
-          "Descall is a free chat and calling app for friend groups, gaming squads, study groups, and small communities. It combines direct messages, group chats, and Discord-style servers with voice channels, video calls, and screen sharing, in one account that works on Windows, iPhone and iPad, Android, and in the browser.",
+          "Descall is a free chat and calling app for friend groups, gaming squads, study groups, and small communities. It combines direct messages, group chats, and Discord-style servers with voice channels, video calls, and screen sharing, in one account that works on Windows, iPhone and iPad, and in the browser.",
           "It is built and owned by Demir Sarp Kurtlar, an independent developer in Turkey, and it is currently in beta. Core communication is free: calls, screen share and servers do not need a membership. Descall+ and Descall Ultra are optional memberships that add extra tools, most of them in the desktop app, such as mini mode, global shortcuts and audio controls. Cosmetics in the shop are optional and paid with DesCoin you earn in the app.",
         ],
       },
@@ -118,7 +118,7 @@ export const PAGE_EXTRAS = {
       {
         h: "Descall nedir?",
         p: [
-          "Descall; arkadaş grupları, oyun ekipleri, ders grupları ve küçük topluluklar için ücretsiz bir sohbet ve arama uygulamasıdır. Özel mesajları, grup sohbetlerini ve Discord tarzı sunucuları; ses kanalları, görüntülü arama ve ekran paylaşımıyla tek bir hesapta birleştirir. Windows, iPhone ve iPad, Android ve tarayıcıda çalışır.",
+          "Descall; arkadaş grupları, oyun ekipleri, ders grupları ve küçük topluluklar için ücretsiz bir sohbet ve arama uygulamasıdır. Özel mesajları, grup sohbetlerini ve Discord tarzı sunucuları; ses kanalları, görüntülü arama ve ekran paylaşımıyla tek bir hesapta birleştirir. Windows, iPhone ve iPad ile tarayıcıda çalışır.",
           "Descall’ı Türkiye’de bağımsız bir geliştirici olan Demir Sarp Kurtlar geliştiriyor ve uygulama şu an beta aşamasında. Temel iletişim ücretsiz: aramalar, ekran paylaşımı ve sunucular için üyelik gerekmez. Descall+ ve Descall Ultra, çoğu masaüstü uygulamasında çalışan mini mod, genel kısayollar ve ses araçları gibi ek özellikler sunan isteğe bağlı üyelikler. Mağazadaki kozmetikler de isteğe bağlı ve uygulamada kazandığın DesCoin ile alınıyor.",
         ],
       },
@@ -156,7 +156,7 @@ export const PAGE_EXTRAS = {
       {
         h: "Türkiye’de VPN olmadan çalışır mı?",
         p: [
-          "Evet. Descall Türkiye’de geliştirilir; web sitesi, Windows, iPhone, iPad ve Android uygulamaları Türkiye’den doğrudan açılır, VPN ya da DNS ayarı gerekmez. Doğrudan bağlantının kurulamadığı katı ağlarda aramalar aktarma sunucularına geçer.",
+          "Evet. Descall Türkiye’de geliştirilir; web sitesi, Windows, iPhone ve iPad uygulamaları Türkiye’den doğrudan açılır, VPN ya da DNS ayarı gerekmez. Doğrudan bağlantının kurulamadığı katı ağlarda aramalar aktarma sunucularına geçer.",
         ],
       },
       {
@@ -225,7 +225,7 @@ export const PAGE_EXTRAS = {
       {
         h: "Platforms",
         p: [
-          "Windows desktop app, iPhone and iPad from the App Store, Android, and a full web app at descall.com/app that needs no install. One account works everywhere and your messages sync between devices.",
+          "Windows desktop app, iPhone and iPad from the App Store, and a full web app at descall.com/app that needs no install. One account works everywhere and your messages sync between devices.",
         ],
       },
     ],
@@ -242,7 +242,7 @@ export const PAGE_EXTRAS = {
       {
         h: "Descall",
         p: [
-          "A free app with Discord-style servers, roles, voice channels, video calls and screen share on Windows, iPhone, Android and the web. Strong fit for friend groups, gaming squads and small to medium communities, and for groups in Türkiye, where public reports have described Discord as blocked since a court order in October 2024 (the situation may have changed). Weaker fit if you depend on bots.",
+          "A free app with Discord-style servers, roles, voice channels, video calls and screen share on Windows, iPhone and the web. Strong fit for friend groups, gaming squads and small to medium communities, and for groups in Türkiye, where public reports have described Discord as blocked since a court order in October 2024 (the situation may have changed). Weaker fit if you depend on bots.",
         ],
       },
       {
@@ -289,7 +289,7 @@ export const PAGE_EXTRAS = {
       {
         h: "Descall: the closest everyday replacement",
         p: [
-          "Descall keeps that model: servers, roles and permissions, text and voice channels, DMs and group chats, video calls and screen share. It is free, it has a full Turkish and English interface, and it runs on Windows, iPhone, iPad, Android and the web.",
+          "Descall keeps that model: servers, roles and permissions, text and voice channels, DMs and group chats, video calls and screen share. It is free, it has a full Turkish and English interface, and it runs on Windows, iPhone, iPad and the web.",
         ],
       },
       {
@@ -456,7 +456,7 @@ export const PAGE_EXTRAS = {
       {
         h: "On every device you use",
         p: [
-          "The same account works on iPhone and iPad, Android, the Windows desktop app and any browser at descall.com. Your friends and messages follow you, so you can answer a message on your phone and join the evening call from your PC.",
+          "The same account works on iPhone and iPad, the Windows desktop app and any browser at descall.com. Your friends and messages follow you, so you can answer a message on your phone and join the evening call from your PC.",
         ],
       },
     ],
