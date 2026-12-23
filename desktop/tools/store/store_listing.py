@@ -135,7 +135,9 @@ def request(method, url, token=None, body=None, headers=None, raw=False):
         data = json.dumps(body).encode()
         h["Content-Type"] = "application/json; charset=utf-8"
     if data is None and method in ("POST", "PUT"):
+        # The API refuses an empty POST too unless it says JSON (urllib would say form data).
         data = b""
+        h["Content-Type"] = "application/json"
     try:
         with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=h, method=method), timeout=300) as r:
             got = r.read()
@@ -171,7 +173,7 @@ def upload(sas, path):
         for name, _, length in block_plan(os.path.getsize(path)):
             bid = base64.b64encode(name.encode()).decode()
             ids.append(bid)
-            request("PUT", f"{sas}&comp=block&blockid={urllib.parse.quote(bid, safe='')}", body=f.read(length), raw=True)
+            request("PUT", f"{sas}&comp=block&blockid={urllib.parse.quote(bid, safe='')}", body=f.read(length), headers={"Content-Type": "application/octet-stream"}, raw=True)
     xml = '<?xml version="1.0" encoding="utf-8"?><BlockList>' + "".join(f"<Latest>{i}</Latest>" for i in ids) + "</BlockList>"
     request("PUT", f"{sas}&comp=blocklist", body=xml.encode(), headers={"Content-Type": "application/xml"}, raw=True)
 
