@@ -49,7 +49,7 @@ export default {
   "Why teams switch": "Por qué se cambian los equipos",
   "You can add a key or a password later in Settings > Security.": "Puedes añadir una llave o una contraseña más tarde en Ajustes > Seguridad.",
   "Your account is open": "Tu cuenta está abierta",
-  "iPhone, Windows desktop, Android, and full web app": "iPhone, escritorio de Windows, Android y una app web completa",
+  "iPhone, Windows desktop, and full web app": "iPhone, escritorio de Windows y una app web completa",
   "or with your email": "o con tu correo",
   "{count} in the room": "{count} en la sala",
   "{count} people online": "{count} personas en línea",

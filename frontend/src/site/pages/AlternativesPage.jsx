@@ -16,7 +16,7 @@ const OPTIONS = [
   {
     name: "Descall",
     blurb:
-      "Best free Discord alternative for friend groups: chat, voice, video, screen share, Windows + Android.",
+      "Best free Discord alternative for friend groups: chat, voice, video, screen share, Windows + iPhone.",
     href: "/discord-alternative",
     highlight: true,
   },

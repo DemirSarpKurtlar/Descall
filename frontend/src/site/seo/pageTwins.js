@@ -135,7 +135,7 @@ export function faqTwin(loc, pathname) {
   return `<section class="seo-tw-faq-layout">
   <aside class="seo-tw-faq-nav">
     <h1>${escapeHtml(t("FAQ"))}</h1>
-    <p class="seo-tw-lead">${escapeHtml(t("Accounts, the Windows and Android downloads, calls, screen share, and what we store."))}</p>
+    <p class="seo-tw-lead">${escapeHtml(t("Accounts, the Windows and iPhone apps, calls, screen share, and what we store."))}</p>
     <nav class="seo-tw-faq-jump" aria-label="${escapeHtml(t("FAQ"))}">${jump}</nav>
     <a class="seo-tw-btn is-soft" href="${href("/contact")}">${escapeHtml(t("Contact"))}</a>
   </aside>

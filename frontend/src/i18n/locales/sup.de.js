@@ -63,7 +63,7 @@ export default {
   "cat.privacy": "Datenschutz und KVKK",
   "cat.privacy.desc": "Deine Daten, Konto löschen, blockieren und melden.",
   "cat.apps": "Apps",
-  "cat.apps.desc": "Windows, iPhone, Android und Web, Benachrichtigungen und Updates.",
+  "cat.apps.desc": "Windows, iPhone und Web, Benachrichtigungen und Updates.",
   "cat.other": "Etwas anderes",
 
   "topic.empty": "Zu diesem Thema gibt es noch keine Artikel.",

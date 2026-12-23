@@ -5,8 +5,8 @@
  */
 export const TR_AI_LOOK_FIXES = {
   "Download Descall": "Descall'ı indir",
-  "Voice chat, screen share and servers with your friends, on Windows and Android.":
-    "Arkadaşlarınla sesli sohbet, ekran paylaşımı ve sunucular. Windows ve Android'de.",
+  "Voice chat, screen share and servers with your friends, on Windows, iPhone and the web.":
+    "Arkadaşlarınla sesli sohbet, ekran paylaşımı ve sunucular. Windows, iPhone ve web'de.",
   "Messages, calls and servers in one account": "Mesajlar, aramalar ve sunucular tek hesapta",
   "Direct messages": "Direkt mesajlar",
   "Typing indicators, replies and reactions": "Yazıyor göstergesi, yanıtlar ve tepkiler",

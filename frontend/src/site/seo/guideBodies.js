@@ -91,7 +91,7 @@ export const GUIDE_BODIES = {
       },
       {
         h: "Free, and on the devices students already have",
-        p: "Everything in this guide is free on Descall: servers, templates, voice rooms, screen share, polls and scheduled messages. You can join from a browser at descall.com/app, which is useful on a school computer where you cannot install software, or use the Windows app, the iPhone and iPad app or the Android app. Descall accounts are for people aged 13 and over, and under-18s need a parent's or guardian's permission. If your group is small and you only need calls, a group chat with up to 15 members and a group call may be all you need.",
+        p: "Everything in this guide is free on Descall: servers, templates, voice rooms, screen share, polls and scheduled messages. You can join from a browser at descall.com/app, which is useful on a school computer where you cannot install software, or use the Windows app or the iPhone and iPad app. Descall accounts are for people aged 13 and over, and under-18s need a parent's or guardian's permission. If your group is small and you only need calls, a group chat with up to 15 members and a group call may be all you need.",
       },
     ],
   },
@@ -223,7 +223,7 @@ export const GUIDE_BODIES = {
     sections: [
       {
         h: "One account, four ways in",
-        p: "Descall runs as a Windows desktop app, as an app for iPhone and iPad from the App Store, as an Android app, and in any modern browser at descall.com/app. All of them use the same free account. Your servers, friends, groups and messages follow you, because your chat history is stored on Descall's servers and loads on whichever device you sign in on. You can have the app open on a computer and a phone at the same time and switch between them in the middle of a conversation.",
+        p: "Descall runs as a Windows desktop app, as an app for iPhone and iPad from the App Store, and in any modern browser at descall.com/app. All of them use the same free account. Your servers, friends, groups and messages follow you, because your chat history is stored on Descall's servers and loads on whichever device you sign in on. You can have the app open on a computer and a phone at the same time and switch between them in the middle of a conversation.",
       },
       {
         h: "Windows app: for long sessions",
@@ -239,7 +239,7 @@ export const GUIDE_BODIES = {
       },
       {
         h: "Android",
-        p: "On Android you can join voice channels, DMs and servers and get notifications for new messages. The Android app is published as an APK with each release on the Descall GitHub releases page, linked from the download page. Because it is not installed from an app store, Android asks you once to allow installs from the browser or file manager you used. Messages, servers and friends are the same as on every other device, so a friend on Android and a friend on iPhone can sit in the same voice channel without noticing any difference.",
+        p: "The Android app is on its way. Until then, open descall.com/app in the browser on your phone and sign in: you can use your DMs and servers and join voice channels, with nothing to install. Messages, servers and friends are the same as on every other device, so a friend on Android and a friend on iPhone can sit in the same voice channel.",
       },
       {
         h: "Mixing devices in one group",
@@ -251,7 +251,7 @@ export const GUIDE_BODIES = {
       },
       {
         h: "Which one should you install first?",
-        p: "If your group meets in the evening on a Windows PC, start with the desktop app and add the phone app later. If you mostly chat during the day and join calls from wherever you are, start with the iPhone or Android app. If you are not sure Descall is for you yet, open it in the browser first; nothing to install, and you can sign in on the apps later with the same account. If you use a Mac or Linux computer, the browser is your desktop app.",
+        p: "If your group meets in the evening on a Windows PC, start with the desktop app and add the phone app later. If you mostly chat during the day and join calls from wherever you are, start with the iPhone app, or with the browser on an Android phone. If you are not sure Descall is for you yet, open it in the browser first; nothing to install, and you can sign in on the apps later with the same account. If you use a Mac or Linux computer, the browser is your desktop app.",
       },
       {
         h: "Free on every platform",
@@ -298,7 +298,7 @@ export const GUIDE_BODIES = {
       },
       {
         h: "Step 7: move the first voice night",
-        p: "Do not invite everyone on day one. Ask your most active members, five to ten people, to join the new server first and hold one normal voice evening there. They find the rough edges, set up their microphones and become the people who help others later. Ask everyone to use headphones and to try the microphone test in the voice settings before the call, and to keep AI noise suppression on. People can join from the Windows app, the iPhone and iPad app, the Android app or a browser at descall.com/app, so nobody is left out because of their device.",
+        p: "Do not invite everyone on day one. Ask your most active members, five to ten people, to join the new server first and hold one normal voice evening there. They find the rough edges, set up their microphones and become the people who help others later. Ask everyone to use headphones and to try the microphone test in the voice settings before the call, and to keep AI noise suppression on. People can join from the Windows app, the iPhone and iPad app or a browser at descall.com/app, so nobody is left out because of their device.",
       },
       {
         h: "Step 8: announce the move and run both for a short while",
@@ -441,7 +441,7 @@ export const GUIDE_BODIES = {
       },
       {
         h: "Students can join from anything",
-        p: "Students join from the Windows app, from the iPhone and iPad app, from the Android app, or from any modern browser at descall.com/app, which is useful on a school computer where nothing can be installed. Phones and tablets can watch a share. The iPhone and iPad app cannot share its own screen, so a student who wants to present needs a computer. Descall accounts are for people aged 13 and over, and under-18s need a parent's or guardian's permission.",
+        p: "Students join from the Windows app, from the iPhone and iPad app, or from any modern browser at descall.com/app, which is useful on a school computer where nothing can be installed. Phones and tablets can watch a share. The iPhone and iPad app cannot share its own screen, so a student who wants to present needs a computer. Descall accounts are for people aged 13 and over, and under-18s need a parent's or guardian's permission.",
       },
       {
         h: "Use the text chat during the lesson",

@@ -28,5 +28,5 @@ export default {
   "Share games, VODs, or docs with quality presets tuned for smooth capture while you play.": "Показывайте игры, записи или документы с пресетами качества для плавного захвата прямо во время игры.",
   "Voice, video, and screen share": "Голос, видео и демонстрация экрана",
   "WebRTC voice for DMs, groups, and server lobbies with noise controls when you need them.": "Голос на WebRTC для ЛС, групп и лобби серверов с шумоподавлением, когда оно нужно.",
-  "Windows installer plus Android builds, or use the full web app in the browser.": "Установщик для Windows и сборки для Android — или полная веб-версия в браузере."
+  "Windows installer and iPhone app, or use the full web app in the browser.": "Установщик для Windows и приложение для iPhone — или полная веб-версия в браузере."
 };

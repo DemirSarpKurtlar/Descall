@@ -63,7 +63,7 @@ export default {
   "cat.privacy": "Конфиденциальность и KVKK",
   "cat.privacy.desc": "Ваши данные, удаление аккаунта, блокировка и жалобы.",
   "cat.apps": "Приложения",
-  "cat.apps.desc": "Windows, iPhone, Android и веб, уведомления и обновления.",
+  "cat.apps.desc": "Windows, iPhone и веб, уведомления и обновления.",
   "cat.other": "Другое",
 
   "topic.empty": "По этой теме пока нет статей.",

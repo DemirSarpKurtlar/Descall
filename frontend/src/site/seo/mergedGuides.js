@@ -33,7 +33,7 @@ export const MERGED_GUIDES = {
       },
       {
         h: "Platforms and access",
-        p: "Descall runs as a Windows desktop app, on iPhone and iPad from the App Store, on Android through an APK, and in any modern browser at descall.com/app. Discord covers more desktop operating systems, so check that everyone in your group has a supported device before you move. Access matters too. Public reports say Discord was blocked in Türkiye by a court order on 9 October 2024; we do not test this ourselves and it may have changed, so check the dated sources on our Turkish page “Discord açıldı mı?”. Descall works there and has a full Turkish and English interface. For mixed groups with friends in Türkiye, that can settle the question.",
+        p: "Descall runs as a Windows desktop app, on iPhone and iPad from the App Store, and in any modern browser at descall.com/app. Discord covers more desktop operating systems, so check that everyone in your group has a supported device before you move. Access matters too. Public reports say Discord was blocked in Türkiye by a court order on 9 October 2024; we do not test this ourselves and it may have changed, so check the dated sources on our Turkish page “Discord açıldı mı?”. Descall works there and has a full Turkish and English interface. For mixed groups with friends in Türkiye, that can settle the question.",
       },
       {
         h: "Account security",
@@ -66,7 +66,7 @@ export const MERGED_GUIDES = {
       },
       {
         h: "Apps like Discord on your phone",
-        p: "A Discord-style app has to work on phones, because that is where most messages are read. Descall is on the App Store for iPhone and iPad and available as an APK for Android. Voice notes help when typing is awkward, and you can join voice from your phone when you are away from your desk. Check that every platform in your group is covered before you move, since one friend left behind is often what ends a switch.",
+        p: "A Discord-style app has to work on phones, because that is where most messages are read. Descall is on the App Store for iPhone and iPad. The Android app is on its way; until then Android phones use Descall in the browser. Voice notes help when typing is awkward, and you can join voice from your phone when you are away from your desk. Check that every platform in your group is covered before you move, since one friend left behind is often what ends a switch.",
       },
       {
         h: "Five questions before you pick",
@@ -99,7 +99,7 @@ export const MERGED_GUIDES = {
       },
       {
         h: "Use the desktop app for long sessions",
-        p: "The web app at descall.com/app is the fastest way to join, but for long evenings the Windows desktop app is more reliable. You cannot close a call by accident with a stray browser tab, and the app stays out of the way while you do other things. Friends on the go can join from the iPhone, iPad or Android app and switch back to desktop later.",
+        p: "The web app at descall.com/app is the fastest way to join, but for long evenings the Windows desktop app is more reliable. You cannot close a call by accident with a stray browser tab, and the app stays out of the way while you do other things. Friends on the go can join from the iPhone and iPad app and switch back to desktop later.",
       },
       {
         h: "Voice-only tools compared",
@@ -165,7 +165,7 @@ export const MERGED_GUIDES = {
       },
       {
         h: "Day 1: create accounts and turn on security",
-        p: "Register on Descall first, so you can set things up before inviting anyone. If you will own the server, turn on two-step verification right away with an authenticator app or e-mail codes, and ask your moderators to do the same. Install the Windows desktop app if you want, or use the web app at descall.com/app. Friends on phones can use the iPhone and iPad app or the Android APK.",
+        p: "Register on Descall first, so you can set things up before inviting anyone. If you will own the server, turn on two-step verification right away with an authenticator app or e-mail codes, and ask your moderators to do the same. Install the Windows desktop app if you want, or use the web app at descall.com/app. Friends on phones can use the iPhone and iPad app or the browser.",
       },
       {
         h: "Day 1: invite your core group",

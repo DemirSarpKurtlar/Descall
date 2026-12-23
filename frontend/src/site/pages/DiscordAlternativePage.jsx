@@ -90,7 +90,7 @@ export default function DiscordAlternativePage({ onSignIn, onSignUp }) {
             "Advanced templates (gaming, community…)",
             "Free chat, voice, video, and screen share",
             "Ready-made gaming server templates",
-            "Windows desktop + web + Android",
+            "Windows desktop + web + iPhone",
             "Cosmetics via DesCoin, core stays free",
           ].map((item) => (
             <li key={item}>

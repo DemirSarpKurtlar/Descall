@@ -63,7 +63,7 @@ export default {
   "cat.privacy": "Privacidade e KVKK",
   "cat.privacy.desc": "Seus dados, excluir a conta, bloquear e denunciar.",
   "cat.apps": "Apps",
-  "cat.apps.desc": "Windows, iPhone, Android e web, notificações e atualizações.",
+  "cat.apps.desc": "Windows, iPhone e web, notificações e atualizações.",
   "cat.other": "Outro assunto",
 
   "topic.empty": "Ainda não há artigos sobre este tema.",

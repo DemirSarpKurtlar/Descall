@@ -4574,9 +4574,9 @@ export const phrases = {
   "Friends, presence & status": "Arkadaşlar, çevrimiçi durum ve status",
   "Push notifications": "Anlık bildirimler",
   "Web / desktop / mobile FCM": "Web / masaüstü / mobil FCM",
-  "Windows installer + web + Android": "Windows kurulum + web + Android",
+  "Windows installer + web": "Windows kurulum + web",
   "Mobile": "Mobil",
-  "Android APK + mobile web (+ iOS PWA)": "Android APK + mobil web (+ iOS PWA)",
+  "iPhone and iPad app + mobile web (Android app coming soon)": "iPhone ve iPad uygulaması + mobil web (Android uygulaması yakında)",
   "Native iOS/Android": "Yerel iOS/Android",
   "Encryption": "Şifreleme",
   "TLS + secure WebRTC in transit": "TLS + güvenli WebRTC (iletimde)",
@@ -4609,9 +4609,9 @@ export const phrases = {
   "Free core, optional cosmetics": "Ücretsiz çekirdek, isteğe bağlı kozmetik",
   "Chat, servers, and calls are free. The shop is cosmetic (themes, frames, effects) via DesCoin, not a Nitro-style lock on talking to friends.":
     "Sohbet, sunucu ve aramalar ücretsiz. Mağaza DesCoin ile kozmetik (tema, efekt, baloncuk), arkadaşlarla konuşmayı kilitleyen Nitro tarzı değil.",
-  "Desktop + web + Android": "Masaüstü + web + Android",
-  "Install on Windows, open the web app anywhere, or use Android. A practical Discord alternative if your group mixes desktop gaming with mobile chat.":
-    "Windows’a kur, web’i her yerden aç veya Android kullan. Masaüstü oyun + mobil sohbet karışık gruplar için pratik Discord alternatifi.",
+  "Desktop + web + iPhone": "Masaüstü + web + iPhone",
+  "Install on Windows, open the web app anywhere, or use the iPhone app. A practical Discord alternative if your group mixes desktop gaming with mobile chat.":
+    "Windows’a kur, web’i her yerden aç veya iPhone uygulamasını kullan. Masaüstü oyun + mobil sohbet karışık gruplar için pratik Discord alternatifi.",
 
   "Talk together": "Birlikte konuş",
   "together": "konuşun",
@@ -4645,8 +4645,8 @@ export const phrases = {
     "Sunucular kanal, rol ve ses odalarını barındırır. Bir tane kur ya da davetle katıl.",
   "Create a server for channels, roles, and voice, or join with an invite.":
     "Bir sunucu kur ya da davetle katıl.",
-  "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, Android builds, and a browser app.":
-    "Descall; DM, gerçek sunucular, WebRTC ses/görüntü, ekran paylaşımı, Windows masaüstü, Android ve tarayıcı uygulaması olan modern bir mesajlaşma uygulamasıdır.",
+  "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, an iPhone and iPad app, and a browser app.":
+    "Descall; DM, gerçek sunucular, WebRTC ses/görüntü, ekran paylaşımı, Windows masaüstü, iPhone ve iPad ile tarayıcı uygulaması olan modern bir mesajlaşma uygulamasıdır.",
 
   "Is Descall a Discord alternative?": "Descall bir Discord alternatifi mi?",
   "Is Descall free?": "Descall ücretsiz mi?",
@@ -4666,8 +4666,8 @@ export const phrases = {
   "Yes. Screen share works in DM and group/server calls with quality presets designed for smooth sharing while gaming or reviewing VODs.":
     "Evet. Ekran paylaşımı DM ve grup/sunucu aramalarında çalışır; oyun veya VOD için kalite hazır ayarları vardır.",
   "How do I download the desktop app?": "Masaüstü uygulamasını nasıl indiririm?",
-  "Open the Download page and get the Windows installer. You can also use the full web app in the browser, plus Android APK builds.":
-    "İndir sayfasından Windows kurucusunu al. Tarayıcıdaki tam web uygulamasını veya Android APK’yı da kullanabilirsin.",
+  "Open the Download page and get the Windows installer. You can also use the full web app in the browser, on Android phones too.":
+    "İndir sayfasından Windows kurucusunu al. Android telefonlar dahil, tarayıcıdaki tam web uygulamasını da kullanabilirsin.",
   "Do I need an account?": "Hesap gerekir mi?",
   "Yes. Create a free account (or sign in with Google) to chat, create servers, and start calls.":
     "Evet. Sohbet, sunucu ve arama için ücretsiz hesap oluştur (veya Google ile giriş yap).",
@@ -4695,8 +4695,8 @@ export const phrases = {
   "Kick, ban, timeout, audit logs, and community rules for servers that need staff workflows.":
     "Staff işi olan sunucular için kick, ban, timeout, denetim kaydı ve topluluk kuralları.",
   "Desktop & Android": "Masaüstü ve Android",
-  "Windows installer plus Android builds, or use the full web app in the browser.":
-    "Windows kurucusu ve Android derlemeleri, veya tarayıcıdaki tam web uygulaması.",
+  "Windows installer and iPhone app, or use the full web app in the browser.":
+    "Windows kurucusu ve iPhone uygulaması, veya tarayıcıdaki tam web uygulaması.",
   "Optional cosmetics": "İsteğe bağlı kozmetik",
   "DesCoin cosmetics stay optional. Chat, servers, voice, and screen share remain free.":
     "DesCoin kozmetikleri isteğe bağlı kalır. Sohbet, sunucu, ses ve ekran paylaşımı ücretsizdir.",

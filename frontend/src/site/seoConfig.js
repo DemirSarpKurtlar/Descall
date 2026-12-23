@@ -47,14 +47,14 @@ const BASE_ROUTES = [
     path: "/",
     title: "Descall: Free Voice Chat App with Servers & Screen Share",
     description:
-      "Descall is a free voice chat app for friends and gamers: HD voice and video, screen share, and servers. On iPhone, Android, Windows, and the web.",
+      "Descall is a free voice chat app for friends and gamers: HD voice and video, screen share, and servers. On iPhone, Windows, and the web.",
     image: "/og-default.png",
     changefreq: "daily",
     priority: "1.0",
   },
   {
     path: "/download",
-    title: "Download Descall: Free App for Windows, iPhone, Android",
+    title: "Download Descall: Free App for Windows and iPhone",
     description:
       "Download Descall free: the Windows desktop app, the iPhone and iPad app, or the web app on any device. Voice chat, video calls, screen share, servers.",
     image: "/og-download.png",
@@ -275,9 +275,9 @@ const BASE_ROUTES = [
   },
   {
     path: "/blog/descall-on-every-device",
-    title: "Descall Apps: Windows, iPhone, Android or Browser?",
+    title: "Descall Apps: Windows, iPhone or Browser?",
     description:
-      "Which Descall app fits you: the Windows desktop app, iPhone and iPad, Android or the browser, what each does best and how one account syncs.",
+      "Which Descall app fits you: the Windows desktop app, iPhone and iPad or the browser, what each does best and how one account syncs.",
     changefreq: "monthly",
     priority: "0.8",
     ogType: "article",
@@ -286,7 +286,7 @@ const BASE_ROUTES = [
     path: "/faq",
     title: "Descall FAQ | Is It Free? Voice, Screen Share & Apps",
     description:
-      "Quick answers: is Descall free, how calls and screen share work, Windows/Android download, accounts, and privacy.",
+      "Quick answers: is Descall free, how calls and screen share work, Windows and iPhone apps, accounts, and privacy.",
     changefreq: "weekly",
     priority: "0.75",
   },
@@ -404,7 +404,7 @@ const BASE_ROUTES = [
     path: "/tr",
     title: "Descall: Ücretsiz Sesli Sohbet, Sunucular, Ekran Paylaşımı",
     description:
-      "Arkadaşların ve oyuncular için ücretsiz sesli sohbet uygulaması: ses kanalları, görüntülü arama, ekran paylaşımı, sunucular. Windows, iPhone, Android, web.",
+      "Arkadaşların ve oyuncular için ücretsiz sesli sohbet uygulaması: ses kanalları, görüntülü arama, ekran paylaşımı, sunucular. Windows, iPhone, web.",
     image: "/og-default.png",
     changefreq: "weekly",
     priority: "0.9",
@@ -420,7 +420,7 @@ const BASE_ROUTES = [
   },
   {
     path: "/tr/download",
-    title: "Descall İndir: Windows, iPhone ve Android için Ücretsiz",
+    title: "Descall İndir: Windows ve iPhone için Ücretsiz",
     description:
       "Descall’ı ücretsiz indir: Windows masaüstü uygulaması, iPhone ve iPad uygulaması ya da her cihazda tarayıcı. Sesli sohbet, görüntülü arama, ekran paylaşımı.",
     image: "/og-download.png",
@@ -431,7 +431,7 @@ const BASE_ROUTES = [
     path: "/tr/faq",
     title: "Descall SSS | Ücretsiz mi, indirme, arama, gizlilik",
     description:
-      "Descall sık sorulan sorular: ücretsiz mi, Windows ve Android indirme, sesli arama, ekran paylaşımı, hesap ve gizlilik.",
+      "Descall sık sorulan sorular: ücretsiz mi, Windows ve iPhone uygulamaları, sesli arama, ekran paylaşımı, hesap ve gizlilik.",
     changefreq: "weekly",
     priority: "0.7",
   },

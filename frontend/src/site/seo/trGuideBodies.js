@@ -84,7 +84,7 @@ export const TR_GUIDE_BODIES = {
       },
       {
         h: "Ücretsiz ve öğrencilerin zaten kullandığı cihazlarda",
-        p: "Bu rehberdeki her şey Descall’da ücretsiz: sunucular, şablonlar, ses odaları, ekran paylaşımı, anketler ve zamanlanmış mesajlar. descall.com/app adresinden tarayıcıyla katılabilirsin; program kuramadığın bir okul bilgisayarında işe yarar. Ya da Windows, iPhone ve iPad veya Android uygulamasını kullanırsın. Descall hesapları 13 yaş ve üzeri içindir; 18 yaşından küçükler bir ebeveyn ya da vasinin iznine ihtiyaç duyar. Grubun küçükse ve sadece aramaya ihtiyacınız varsa, en fazla 15 kişilik bir grup sohbeti ve grup araması yeterli olabilir.",
+        p: "Bu rehberdeki her şey Descall’da ücretsiz: sunucular, şablonlar, ses odaları, ekran paylaşımı, anketler ve zamanlanmış mesajlar. descall.com/app adresinden tarayıcıyla katılabilirsin; program kuramadığın bir okul bilgisayarında işe yarar. Ya da Windows ya da iPhone ve iPad uygulamasını kullanırsın. Descall hesapları 13 yaş ve üzeri içindir; 18 yaşından küçükler bir ebeveyn ya da vasinin iznine ihtiyaç duyar. Grubun küçükse ve sadece aramaya ihtiyacınız varsa, en fazla 15 kişilik bir grup sohbeti ve grup araması yeterli olabilir.",
       },
     ],
   },
@@ -220,7 +220,7 @@ export const TR_GUIDE_BODIES = {
     sections: [
       {
         h: "Tek hesap, dört giriş yolu",
-        p: "Descall; Windows masaüstü uygulaması, App Store’daki iPhone ve iPad uygulaması, Android uygulaması olarak ve descall.com/app adresinden her modern tarayıcıda çalışır. Hepsi aynı ücretsiz hesabı kullanır. Sunucuların, arkadaşların, grupların ve mesajların seninle gelir; çünkü sohbet geçmişin Descall’ın sunucularında saklanır ve hangi cihazda giriş yaparsan orada yüklenir. Uygulamayı aynı anda bilgisayarda ve telefonda açık tutabilir, bir konuşmanın ortasında aralarında geçiş yapabilirsin.",
+        p: "Descall; Windows masaüstü uygulaması, App Store’daki iPhone ve iPad uygulaması olarak ve descall.com/app adresinden her modern tarayıcıda çalışır. Hepsi aynı ücretsiz hesabı kullanır. Sunucuların, arkadaşların, grupların ve mesajların seninle gelir; çünkü sohbet geçmişin Descall’ın sunucularında saklanır ve hangi cihazda giriş yaparsan orada yüklenir. Uygulamayı aynı anda bilgisayarda ve telefonda açık tutabilir, bir konuşmanın ortasında aralarında geçiş yapabilirsin.",
       },
       {
         h: "Windows uygulaması: uzun oturumlar için",
@@ -236,7 +236,7 @@ export const TR_GUIDE_BODIES = {
       },
       {
         h: "Android",
-        p: "Android’de ses kanallarına, DM’lere ve sunuculara katılır, yeni mesajlar için bildirim alırsın. Android uygulaması, her sürümle birlikte Descall’ın GitHub sürümler sayfasında APK olarak yayımlanır; indirme sayfasından bağlantısına ulaşırsın. Bir uygulama mağazasından kurulmadığı için Android, kullandığın tarayıcıya ya da dosya yöneticisine kurulum izni vermeni bir kez ister. Mesajlar, sunucular ve arkadaşlar diğer cihazlardakiyle aynıdır; Android’deki bir arkadaşınla iPhone’daki bir arkadaşın aynı ses kanalında hiçbir fark hissetmeden oturabilir.",
+        p: "Android uygulaması yakında. O zamana kadar telefonunun tarayıcısında descall.com/app adresini açıp giriş yapman yeterli: DM’lerini ve sunucularını kullanır, ses kanallarına katılırsın; kurulum gerekmez. Mesajlar, sunucular ve arkadaşlar diğer cihazlardakiyle aynıdır; Android’deki bir arkadaşınla iPhone’daki bir arkadaşın aynı ses kanalında oturabilir.",
       },
       {
         h: "Bir grupta cihazları karıştırmak",
@@ -252,7 +252,7 @@ export const TR_GUIDE_BODIES = {
       },
       {
         h: "Önce hangisini kurmalısın?",
-        p: "Grubun akşamları bir Windows bilgisayarda buluşuyorsa masaüstü uygulamasıyla başla, telefon uygulamasını sonra ekle. Çoğunlukla gün içinde yazışıyor ve aramalara nerede olursan oradan katılıyorsan iPhone ya da Android uygulamasıyla başla. Descall’ın sana uyup uymadığından henüz emin değilsen önce tarayıcıda aç; kurulum yok ve sonra uygulamalarda aynı hesapla giriş yaparsın. Mac ya da Linux bilgisayar kullanıyorsan masaüstü uygulaman tarayıcı.",
+        p: "Grubun akşamları bir Windows bilgisayarda buluşuyorsa masaüstü uygulamasıyla başla, telefon uygulamasını sonra ekle. Çoğunlukla gün içinde yazışıyor ve aramalara nerede olursan oradan katılıyorsan iPhone uygulamasıyla, Android telefonda ise tarayıcıyla başla. Descall’ın sana uyup uymadığından henüz emin değilsen önce tarayıcıda aç; kurulum yok ve sonra uygulamalarda aynı hesapla giriş yaparsın. Mac ya da Linux bilgisayar kullanıyorsan masaüstü uygulaman tarayıcı.",
       },
       {
         h: "Her platformda ücretsiz",
@@ -294,7 +294,7 @@ export const TR_GUIDE_BODIES = {
       },
       {
         h: "7. adım: ilk ses akşamını taşı",
-        p: "İlk gün herkesi davet etme. En aktif beş-on üyenden önce yeni sunucuya katılmalarını ve orada sıradan bir ses akşamı yapmalarını iste. Pürüzleri onlar bulur, mikrofonlarını onlar ayarlar ve sonra diğerlerine yardım eden kişiler onlar olur. Herkesten kulaklık kullanmasını, aramadan önce ses ayarlarındaki mikrofon testini denemesini ve yapay zekâ gürültü bastırmayı açık tutmasını iste. İnsanlar Windows uygulamasından, iPhone ve iPad uygulamasından, Android uygulamasından ya da tarayıcıda descall.com/app adresinden katılabilir; kimse cihazı yüzünden dışarıda kalmaz.",
+        p: "İlk gün herkesi davet etme. En aktif beş-on üyenden önce yeni sunucuya katılmalarını ve orada sıradan bir ses akşamı yapmalarını iste. Pürüzleri onlar bulur, mikrofonlarını onlar ayarlar ve sonra diğerlerine yardım eden kişiler onlar olur. Herkesten kulaklık kullanmasını, aramadan önce ses ayarlarındaki mikrofon testini denemesini ve yapay zekâ gürültü bastırmayı açık tutmasını iste. İnsanlar Windows uygulamasından, iPhone ve iPad uygulamasından ya da tarayıcıda descall.com/app adresinden katılabilir; kimse cihazı yüzünden dışarıda kalmaz.",
       },
       {
         h: "8. adım: taşınmayı duyur ve kısa bir süre ikisini birden kullan",
@@ -437,7 +437,7 @@ export const TR_GUIDE_BODIES = {
       },
       {
         h: "Öğrenciler her cihazdan katılabilir",
-        p: "Öğrenciler Windows uygulamasından, iPhone ve iPad uygulamasından, Android uygulamasından ya da herhangi bir güncel tarayıcıda descall.com/app adresinden katılır; bu, hiçbir şeyin kurulamadığı okul bilgisayarlarında işe yarar. Telefonlar ve tabletler bir paylaşımı izleyebilir. iPhone ve iPad uygulaması kendi ekranını paylaşamaz; sunum yapmak isteyen öğrencinin bir bilgisayara ihtiyacı var. Descall hesapları 13 yaş ve üzeri içindir; 18 yaşından küçükler bir ebeveyn ya da vasinin iznine ihtiyaç duyar.",
+        p: "Öğrenciler Windows uygulamasından, iPhone ve iPad uygulamasından ya da herhangi bir güncel tarayıcıda descall.com/app adresinden katılır; bu, hiçbir şeyin kurulamadığı okul bilgisayarlarında işe yarar. Telefonlar ve tabletler bir paylaşımı izleyebilir. iPhone ve iPad uygulaması kendi ekranını paylaşamaz; sunum yapmak isteyen öğrencinin bir bilgisayara ihtiyacı var. Descall hesapları 13 yaş ve üzeri içindir; 18 yaşından küçükler bir ebeveyn ya da vasinin iznine ihtiyaç duyar.",
       },
       {
         h: "Ders sırasında yazılı sohbeti kullan",
@@ -462,7 +462,7 @@ export const TR_GUIDE_BODIES = {
 export const TR_GUIDE_FAQ = {
   "move-discord-community-to-descall": [
     { q: "Discord sunucumu Descall’a aktarabilir miyim?", a: "Hayır. Bir aktarma aracı yok; kanalları ve rolleri, tercihen bir sunucu şablonundan başlayarak yeniden kurarsın. Eski mesaj geçmişi Discord’da kalır, üyeler orada okumaya devam edebilir." },
-    { q: "Üyelerin katılmak için bir şey kurması gerekiyor mu?", a: "Hayır. Tarayıcıda descall.com/app adresinden katılabilir ya da Windows, iPhone ve iPad veya Android uygulamasını kullanabilirler. Kayıt, e-posta adresi ya da Google hesabıyla ücretsiz." },
+    { q: "Üyelerin katılmak için bir şey kurması gerekiyor mu?", a: "Hayır. Tarayıcıda descall.com/app adresinden katılabilir ya da Windows ya da iPhone ve iPad uygulamasını kullanabilirler. Kayıt, e-posta adresi ya da Google hesabıyla ücretsiz." },
     { q: "Botların yaptığı hangi işler Descall’da hazır?", a: "Hazır eğik çizgi komutları anketleri (/poll), moderasyonu (/timeout, /kick, /ban), spam temizliğini (/purge) ve takma adları (/nick) karşılar. Bot pazarı yok; özel botlarını şimdilik olduğu yerde tut." },
   ],
   "descall-voice-settings-guide": [

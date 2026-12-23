@@ -7,11 +7,11 @@
  * src/i18n/locales/ru.js (loaded only when a lookup misses), then English.
  */
 export default {
-  "Accounts, the Windows and Android downloads, calls, screen share, and what we store.": "Аккаунты, загрузки для Windows и Android, звонки, демонстрация экрана и то, что мы храним.",
+  "Accounts, the Windows and iPhone apps, calls, screen share, and what we store.": "Аккаунты, приложения для Windows и iPhone, звонки, демонстрация экрана и то, что мы храним.",
   "Descall FAQ | Is It Free? Voice, Screen Share & Apps": "FAQ Descall: бесплатно ли? Голос, экран и приложения",
-  "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, Android builds, and a browser app.": "Descall — современное приложение для сообщений и звонков: ЛС, настоящие серверы, голос и видео на WebRTC, настройка качества демонстрации экрана, клиент для Windows, сборки для Android и браузерная версия.",
+  "Descall is a modern messaging and calling app with DMs, real servers, WebRTC voice/video, screen share quality controls, a Windows desktop client, an iPhone and iPad app, and a browser app.": "Descall — современное приложение для сообщений и звонков: ЛС, настоящие серверы, голос и видео на WebRTC, настройка качества демонстрации экрана, клиент для Windows, приложение для iPhone и iPad и браузерная версия.",
   "Descall vs Discord, who should switch?": "Descall против Discord: кому стоит перейти?",
-  "Descall. It is free, built in Türkiye with a full Turkish interface, and opens from Turkey directly. Servers have voice channels that stay open, and DMs and group chats have voice and video calls and screen share, on Windows, iPhone and iPad, Android and the web.": "Descall. Он бесплатный, разрабатывается в Турции, имеет полностью турецкий интерфейс и открывается из Турции напрямую. На серверах есть всегда открытые голосовые каналы, а в ЛС и групповых чатах есть голосовые и видеозвонки и демонстрация экрана, в Windows, на iPhone и iPad, в Android и в браузере.",
+  "Descall. It is free, built in Türkiye with a full Turkish interface, and opens from Turkey directly. Servers have voice channels that stay open, and DMs and group chats have voice and video calls and screen share, on Windows, iPhone and iPad, and the web.": "Descall. Он бесплатный, разрабатывается в Турции, имеет полностью турецкий интерфейс и открывается из Турции напрямую. На серверах есть всегда открытые голосовые каналы, а в ЛС и групповых чатах есть голосовые и видеозвонки и демонстрация экрана, в Windows, на iPhone и iPad и в браузере.",
   "Do I need an account?": "Нужен ли аккаунт?",
   "Do server templates include roles?": "Есть ли в шаблонах серверов роли?",
   "Does Descall work on iPhone?": "Работает ли Descall на iPhone?",
@@ -20,9 +20,9 @@ export default {
   "How do I download the desktop app?": "Как скачать приложение для ПК?",
   "How do I move my community from Discord?": "Как перенести моё сообщество из Discord?",
   "How do server invites work?": "Как работают приглашения на сервер?",
-  "Open the Download page and get the Windows installer. You can also use the full web app in the browser, plus Android APK builds.": "Откройте страницу загрузки и скачайте установщик для Windows. Также можно пользоваться полной веб-версией в браузере или сборками APK для Android.",
+  "Open the Download page and get the Windows installer. You can also use the full web app in the browser, on Android phones too.": "Откройте страницу загрузки и скачайте установщик для Windows. Также можно пользоваться полной веб-версией в браузере, в том числе на телефонах Android.",
   "Quick answers": "Короткие ответы",
-  "Quick answers: is Descall free, how calls and screen share work, Windows/Android download, accounts, and privacy.": "Короткие ответы: бесплатен ли Descall, как работают звонки и демонстрация экрана, загрузка для Windows и Android, аккаунты и конфиденциальность.",
+  "Quick answers: is Descall free, how calls and screen share work, Windows and iPhone apps, accounts, and privacy.": "Короткие ответы: бесплатен ли Descall, как работают звонки и демонстрация экрана, приложения для Windows и iPhone, аккаунты и конфиденциальность.",
   "Rebuild it on Descall. There is no import tool, so start from a server template, map your channels and roles, create an invite link with an expiry and a use limit, and hold the first voice night with your most active members before you invite everyone. The Descall blog has a step-by-step guide.": "Собрать его заново в Descall. Инструмента импорта нет, поэтому начните с шаблона сервера, сопоставьте каналы и роли, создайте ссылку-приглашение со сроком действия и лимитом использований и проведите первый голосовой вечер с самыми активными участниками, прежде чем приглашать всех. В блоге Descall есть пошаговое руководство.",
   "Server members with invite permission can create invite links. Opening an invite lets you preview the server and join after signing in.": "Участники сервера с правом приглашать могут создавать ссылки-приглашения. Открыв приглашение, вы увидите сервер и сможете вступить после входа.",
   "Servers & communities": "Серверы и сообщества",
