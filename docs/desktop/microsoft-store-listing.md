@@ -1,8 +1,14 @@
 # Microsoft Store listing (Descall, Store ID 9P0RB0CH834V)
 
 Copy into Partner Center > Descall > Submission > Store listings (all seven languages the package declares).
-Adapted from `appstore/metadata.json` for the Windows app (no iPhone-only lines). Screenshots:
-`/mnt/project-files/descall-report/microsoft-store/ekran-goruntuleri/` (1440 x 900, desktop app).
+Adapted from `appstore/metadata.json` for the Windows app (no iPhone-only lines).
+
+Images: owner pick set 5 "Sahne" (Dec 2026) with the current app icon, in all seven languages:
+`desktop/tools/store/images/<language>/` (8 screenshots 3840 x 2160, `hero` 16:9 art, `poster` 1440 x 2160,
+`box` 2160 x 2160) and `images/icon.png` (300 x 300, the Store shows it instead of the package logo).
+They are uploaded by the manual workflow `store-listing.yml` (`status`, `draft`, `submit`), which only
+replaces the images; it stops while a version is in certification. Later releases copy the published
+listing, so the images stay.
 
 ## Türkçe (tr-TR)
 
