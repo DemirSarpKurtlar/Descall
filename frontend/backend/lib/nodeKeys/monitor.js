@@ -27,11 +27,14 @@ let ioRef = null;
 let timer = null;
 let pushTimer = null;
 let lastTick = 0;
-let armed = { pcDown: null, kvFull: null, render90: null, pcWasActive: false, kvWasOk: null, kvDownTicks: 0, kvDownSent: false };
+let armed = { pcDown: null, pcDownPushAt: 0, kvFull: null, render90: null, pcWasActive: false, kvWasOk: null, kvDownTicks: 0, kvDownSent: false };
 // Render restarts the Key Value for a few seconds now and then (5 Dec 2026, 18:08): the node
 // reconnects on its own, so "unreachable" is only sent after this many failed ticks in a row
 // (30 s apart), and a "back" notice follows a sent "unreachable".
 const KV_DOWN_TICKS = 2;
+// The PC can drop many times in one evening (55 pushes on 23 Dec 2026): one push an hour, every
+// drop is still an event row and a live alert in the panel.
+const PC_DOWN_PUSH_MS = 60 * 60 * 1000;
 let sender = null;
 
 /**
@@ -45,10 +48,14 @@ function evaluate(prev, { nodes = [], kv = {}, kvConfigured = false, now = Date.
   const primary = nodes.find((n) => !M.isPc(n));
   const pcFresh = pc && pc.state !== "down" && (!pc.lastBeat || now - M.timeMs(pc.lastBeat) < STALE_MS);
   const pcActive = Boolean(pcFresh && pc.state === "active");
-  if (prev.pcWasActive && !pcFresh) {
-    fire.push({ kind: "pcDown", reason: "lost", vars: { node: prev.pcId || "pc" } });
+  // A graceful drain or a pause passes through a non-active state first, so it never fires; one
+  // that started and ended between two ticks still shows as the node's last state.
+  const planned = pc?.lastState === "draining" || pc?.lastState === "paused";
+  if (prev.pcWasActive && !pcFresh && !planned) {
+    const quiet = Boolean(prev.pcDownPushAt) && now - prev.pcDownPushAt < PC_DOWN_PUSH_MS;
+    if (!quiet) next.pcDownPushAt = now;
+    fire.push({ kind: "pcDown", reason: "lost", vars: { node: prev.pcId || "pc" }, ...(quiet ? { quiet: true } : {}) });
   }
-  // A graceful drain or a pause passes through a non-active state first, so it never fires.
   next.pcWasActive = pcActive;
   if (pc) next.pcId = pc.id;
 
@@ -91,7 +98,7 @@ async function defaultSend(userIds, alert) {
 async function fireAlert(alert, cfg) {
   await service.logEvent(`alert_${alert.kind}`, { reason: alert.reason, ...alert.vars });
   // Yönetici bildirimleri: the owner's bell (the push below stays this module's own).
-  try {
+  if (!alert.quiet) try {
     const node = alert.kind === "kvFull" && alert.reason === "down" ? "kvDown" : alert.kind;
     require("../adminNotify").emit("nodesAlert", { vars: { node }, dedupeKey: String(node || "") });
   } catch {
@@ -102,7 +109,7 @@ async function fireAlert(alert, cfg) {
   } catch {
     /* live optional */
   }
-  if (!M.normalizeCfg(cfg).alerts[alert.kind]) return false;
+  if (alert.quiet || !M.normalizeCfg(cfg).alerts[alert.kind]) return false;
   try {
     const ids = await service.ownerIds();
     if (ids.length) await (sender || defaultSend)(ids, alert);
@@ -228,7 +235,7 @@ function __setForTests({ io, send } = {}) {
 function __resetForTests() {
   stop();
   lastTick = 0;
-  armed = { pcDown: null, kvFull: null, render90: null, pcWasActive: false, kvWasOk: null, kvDownTicks: 0, kvDownSent: false };
+  armed = { pcDown: null, pcDownPushAt: 0, kvFull: null, render90: null, pcWasActive: false, kvWasOk: null, kvDownTicks: 0, kvDownSent: false };
 }
 
 module.exports = { KV_DOWN_TICKS, ROOM, PUSH_MS, evaluate, tick, pushNow, setupSocket, start, stop, isOwnerSocket, __setForTests, __resetForTests };

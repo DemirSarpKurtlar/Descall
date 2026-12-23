@@ -239,7 +239,11 @@ function createCluster({ env = process.env, log = console } = {}) {
       } catch {
         return;
       }
-      if (!alive[i]) n.state = "down";
+      if (!alive[i]) {
+        // What it was doing before it went silent: a planned stop leaves "draining" / "paused".
+        if (n.state && n.state !== "down") n.lastState = n.state;
+        n.state = "down";
+      }
       out.push(n);
     });
     return out;
