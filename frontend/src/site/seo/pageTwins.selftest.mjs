@@ -42,6 +42,7 @@ const PAGES = [
     // Shown only after the release lookup (Mac: notarized build found), on Android or on iPhone, or after a download click.
     later: [
       "{label} available", "Latest release", "Download APK", "Download for Mac", "Apple Silicon and Intel", "Download on the App Store",
+      "Open Descall in the browser", "Messages, calls and server voice channels on your phone and tablet, with the account you use on your computer.", "The Android app is on its way. Until then Descall runs in your phone’s browser with the same account.",
       "Your download should start now.", "Not starting?", "Direct link", "All releases on GitHub",
     ],
   },

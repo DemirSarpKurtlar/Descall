@@ -501,6 +501,11 @@ body.has-mkt .login-modal textarea {
   width: 140px;
 }
 
+/* The panel's Deddy leans 62 px into the copy column; the copy stays clear of it. */
+@media (min-width: 1181px) {
+  .mkt .mkt-download-hero .mkt-hero-copy { padding-right: 62px; }
+}
+
 .mkt-deddy.is-right {
   position: absolute;
   right: -26px;

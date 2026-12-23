@@ -25,7 +25,6 @@ export const TR_UI_AUDIT_LOW = {
   "View your inventory": "Envanterine bak",
   "Welcome to {name}": "{name} sunucusuna hoş geldin",
   "When off, every client goes back to the main server.": "Kapalıyken tüm istemciler ana sunucuya döner.",
-  "Works on Windows, Android, iPhone and the web.": "Windows, Android, iPhone ve web’de çalışır.",
   "You’ll see new items here once they’re added.": "Yeni ürünler eklenince burada göreceksin.",
   "{handle} won't be able to message you, call you, or send you friend requests, and their messages will be hidden.": "{handle} sana mesaj gönderemez, seni arayamaz, arkadaşlık isteği gönderemez; mesajları gizlenir.",
 };

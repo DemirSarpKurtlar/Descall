@@ -25,6 +25,7 @@ import { FEATURE_GROUPS, PREVIEW_SHOT_FILES, PREVIEW_SIZES, previewAvifSrcset, p
 import { authHref } from "./prerenderCopy.js";
 import { formatDate } from "../../i18n/format.js";
 import { DESKTOP_RELEASE_FALLBACK, MICROSOFT_STORE_URL } from "../../lib/desktopRelease.js";
+import { APP_STORE_URL } from "../appStoreLink.js";
 import {
   LEGAL_EMAIL,
   briefLabel,
@@ -144,8 +145,6 @@ export function faqTwin(loc, pathname) {
 </section>`;
 }
 
-const ANDROID_RELEASES_PAGE_URL = "https://github.com/DemirSarpKurtlar/Descall/releases/latest";
-
 export function downloadTwin(loc, pathname) {
   const t = pageT(loc);
   const href = hrefFor(loc, pathname);
@@ -157,12 +156,12 @@ export function downloadTwin(loc, pathname) {
   return `<section class="seo-tw-dl-hero">
   <div class="seo-tw-dl-copy">
     <h1>${escapeHtml(t("Download Descall"))}</h1>
-    <p>${escapeHtml(t("Windows installer and the Android APK. The browser app is the same account, with no install."))}</p>
+    <p>${escapeHtml(t("The Windows app, the iPhone and iPad app, or the web app with nothing to install. One account works in all of them."))}</p>
     <p class="seo-tw-cta"><a class="seo-tw-btn is-soft seo-tw-dl-start" href="${authHref(loc, "register")}" rel="nofollow" data-hydrate data-auth="register">${escapeHtml(t("Start free"))}</a><a class="seo-tw-btn is-ghost" href="${href("/")}">${escapeHtml(t("Open the web app"))}</a></p>
   </div>
   <div class="seo-tw-dl-panel">
     <p class="seo-tw-dl-kicker">${escapeHtml(t("Platform"))}</p>
-    <div class="seo-tw-dl-plats" aria-label="${escapeHtml(t("Platform"))}">${platform("Windows", "Monitor", "blue", t("Desktop app"), true, win)}${platform("Android", "Smartphone", "slate", "APK", false, ANDROID_RELEASES_PAGE_URL)}</div>
+    <div class="seo-tw-dl-plats" aria-label="${escapeHtml(t("Platform"))}">${platform("Windows", "Monitor", "blue", t("Desktop app"), true, win)}${platform("iPhone, iPad", "Smartphone", "slate", t("App Store"), false, APP_STORE_URL)}${platform("Android", "Android", "slate", t("Coming soon"), false, "/app")}</div>
     <p class="seo-tw-dl-version"><span class="seo-tw-pulse" aria-hidden="true"></span><span>${escapeHtml(versionLine)}</span></p>
     <a class="seo-tw-btn is-primary seo-tw-dl-cta" href="${MICROSOFT_STORE_URL}" rel="noopener noreferrer">${twinIcon("Windows", 18)}${escapeHtml(t("Get it from Microsoft Store"))}</a>
     <a class="seo-tw-btn is-soft seo-tw-dl-cta is-second" href="${win}" rel="noopener noreferrer">${twinIcon("Download", 18)}${escapeHtml(t("Download the setup file"))}</a>
@@ -170,7 +169,7 @@ export function downloadTwin(loc, pathname) {
     ${deddyHtml("point-right", "panel", { eager: true })}
   </div>
 </section>
-<p class="seo-tw-dl-os">${escapeHtml(t("Works on Windows, Android, iPhone and the web."))}</p>
+<p class="seo-tw-dl-os">${escapeHtml(t("Works on Windows, iPhone, iPad and in any browser, Android phones included."))}</p>
 <section class="seo-tw-row">
   ${shotHtml("chat", t("The download and the website show the same servers and chats"))}
   <div class="seo-tw-copy">

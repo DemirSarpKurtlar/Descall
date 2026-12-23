@@ -468,9 +468,10 @@ export const PAGE_EXTRAS = {
         h: "Which version should I use?",
         p: [
           "Windows desktop app: the best choice if you play or study on a Windows PC. It runs in the background without browser tab throttling, keeps voice steady while you game, and starts with your account already signed in.",
-          "Android app: join voice channels, DMs, and servers from your phone. The APK is published with each release on the Descall GitHub releases page.",
+          "iPhone and iPad app: get it from the App Store. Messages, one-to-one and group calls and server voice channels on your phone or tablet. You can watch a screen share; sharing your own screen needs a computer.",
+          "Android: the app is on its way. Until then, open descall.com in your phone’s browser and sign in: the same messages, servers and voice channels, with nothing to install.",
           "Browser: nothing to install. Open descall.com, sign in, and you have the full app, handy on a school or work computer or for friends trying Descall for the first time.",
-          "All three use the same free account, so your servers, friends, and messages follow you.",
+          "All of them use the same free account, so your servers, friends, and messages follow you.",
         ],
       },
       {
@@ -510,7 +511,7 @@ export const PAGE_EXTRAS = {
         p: [
           "Windows masaüstü uygulaması: Windows bilgisayarda oyun oynuyor veya ders çalışıyorsan en iyi seçenek. Tarayıcı sekmelerinin arka planda yavaşlatılması gibi sorunlar yaşamadan arka planda çalışır, oyun sırasında sesi kararlı tutar.",
           "iPhone ve iPad uygulaması: App Store’dan indir. Mesajlar, birebir ve grup halinde sesli ve görüntülü aramalar ve sunucu ses kanalları telefonunda; birebir aramalar iPhone’un arama ekranında çalar, uygulama arka plandayken de ses sürer. Başkalarının ekran paylaşımını izleyebilirsin, kendi ekranını paylaşmak için bilgisayar gerekir.",
-          "Android uygulaması: ses kanallarına, DM’lere ve sunuculara telefondan katıl. APK her sürümle birlikte Descall’ın GitHub sürümler sayfasında yayımlanır; mağaza dışından kurulduğu için Android bir kez kurulum izni ister.",
+          "Android: uygulama yolda. O zamana kadar telefonunun tarayıcısında descall.com’u açıp giriş yap: aynı mesajlar, sunucular ve ses kanalları, kurulum yok.",
           "Tarayıcı: kurulum yok. descall.com’u aç, giriş yap ve uygulamanın tamamını kullan. Okul veya iş bilgisayarında, Mac ya da Linux’ta veya Descall’ı ilk kez deneyen arkadaşların için pratik.",
           "Hepsi aynı ücretsiz hesabı kullanır; sunucuların, arkadaşların ve mesajların her yerde seninle.",
         ],
@@ -541,7 +542,7 @@ export const PAGE_EXTRAS = {
       {
         h: "Güvenli mi?",
         p: [
-          "Windows SmartScreen’in ilk kurulumda onay istemesi, Descall’ın bağımsız bir uygulama olmasından kaynaklanır; kurulum dosyasını yalnızca bu sayfadan, iPhone uygulamasını App Store’dan, Android APK’sını indirme sayfasındaki bağlantıdan al. Web ve uygulama trafiği HTTPS/TLS ile, sesli ve görüntülü aramalar DTLS/SRTP ile aktarım sırasında şifrelenir. Hesabını iki adımlı doğrulamayla koruyabilirsin.",
+          "Windows SmartScreen’in ilk kurulumda onay istemesi, Descall’ın bağımsız bir uygulama olmasından kaynaklanır; kurulum dosyasını yalnızca bu sayfadan, iPhone uygulamasını App Store’dan al. Web ve uygulama trafiği HTTPS/TLS ile, sesli ve görüntülü aramalar DTLS/SRTP ile aktarım sırasında şifrelenir. Hesabını iki adımlı doğrulamayla koruyabilirsin.",
         ],
       },
       {

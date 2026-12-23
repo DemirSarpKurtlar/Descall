@@ -6,7 +6,9 @@ import {
   IconMonitor,
   IconSmartphone,
   IconCheck,
+  IconAndroid,
   IconApple,
+  IconGlobe,
   IconWindows,
 } from "../icons";
 import SeoProductPreview from "../components/SeoProductPreview";
@@ -21,13 +23,13 @@ import { Funnel } from "../analytics";
 import { signalMarketingEngage } from "../analyticsGate";
 import { useMarketingHref } from "../useMarketingHref";
 import { useIsAppleMobile } from "../useIsAppleMobile";
-import { APP_STORE_URL } from "../appStoreLink";
+import { APP_STORE_URL, isAppleMobileUa } from "../appStoreLink";
 import Deddy from "../components/Deddy";
 
-const GITHUB_REPO = "DemirSarpKurtlar/Descall";
 const FALLBACK_WINDOWS_URL = DESKTOP_RELEASE_FALLBACK.windowsDownloadUrl;
-const ANDROID_RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases/latest`;
-const RELEASES_PAGE_URL = ANDROID_RELEASES_PAGE_URL;
+const RELEASES_PAGE_URL = "https://github.com/DemirSarpKurtlar/Descall/releases/latest";
+/** Android has no published APK yet: the web app runs in the phone's browser. */
+const WEB_APP_PATH = "/app";
 
 /** A Mac visitor (not an iPhone / iPad, which get the App Store). */
 function isMacDesktop(ua) {
@@ -42,25 +44,6 @@ function isMacDesktop(ua) {
 export function downloadLinkProps(url) {
   const direct = /\.(exe|apk|msi|dmg)(?:[?#]|$)/i.test(String(url || ""));
   return direct ? { rel: "noopener" } : { target: "_blank", rel: "noopener noreferrer" };
-}
-
-function AppStoreBadge({ label }) {
-  const url = import.meta.env.VITE_APP_STORE_URL;
-  if (!url) return null;
-  return (
-    <a className="mkt-app-store" href={url} rel="noopener noreferrer" title={label}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          fill="#fff"
-          d="M16.37 1.43c0 1.14-.49 2.27-1.18 3.08-.74.9-1.99 1.57-2.99 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.57-2.27 1.21-2.98.8-.94 2.14-1.64 3.25-1.68.03.13.05.28.05.43zm4.56 15.71c-.03.07-.46 1.58-1.52 3.12-.94 1.34-1.94 2.71-3.43 2.71-1.52 0-1.9-.88-3.63-.88-1.7 0-2.3.91-3.67.91-1.38 0-2.33-1.26-3.43-2.8C4.97 18.38 3.93 15.57 3.93 12.92c0-4.28 2.8-6.55 5.55-6.55 1.45 0 2.68.95 3.6.95.87 0 2.22-1.01 3.9-1.01.61 0 2.89.06 4.37 2.19-.13.09-2.38 1.37-2.38 4.19 0 3.26 2.85 4.42 2.96 4.45z"
-        />
-      </svg>
-      <span>
-        <small>Download on the</small>
-        <strong>App Store</strong>
-      </span>
-    </a>
-  );
 }
 
 const crumbs = [
@@ -80,6 +63,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
   const [loading, setLoading] = useState(true);
   const [releaseLabel, setReleaseLabel] = useState("");
   const [windowsUrl, setWindowsUrl] = useState(FALLBACK_WINDOWS_URL);
+  // null until a release carries a signed APK: Android then reads "Coming soon" and opens the web app.
   const [androidUrl, setAndroidUrl] = useState(null);
   // Shown only once the latest release has a notarized Mac build (graceful when absent).
   const [macUrl, setMacUrl] = useState(null);
@@ -88,7 +72,8 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
 
   useEffect(() => {
     const ua = navigator.userAgent.toLowerCase();
-    if (ua.includes("android")) setSelectedPlatform("android");
+    if (isAppleMobileUa(navigator.userAgent, navigator.maxTouchPoints)) setSelectedPlatform("ios");
+    else if (ua.includes("android")) setSelectedPlatform("android");
     else if (ua.includes("win")) setSelectedPlatform("windows");
 
     let cancelled = false;
@@ -117,17 +102,22 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
     };
   }, []);
 
-  const downloadUrl =
-    selectedPlatform === "android"
-      ? androidUrl || ANDROID_RELEASES_PAGE_URL
-      : selectedPlatform === "mac" && macUrl
-        ? macUrl
-        : windowsUrl || FALLBACK_WINDOWS_URL;
-  const downloadLabel =
-    selectedPlatform === "android" ? t("Download APK") : selectedPlatform === "mac" && macUrl ? t("Download for Mac") : t("Download for Windows");
+  const androidSoon = selectedPlatform === "android" && !androidUrl;
+  const downloads = {
+    ios: { url: APP_STORE_URL, label: t("Download on the App Store") },
+    android: androidUrl
+      ? { url: androidUrl, label: t("Download APK") }
+      : { url: WEB_APP_PATH, label: t("Open Descall in the browser") },
+    mac: macUrl ? { url: macUrl, label: t("Download for Mac") } : null,
+    windows: { url: windowsUrl || FALLBACK_WINDOWS_URL, label: t("Download for Windows") },
+  };
+  const { url: downloadUrl, label: downloadLabel } = downloads[selectedPlatform] || downloads.windows;
+  // A file that downloads here (not a store page or the web app).
+  const isFile = selectedPlatform !== "ios" && !androidSoon;
+  const DownloadIcon = androidSoon ? IconGlobe : IconDownload;
 
   // Windows: the Microsoft Store is the main button (no SmartScreen warning), the setup file is
-  // the second one. Android / Mac keep their single file.
+  // the second one. The other platforms have one button.
   const viaStore = selectedPlatform === "windows";
 
   const versionLine = loading
@@ -136,10 +126,6 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
       ? t("{label} available", { label: releaseLabel })
       : t("Latest release");
 
-  // "v3.7.26 · Masaüstü uygulaması" instead of a raw file name.
-  // Android names the version only while there is a direct APK (its own release line).
-  const platformSub = (kind, direct = true) => (releaseLabel && direct ? `${releaseLabel} · ${kind}` : kind);
-
   const openAuth = () => {
     signalMarketingEngage({ source: "download", intent: "register" });
     Funnel.ctaClick({ page: "/download", placement: "download_hero", label: "start_free", intent: "register" });
@@ -147,7 +133,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
   };
 
   const trackDownload = () => {
-    setStarted(selectedPlatform);
+    if (isFile) setStarted(selectedPlatform);
     Funnel.ctaClick({
       page: "/download",
       placement: "download_primary",
@@ -173,7 +159,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
         <div className="mkt-hero-copy">
           <h1>{t("Download Descall")}</h1>
           <p>
-            {t("Windows installer and the Android APK. The browser app is the same account, with no install.")}
+            {t("The Windows app, the iPhone and iPad app, or the web app with nothing to install. One account works in all of them.")}
           </p>
           <div className="mkt-cta-row">
             {/* iPhone visitors get the App Store as the one primary action (#27); elsewhere the
@@ -191,12 +177,11 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
               {t("Open the web app")}
             </Link>
           </div>
-          {appleMobile ? null : <AppStoreBadge label={t("Download on the App Store")} />}
         </div>
 
         <div className="mkt-download-panel">
           <p className="mkt-download-panel-kicker">{t("Platform")}</p>
-          <div className={`mkt-download-platforms${macUrl ? " is-three" : ""}`} role="radiogroup" aria-label={t("Platform")}>
+          <div className={`mkt-download-platforms${macUrl ? "" : " is-three"}`} role="radiogroup" aria-label={t("Platform")}>
             <button
               type="button"
               role="radio"
@@ -213,7 +198,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
                 </span>
               </span>
               <strong>Windows</strong>
-              <span className="mkt-download-sub">{platformSub(t("Desktop app"))}</span>
+              <span className="mkt-download-sub">{t("Desktop app")}</span>
             </button>
             {macUrl ? (
               <button
@@ -232,15 +217,15 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
                   </span>
                 </span>
                 <strong>macOS</strong>
-                <span className="mkt-download-sub">{platformSub(t("Apple Silicon and Intel"))}</span>
+                <span className="mkt-download-sub">{t("Apple Silicon and Intel")}</span>
               </button>
             ) : null}
             <button
               type="button"
               role="radio"
-              aria-checked={selectedPlatform === "android"}
-              className={`mkt-download-platform${selectedPlatform === "android" ? " is-active" : ""}`}
-              onClick={() => setSelectedPlatform("android")}
+              aria-checked={selectedPlatform === "ios"}
+              className={`mkt-download-platform${selectedPlatform === "ios" ? " is-active" : ""}`}
+              onClick={() => setSelectedPlatform("ios")}
             >
               <span className="mkt-download-platform-top">
                 <span className="mkt-icon is-slate">
@@ -250,14 +235,44 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
                   <IconCheck size={14} />
                 </span>
               </span>
+              <strong>iPhone, iPad</strong>
+              <span className="mkt-download-sub">{t("App Store")}</span>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={selectedPlatform === "android"}
+              className={`mkt-download-platform${selectedPlatform === "android" ? " is-active" : ""}`}
+              onClick={() => setSelectedPlatform("android")}
+            >
+              <span className="mkt-download-platform-top">
+                <span className="mkt-icon is-slate">
+                  <IconAndroid size={20} />
+                </span>
+                <span className="mkt-download-check" aria-hidden>
+                  <IconCheck size={14} />
+                </span>
+              </span>
               <strong>Android</strong>
-              <span className="mkt-download-sub">{platformSub("APK", Boolean(androidUrl))}</span>
+              <span className="mkt-download-sub">{androidUrl ? "APK" : t("Coming soon")}</span>
             </button>
           </div>
-          <p className="mkt-download-version">
-            <span className="mkt-pulse" aria-hidden />
-            <span>{versionLine}</span>
-          </p>
+          {isFile ? (
+            <p className="mkt-download-version">
+              <span className="mkt-pulse" aria-hidden />
+              <span>{versionLine}</span>
+            </p>
+          ) : null}
+          {selectedPlatform === "ios" ? (
+            <p className="mkt-download-storenote">
+              {t("Messages, calls and server voice channels on your phone and tablet, with the account you use on your computer.")}
+            </p>
+          ) : null}
+          {androidSoon ? (
+            <p className="mkt-download-storenote">
+              {t("The Android app is on its way. Until then Descall runs in your phone’s browser with the same account.")}
+            </p>
+          ) : null}
           {viaStore ? (
             <a
               className={`mkt-btn mkt-btn-primary mkt-download-panel-cta${appleMobile ? " is-apple" : ""}`}
@@ -276,7 +291,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
             {...downloadLinkProps(downloadUrl)}
             onClick={trackDownload}
           >
-            <IconDownload size={18} />
+            <DownloadIcon size={18} />
             {viaStore ? t("Download the setup file") : downloadLabel}
           </a>
           {viaStore && started !== "windows" ? (
@@ -298,7 +313,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
         </div>
       </section>
 
-      <p className="mkt-download-oslist">{t("Works on Windows, Android, iPhone and the web.")}</p>
+      <p className="mkt-download-oslist">{t("Works on Windows, iPhone, iPad and in any browser, Android phones included.")}</p>
 
       <section className="mkt-shot-row">
         <SeoProductPreview
@@ -335,7 +350,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
               {...downloadLinkProps(downloadUrl)}
               onClick={trackDownload}
             >
-              <IconDownload size={18} />
+              <DownloadIcon size={18} />
               {downloadLabel}
             </a>
           )}

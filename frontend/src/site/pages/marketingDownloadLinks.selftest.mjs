@@ -26,7 +26,7 @@ for (const a of anchors) {
   assert.match(a, /\{\.\.\.downloadLinkProps\(downloadUrl\)\}/, a);
   assert.doesNotMatch(a, /target="_blank"/, a);
 }
-assert.match(src, /setStarted\(selectedPlatform\)/, "a click records the started state");
+assert.match(src, /if \(isFile\) setStarted\(selectedPlatform\)/, "a click records the started state");
 assert.match(src, /className="mkt-download-started" role="status"/, "the started line is announced");
 assert.match(src, /t\("All releases on GitHub"\)/, "fallback to the releases page");
 
