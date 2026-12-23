@@ -18,11 +18,11 @@
         "visual": { "type": "steps", "items": ["descall.com", "Giriş yap", "Sohbete devam"] }
       }
     ],
-    "caption": "Descall iPhone'da App Store'dan, Windows'ta masaüstü uygulamasıyla, Android'de APK ile ve tarayıcıda kurulum olmadan çalışır. Hepsinde aynı hesabı kullanırsın; sohbetlerin, sunucuların ve arkadaşların seninle gelir.\n\nİndirme bağlantılarının hepsi descall.com'da.",
+    "caption": "Descall iPhone'da App Store'dan, Windows'ta masaüstü uygulamasıyla, Android'de ve diğer cihazlarda tarayıcıda, kurulum olmadan çalışır. Hepsinde aynı hesabı kullanırsın; sohbetlerin, sunucuların ve arkadaşların seninle gelir.\n\nİndirme bağlantılarının hepsi descall.com'da.",
     "hashtags": ["#descall", "#iphone", "#windows", "#seslisohbet", "#uygulama"],
     "sources": [
-      { "claim": "App Store listesi", "file": "frontend/src/site/appStoreLink.js", "match": "apps.apple.com/app/id6820558264" },
-      { "claim": "Windows kurulum, Android APK, tarayıcıda aynı hesap", "file": "frontend/src/site/pages/MarketingDownloadPage.jsx", "match": "Windows installer and the Android APK. The browser app is the same account, with no install." },
+      { "claim": "App Store listesi", "file": "frontend/src/site/appStoreLink.js", "match": "APP_STORE_ID = \"6820558264\"" },
+      { "claim": "Windows kurulum, tarayıcıda aynı hesap", "file": "frontend/src/site/pages/MarketingDownloadPage.jsx", "match": "Windows installer and the Android APK. The browser app is the same account, with no install." },
       { "claim": "Ekran görüntüsü iPhone uygulamasından", "file": "appstore/metadata.json", "match": "Kendi sunucunu kur; metin kanalları ve sesli odalar oluştur" }
     ]
   },

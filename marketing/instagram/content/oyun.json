@@ -21,7 +21,7 @@
     "caption": "Descall'ın Windows uygulaması bilgisayarında açık olan oyunu tanır: Minecraft, Counter-Strike 2, Fortnite, Roblox ve daha birçoğu. Arkadaşların kimin çevrimiçi olduğunu ve ne yaptığını görür.\n\nAynı oyundaysanız sunucundaki ses kanalına geç; Oyun merkezi şablonu Lobby, Duo Queue ve Five Stack ses kanallarıyla hazır gelir.",
     "hashtags": ["#descall", "#minecraft", "#cs2", "#oyuncu", "#seslisohbet"],
     "sources": [
-      { "claim": "Windows uygulaması süreç taraması", "file": "frontend/src/hooks/useActivity.js", "match": "window.electronAPI.scanProcesses" },
+      { "claim": "Windows uygulaması süreç taraması", "file": "frontend/src/hooks/useActivity.js", "match": "const api = window\\.electronAPI;[\\s\\S]*api\\.scanProcesses\\(\\)" },
       { "claim": "Counter-Strike 2", "file": "frontend/src/lib/processDatabase.js", "match": "'cs2.exe':\\s*\\{ name: 'Counter-Strike 2'" },
       { "claim": "Minecraft", "file": "frontend/src/lib/processDatabase.js", "match": "name: 'Minecraft'" },
       { "claim": "Fortnite", "file": "frontend/src/lib/processDatabase.js", "match": "name: 'Fortnite'" },
