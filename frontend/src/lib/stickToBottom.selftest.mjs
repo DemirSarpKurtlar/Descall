@@ -362,6 +362,34 @@ const later = (ms) => { clock += ms; };
   // ...never pins someone who was reading.
   assert.equal(pinnedAfterScroll({ pinned: false, metrics: m(3200, 800, 9000), last: m(3200, 800, 4000) }), false);
 }
+{
+  // 14) A press right after a scroll, before the browser delivered the scroll event: the
+  //     composer loses focus, settle() looks at the list, and it must not be pulled back down
+  //     between press and release (the click on a chat game square used to hit nothing).
+  const s = makeScroller({ scrollHeight: 996, clientHeight: 876, scrollTop: 120 });
+  const content = makeContent(s, [104, 104, 481]);
+  s.scrollHeight = 996;
+  const pin = attachStickToBottom(s, { content, initialPinned: true });
+  pin.onMessages({ initial: true });
+  const top = s.scrollHeight - s.clientHeight;
+  assert.equal(s.scrollTop, top, "opened at the bottom");
+  later(1000);
+  s.scrollTop = 0; // scrolled up, its event still pending
+  document.emit("focusout", {});
+  assert.equal(s.scrollTop, 0, "the row stays under the pointer");
+  assert.equal(pin.pinned, false, "read as scrolled away, like the scroll event that follows");
+  s.emit("scroll");
+  flush();
+  assert.equal(s.scrollTop, 0, "still there after the event");
+  // At the bottom a real size change on blur (keyboard, composer) still pins.
+  s.scrollTop = top; s.emit("scroll"); flush();
+  assert.equal(pin.pinned, true);
+  later(1000);
+  s.scrollHeight += 60;
+  document.emit("focusout", {});
+  assert.equal(distanceFromBottom(s), 0, "a size change still pins");
+  pin.destroy();
+}
 Date.now = nowReal;
 
 // --- wiring ---

@@ -261,7 +261,20 @@ export function attachStickToBottom(scroller, {
       // message's "⋯" menu would close (desk floating composer, Dec 2026).
       // Compared with the sizes of the last pin / resize pass, not `last`: a late scroll
       // event can record the new size first, and the list would then stay a few px up.
-      if (Math.abs(m.scrollHeight - sizeSeen.scrollHeight) < 1 && Math.abs(m.clientHeight - sizeSeen.clientHeight) < 1 && isNearBottom(m, threshold)) {
+      const sameSize = Math.abs(m.scrollHeight - sizeSeen.scrollHeight) < 1 && Math.abs(m.clientHeight - sizeSeen.clientHeight) < 1;
+      if (sameSize && isNearBottom(m, threshold)) {
+        notify();
+        return;
+      }
+      // Nothing changed size, yet the list sits higher than at the last look: it was scrolled
+      // up and its scroll event has not been delivered yet (a busy machine). A press right
+      // after that scroll blurs the composer -> settle() -> here; pinning would pull the list
+      // back under the pointer between press and release and the click would hit nothing
+      // (chat game squares, Dec 2026). Same reading the late scroll event gets in onScroll.
+      if (sameSize && now() >= programmaticUntil && last && last.scrollTop - m.scrollTop >= 1) {
+        pinned = false;
+        last = m;
+        recordAnchor();
         notify();
         return;
       }

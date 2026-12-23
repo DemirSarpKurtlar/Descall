@@ -52,8 +52,10 @@ export async function inspect(env = process.env, { fetchImpl = fetch, log = cons
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
-  inspect().catch((err) => {
-    console.error(`::error::${err?.message || err}`);
+  inspect().catch(() => {
+    // No error text: it can carry parts of the key. The sync step before this one uses the
+    // same key and explains a sign-in problem.
+    console.error("::error::Index status check failed (sign-in or network).");
     process.exit(1);
   });
 }
