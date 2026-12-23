@@ -986,7 +986,9 @@ body.has-mkt .login-modal :focus-visible {
   .mkt .seo-crumbs {
     display: flex;
     flex-wrap: wrap;
+    width: fit-content;
     height: auto;
+    padding-block: 6px;
     max-width: 100%;
     white-space: normal;
   }

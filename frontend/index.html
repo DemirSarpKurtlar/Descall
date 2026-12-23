@@ -1076,14 +1076,14 @@
       #seo-static .seo-deddy { display: block; pointer-events: none; isolation: isolate; }
       #seo-static .seo-deddy::before { content: ""; position: absolute; z-index: -1; left: 14%; right: 14%; bottom: -7%; height: 16%; background: radial-gradient(closest-side, rgba(10, 13, 42, 0.6), transparent); }
       #seo-static .seo-deddy img { display: block; width: 100%; height: auto; }
-      #seo-static .seo-deddy.is-hero { position: absolute; left: -112px; bottom: -46px; width: 172px; }
+      #seo-static .seo-deddy.is-hero { position: absolute; left: -60px; bottom: -46px; width: 166px; }
       #seo-static .seo-deddy.is-panel { position: absolute; right: calc(100% - 30px); bottom: -52px; width: 140px; }
-      #seo-static .seo-deddy.is-right { position: absolute; right: -26px; bottom: -34px; width: 130px; }
+      #seo-static .seo-deddy.is-right { position: absolute; right: -26px; bottom: -14px; width: 130px; }
       @media (max-width: 1240px) { #seo-static .seo-deddy.is-hero { left: -36px; width: 150px; } }
       @media (max-width: 1100px) {
         #seo-static .seo-deddy.is-hero { left: auto; right: -14px; }
-        #seo-static .seo-deddy.is-panel { display: none; }
       }
+      @media (max-width: 1180px) { #seo-static .seo-deddy.is-panel { display: none; } }
       @media (max-width: 768px) {
         #seo-static .seo-deddy.is-hero { right: calc(50% - 176px); bottom: -18px; width: 104px; }
         #seo-static .seo-deddy.is-right { left: auto; right: -4px; bottom: -12px; width: 84px; }
@@ -1382,7 +1382,7 @@
       #seo-static .seo-tw-note { margin: 14px 0 0; font-size: 14px; color: #d4dbe6; }
       #seo-static .seo-tw-note a { color: #c5ccff; font-weight: 600; }
       @media (max-width: 600px) {
-        #seo-static .seo-tw-crumbs { display: flex; flex-wrap: wrap; height: auto; max-width: 100%; }
+        #seo-static .seo-tw-crumbs { display: flex; flex-wrap: wrap; width: fit-content; height: auto; max-width: 100%; padding-block: 6px; }
         #seo-static .seo-tw-status h1 { font-size: clamp(32px, 9vw, 42px); overflow-wrap: anywhere; }
       }
       @media (max-width: 520px) {

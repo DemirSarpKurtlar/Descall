@@ -423,6 +423,18 @@ body.has-mkt .login-modal textarea {
   background: rgba(255, 255, 255, 0.1);
 }
 
+/* A narrow column breaks the row, never the words inside a button. */
+@media (min-width: 600px) {
+  .mkt .mkt-cta-row {
+    flex-wrap: wrap;
+  }
+
+  .mkt .mkt-cta-row .mkt-btn {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
 /* Air under the header (the kicker used to touch the bar). */
 .mkt .legal-doc:not(.info-doc) {
   padding-top: 36px;
@@ -477,9 +489,9 @@ body.has-mkt .login-modal textarea {
 
 .mkt-deddy.is-hero {
   position: absolute;
-  left: -112px;
+  left: -60px; /* stays inside the column gap: longer languages fill the button row */
   bottom: -46px;
-  width: 172px;
+  width: 166px;
 }
 
 .mkt-deddy.is-panel {
@@ -492,7 +504,7 @@ body.has-mkt .login-modal textarea {
 .mkt-deddy.is-right {
   position: absolute;
   right: -26px;
-  bottom: -34px;
+  bottom: -14px;
   width: 130px;
 }
 
@@ -514,7 +526,9 @@ body.has-mkt .login-modal textarea {
     left: auto;
     right: -14px;
   }
+}
 
+@media (max-width: 1180px) {
   .mkt-deddy.is-panel {
     display: none;
   }
@@ -540,7 +554,7 @@ body.has-mkt .login-modal textarea {
 }
 
 /* Plain links (breadcrumb, status table) had the browser's own blue. */
-.mkt a:where(:not([class])) {
+.mkt :where(a:not([class])) {
   color: #b9c8ff;
 }
 
