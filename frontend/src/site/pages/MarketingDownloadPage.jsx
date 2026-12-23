@@ -126,9 +126,6 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
       ? t("{label} available", { label: releaseLabel })
       : t("Latest release");
 
-  // "v3.7.26 · Masaüstü uygulaması" instead of a raw file name.
-  const platformSub = (kind) => (releaseLabel ? `${releaseLabel} · ${kind}` : kind);
-
   const openAuth = () => {
     signalMarketingEngage({ source: "download", intent: "register" });
     Funnel.ctaClick({ page: "/download", placement: "download_hero", label: "start_free", intent: "register" });
@@ -201,7 +198,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
                 </span>
               </span>
               <strong>Windows</strong>
-              <span className="mkt-download-sub">{platformSub(t("Desktop app"))}</span>
+              <span className="mkt-download-sub">{t("Desktop app")}</span>
             </button>
             {macUrl ? (
               <button
@@ -220,7 +217,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
                   </span>
                 </span>
                 <strong>macOS</strong>
-                <span className="mkt-download-sub">{platformSub(t("Apple Silicon and Intel"))}</span>
+                <span className="mkt-download-sub">{t("Apple Silicon and Intel")}</span>
               </button>
             ) : null}
             <button
@@ -257,7 +254,7 @@ export default function MarketingDownloadPage({ onOpenRegister, onSignIn }) {
                 </span>
               </span>
               <strong>Android</strong>
-              <span className="mkt-download-sub">{androidUrl ? platformSub("APK") : t("Coming soon")}</span>
+              <span className="mkt-download-sub">{androidUrl ? "APK" : t("Coming soon")}</span>
             </button>
           </div>
           {isFile ? (
