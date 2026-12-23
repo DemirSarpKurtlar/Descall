@@ -70,8 +70,8 @@
     "hook": { "lines": ["Topluluğun taşınırken", "*düzen bozulmasın*"] },
     "scenes": [
       {
-        "lines": ["Sunucuna *kurallar* yaz,", "üyeler onaylayıp girsin"],
-        "visual": { "type": "steps", "items": ["Kuralları yaz", "Üye onaylar", "Kanallar açılır"] }
+        "lines": ["Sunucuna *kurallar* yaz,", "üyeler onaylayıp yazsın"],
+        "visual": { "type": "steps", "items": ["Kuralları yaz", "Üye onaylar", "Yazmaya başlar"] }
       },
       {
         "lines": ["Akılda kalan bir", "*özel davet adresi* al"],
@@ -85,8 +85,8 @@
     "caption": "Discord'dan bir topluluk taşırken düzeni baştan kurmak işini kolaylaştırır. Descall sunucularında kurallar metni yazabilir, yeni üyelerin kuralları onaylamasını isteyebilirsin. Akılda kalan bir özel davet adresi belirleyebilir, sunucunun sahipliğini gerektiğinde başka bir üyeye devredebilirsin.",
     "hashtags": ["#descall", "#discordalternatifi", "#topluluk", "#sunucu"],
     "sources": [
-      { "claim": "Kuralları onaylama", "file": "frontend/backend/routes/servers.js", "match": "router.post\\(\"/:id/accept-rules\"" },
-      { "claim": "Kurallar metni ve hoş geldin kanalı", "file": "frontend/backend/routes/servers.js", "match": "rules_text, verification_level, welcome_channel_id" },
+      { "claim": "Kuralları onaylama", "file": "frontend/backend/routes/serverRules.js", "match": "router.post\\(\"/:id/accept-rules\"" },
+      { "claim": "Kurallar metni ve hoş geldin kanalı", "file": "frontend/backend/routes/servers.js", "match": "rulesText: row\\.rules_text[\\s\\S]*welcomeChannelId: row\\.welcome_channel_id" },
       { "claim": "Özel davet adresi", "file": "frontend/backend/routes/servers.js", "match": "router.get\\(\"/vanity/:slug\"" },
       { "claim": "Özel davet URL etiketi", "file": "frontend/src/i18n/locales/tr.js", "match": "\"Vanity invite URL\": \"Özel davet URL" },
       { "claim": "Sahiplik devri", "file": "frontend/backend/routes/servers.js", "match": "router.post\\(\"/:id/ownership/transfer\"" },

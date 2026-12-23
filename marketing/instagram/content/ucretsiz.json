@@ -21,8 +21,8 @@
     "caption": "Descall'da sohbet, sunucular, sesli ve görüntülü aramalar ve ekran paylaşımı ücretsiz. DesCoin ile alınan kozmetikler (temalar, mesaj balonları, ülke bayrakları) tamamen isteğe bağlı; temel mesajlaşmayı ya da aramaları hiçbir zaman kilitlemez.\n\nDesCoin kazanmak için Mağaza'daki günlük ödülü her gün alabilirsin.",
     "hashtags": ["#descall", "#ücretsiz", "#seslisohbet", "#arkadaşlar"],
     "sources": [
-      { "claim": "Sohbet, sunucu, ses, video ve ekran paylaşımı ücretsiz", "file": "frontend/src/site/faqData.js", "match": "Chat, servers, voice, video, and screen share are free" },
-      { "claim": "DesCoin kozmetikleri isteğe bağlı, temel özellikleri kilitlemez", "file": "frontend/src/site/faqData.js", "match": "Optional cosmetics use DesCoin and never gate core messaging or calls" },
+      { "claim": "Sohbet, sunucu, ses, video ve ekran paylaşımı ücretsiz", "file": "frontend/src/site/faqData.js", "match": "Chat, servers, voice, video and screen share are free on every platform" },
+      { "claim": "DesCoin kozmetikleri isteğe bağlı, temel özellikleri kilitlemez", "file": "frontend/src/site/content/discordSeoContent.js", "match": "Optional cosmetics use DesCoin, they do not gate core communication" },
       { "claim": "Ülke bayrakları DesCoin ile", "file": "docs/release-notes/v2.13.0.md", "match": "245 ülke ve bölge, her biri 250 DesCoin" },
       { "claim": "Mağazada mesaj balonları", "file": "frontend/backend/lib/chatBubbleCatalog.js", "match": "category: \"chat_bubble" },
       { "claim": "Mağazada temalar", "file": "frontend/backend/test/shop.integration.test.cjs", "match": "category: \"theme\"" },
@@ -56,7 +56,7 @@
       { "claim": "Sesli mesaj", "file": "appstore/metadata.json", "match": "Sesli mesaj kaydedip gönderme" },
       { "claim": "Tepki, yanıt, düzenleme, sabitleme", "file": "appstore/metadata.json", "match": "yanıtlama, düzenleme ve sabitleme" },
       { "claim": "Anketler", "file": "frontend/backend/lib/polls.js", "match": "poll" },
-      { "claim": "Ücretsiz sohbet", "file": "frontend/src/site/faqData.js", "match": "Chat, servers, voice, video, and screen share are free" }
+      { "claim": "Ücretsiz sohbet", "file": "frontend/src/site/faqData.js", "match": "Chat, servers, voice, video and screen share are free on every platform" }
     ]
   },
   {

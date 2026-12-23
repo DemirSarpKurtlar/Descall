@@ -23,9 +23,9 @@
     "sources": [
       { "claim": "Gürültü engelleme varsayılan olarak açık", "file": "frontend/src/lib/voiceProfile.js", "match": "noiseMode: \"on\"" },
       { "claim": "Yankı engelleme ve otomatik ses dengeleme varsayılan olarak açık", "file": "frontend/src/lib/voiceProfile.js", "match": "echoCancellation: true,\\s*autoGainControl: true" },
-      { "claim": "Yapay zekâ tabanlı gürültü filtresi (GTCRN, RNNoise)", "file": "frontend/src/lib/noiseSuppression.js", "match": "GTCRN neural suppressor" },
+      { "claim": "Yapay zekâ tabanlı gürültü filtresi (RNNoise)", "file": "frontend/src/lib/noiseSuppression.js", "match": "1\\) RNNoise[\\s\\S]*neural/Speex stage is active" },
       { "claim": "Arayüz etiketleri", "file": "frontend/src/i18n/locales/tr.js", "match": "\"Auto gain control\": \"Otomatik ses dengeleme\"" },
-      { "claim": "Kapalı / Açık / Güçlü modları", "file": "frontend/src/components/layout/UserPanel.jsx", "match": "\\[\"strong\", \"Noise: strong\"\\]" },
+      { "claim": "Kapalı / Açık / Güçlü modları", "file": "frontend/src/lib/voiceTabModel.js", "match": "NOISE_MODES = Object.freeze\\(\\[\"off\", \"on\", \"strong\"\\]\\)" },
       { "claim": "Güçlü etiketi", "file": "frontend/src/i18n/locales/tr.js", "match": "\"Noise: strong\": \"Güçlü\"" },
       { "claim": "Ses ve Görüntü ayar sayfası", "file": "frontend/src/i18n/locales/tr.js", "match": "\"Voice & Video\": \"Ses ve Görüntü\"" }
     ]
@@ -55,8 +55,8 @@
       { "claim": "Mikrofon testi bölümü", "file": "frontend/src/i18n/locales/tr.js", "match": "\"Microphone test\": \"Mikrofon testi\"" },
       { "claim": "Mikrofonu test et düğmesi", "file": "frontend/src/i18n/locales/tr.js", "match": "\"Test mic\": \"Mikrofonu test et\"" },
       { "claim": "Kendini duy anahtarı", "file": "frontend/src/i18n/locales/tr.js", "match": "\"Hear yourself\": \"Kendini duy\"" },
-      { "claim": "Kendini duy kulaklık uyarısı", "file": "frontend/src/components/layout/UserPanel.jsx", "match": "Plays your mic back while the test is running. Use headphones." },
-      { "claim": "Giriş hassasiyeti açıklaması", "file": "frontend/src/components/layout/UserPanel.jsx", "match": "Raise this if people miss quiet speech" },
+      { "claim": "Kendini duy kulaklık uyarısı", "file": "frontend/src/i18n/locales/voiceTab.tr.js", "match": "Test sırasında sesini geri çalar\\. Kulaklık kullan" },
+      { "claim": "Giriş hassasiyeti açıklaması", "file": "frontend/src/i18n/locales/voiceTab.tr.js", "match": "Sessiz konuşmanı kaçırıyorlarsa artır" },
       { "claim": "Varsayılan hassasiyet 45", "file": "frontend/src/lib/voiceProfile.js", "match": "inputSensitivity: 45" }
     ]
   },
