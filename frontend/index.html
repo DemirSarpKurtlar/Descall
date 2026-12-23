@@ -810,11 +810,12 @@
         --seo-border: rgba(255, 255, 255, 0.1);
         --seo-surface: rgba(44, 50, 86, 0.72);
         color: var(--seo-text);
-        /* Same layers as .mkt-bg (src/site/glass-public.css). */
+        /* The first screen of .mkt-bg (src/site/glass-public.css), pixel for pixel. Only that:
+           the repeating side glows further down are 2700 px tiles, and drawing them delayed the
+           hero picture by about 110 ms on a phone. React paints them when it takes over. */
         background:
           radial-gradient(min(1150px, 170vw) 780px at 10% -80px, rgba(78, 110, 246, 0.86) 0%, rgba(68, 98, 226, 0.5) 40%, transparent 76%) no-repeat 0 0 / 100% 800px,
-          radial-gradient(min(940px, 150vw) 760px at 106% 700px, rgba(122, 88, 232, 0.5), transparent 72%) repeat-y 0 0 / 100% 2700px,
-          radial-gradient(min(940px, 150vw) 760px at -6% 1950px, rgba(76, 106, 238, 0.42), transparent 72%) repeat-y 0 0 / 100% 2700px,
+          radial-gradient(min(940px, 150vw) 760px at 106% 700px, rgba(122, 88, 232, 0.5), transparent 72%) no-repeat 0 0 / 100% 1460px,
           #262b49;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Inter Fallback", "Segoe UI", system-ui, sans-serif;
         line-height: 1.55;
