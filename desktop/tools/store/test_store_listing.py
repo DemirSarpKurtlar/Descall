@@ -47,6 +47,25 @@ class Images(unittest.TestCase):
         self.assertEqual(len({len(i) for i, _, _ in p}), 1)
 
 
+class Request(unittest.TestCase):
+    def test_empty_post_says_json(self):
+        seen = []
+
+        class Answer:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                return b"{}"
+
+        with mock.patch.object(sl.urllib.request, "urlopen", lambda r, timeout: seen.append(r) or Answer()):
+            sl.request("POST", "https://example.test/submissions", "t")
+        self.assertEqual((seen[0].data, seen[0].get_header("Content-type")), (b"", "application/json"))
+
+
 class Publish(unittest.TestCase):
     def run_publish(self, pending=None, commit=True, status="PreProcessing", upload_error=None):
         calls, names = [], []
