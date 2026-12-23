@@ -20,10 +20,10 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Descall" />
-    <meta name="theme-color" content="#1b1d26" />
+    <meta name="theme-color" content="#4059c9" />
     <style>
       *, *::before, *::after { box-sizing: border-box; }
-      html, body { margin: 0; background: #1b1d26; color: #fff; }
+      html, body { margin: 0; background: #262b49; color: #fff; }
       body {
         min-height: 100vh;
         min-height: 100dvh;
@@ -31,19 +31,24 @@
         display: grid;
         place-items: center;
         padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
-        background: radial-gradient(60% 45% at 50% 0%, rgba(88, 122, 245, 0.14), transparent 70%), #1b1d26;
+        /* Same light as the site ground (src/site/glass-public.css .mkt-bg). */
+        background:
+          radial-gradient(min(1150px, 170vw) 780px at 10% -80px, rgba(78, 110, 246, .86), rgba(68, 98, 226, .5) 40%, transparent 76%),
+          radial-gradient(min(940px, 150vw) 760px at 106% 100%, rgba(122, 88, 232, .5), transparent 72%),
+          #262b49;
       }
       .card {
         width: min(440px, 100%);
         text-align: center;
         border-radius: 28px;
         padding: 36px 28px 30px;
-        background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02)), rgba(37, 39, 51, .92);
+        background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.04)), rgba(44, 50, 86, .82);
         -webkit-backdrop-filter: blur(40px) saturate(180%);
         backdrop-filter: blur(40px) saturate(180%);
-        box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14), 0 24px 64px rgba(0,0,0,.45);
+        box-shadow: inset 0 0 0 .5px rgba(255,255,255,.14), 0 24px 64px rgba(10,13,42,.45);
       }
-      .tile { display: block; width: 64px; height: 64px; margin: 0 auto 20px; }
+      .deddy { display: block; width: 190px; height: auto; margin: -8px auto 14px; filter: drop-shadow(0 16px 22px rgba(10,13,42,.42)); }
+      .tile { display: block; width: 44px; height: 44px; margin: 0 auto 14px; }
       h1 {
         margin: 0;
         font-family: -apple-system, "SF Pro Display", Inter, system-ui, sans-serif;
@@ -62,15 +67,16 @@
       }
       a:active { transform: scale(.97); }
       a:focus-visible { outline: 2px solid #8fa6ff; outline-offset: 2px; }
-      .primary { background: #587af5; }
-      .primary:hover { background: #6585f6; }
+      .primary { background: #3b63e6; }
+      .primary:hover { background: #4a70ec; }
       .ghost { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.2); }
       @media (prefers-reduced-motion: reduce) { a, a:active { transition: none; transform: none; } }
     </style>
   </head>
   <body>
     <main class="card">
-      <img class="tile" src="/brand/descall-appicon-rounded.svg" width="64" height="64" alt="Descall" />
+      <picture aria-hidden="true"><source type="image/avif" srcset="/brand/deddy/sleep.avif" /><img class="deddy" src="/brand/deddy/sleep.webp" width="355" height="560" alt="" /></picture>
+      <img class="tile" src="/brand/descall-appicon-rounded.svg" width="44" height="44" alt="Descall" />
       <h1 data-i18n="heading">Bu sayfa bulunamadı</h1>
       <p data-i18n="body">Adresi kontrol et ya da ana sayfaya dön.</p>
       <div class="row">

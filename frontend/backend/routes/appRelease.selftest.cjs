@@ -145,5 +145,21 @@ assert.equal(fallbackWithTag(null), FALLBACK_RELEASE);
   const pub = payloadFromRelease(list[0]);
   assert.equal(pub.devWindowsDownloadUrl, DEV_WINDOWS_SETUP_URL);
   assert.notEqual(pub.windowsDownloadUrl, pub.devWindowsDownloadUrl);
+
+  // The shown version is the desktop channel's, not the last Electron release (Dec 2026: the
+  // download page said v4.7.1 while the downloads were 4.8.7).
+  const { withDesktopVersion, desktopVersioned } = _test;
+  const old = fallbackWithTag("v4.7.1");
+  const now = withDesktopVersion(old, { version: "4.8.7", pub_date: "2026-12-20T22:18:30Z" });
+  assert.equal(now.tagName, "v4.8.7");
+  assert.equal(now.version, "4.8.7");
+  assert.match(now.htmlUrl, /\/releases\/tag\/desktop-v4\.8\.7$/);
+  assert.equal(now.publishedAt, "2026-12-20T22:18:30Z");
+  assert.equal(now.windowsDownloadUrl, old.windowsDownloadUrl, "links stay as they were");
+  assert.equal(withDesktopVersion(fallbackWithTag(null), { version: "4.8.7" }).tagName, "v4.8.7", "no tag at all: the channel still names it");
+  assert.equal(withDesktopVersion(fallbackWithTag("v4.9.0"), { version: "4.8.7" }).tagName, "v4.9.0", "never an older version");
+  for (const bad of [null, {}, { version: "x" }, { version: "4.8" }]) assert.equal(withDesktopVersion(old, bad), old);
+  assert.equal((await desktopVersioned(old, { latest: async () => ({ version: "4.8.7" }) })).tagName, "v4.8.7");
+  assert.equal(await desktopVersioned(old, { latest: async () => { throw new Error("down"); } }), old);
   console.log("appRelease selftest ok");
 })().catch((e) => { console.error(e); process.exit(1); });

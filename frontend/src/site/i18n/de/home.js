@@ -7,7 +7,6 @@
  * src/i18n/locales/de.js (loaded only when a lookup misses), then English.
  */
 export default {
-  "A direct message with a poll on Descall": "Eine Direktnachricht mit einer Umfrage auf Descall",
   "Announcements, squad-up, and staff channels are already in the templates.": "Kanäle für Ankündigungen, Squad-Suche und das Team sind schon in den Vorlagen enthalten.",
   "Calls on Descall are not one-off rings. A server can have as many voice channels as you want, and they stay there: friends drop in when they are free and leave when they are done. You can also start a one-to-one or group call straight from a DM. Voice and video run on WebRTC, encrypted in transit with DTLS/SRTP, with TURN relays so calls connect on difficult networks. Optional noise suppression cuts keyboard and fan noise.": "Anrufe auf Descall sind kein einmaliges Klingeln. Ein Server kann so viele Sprachkanäle haben, wie du willst, und sie bleiben bestehen: Freunde kommen dazu, wenn sie Zeit haben, und gehen, wenn sie fertig sind. Du kannst auch direkt aus einer DM einen Einzel- oder Gruppenanruf starten. Sprache und Video laufen über WebRTC, bei der Übertragung mit DTLS/SRTP verschlüsselt, mit TURN-Relays, damit Anrufe auch in schwierigen Netzwerken zustande kommen. Die optionale Rauschunterdrückung filtert Tastatur- und Lüftergeräusche heraus.",
   "Create free account": "Kostenloses Konto erstellen",

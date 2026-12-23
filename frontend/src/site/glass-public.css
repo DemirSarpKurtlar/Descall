@@ -3,21 +3,32 @@
 
 .mkt {
   --gp-brand: #587af6;
-  --gp-brand-hi: #8fa6ff;
+  --gp-brand-hi: #b9c8ff;
   --gp-t1: #f4f6fb;
   --gp-t2: #d5dbe8;
-  --gp-t3: #b7c0d4;
-  background: #0f1017;
+  --gp-t3: #c9d1e4;
+  /* flow-root: the header margin stays inside, so the ground starts at the very top. */
+  display: flow-root;
+  /* Halos and Deddy may stick out of the column; the page never scrolls sideways. */
+  overflow-x: clip;
+  background: #262b49;
   color: var(--gp-t1);
   font-family: -apple-system, "SF Pro Text", Inter, "Segoe UI Variable", system-ui, sans-serif;
 }
 
-/* Full document height (not the viewport) so the aurora does not stop mid-page. */
+/* The app's own light, static: logo blue top left, violet on the right, blue-grey glass base
+   (sampled from the desktop app). Full document height; the lower lights repeat every 2700 px and
+   fade out before each tile edge, so a long page never ends in a flat dark block and no seam shows.
+   The prerendered twin (#seo-static in index.html) uses the same layers. */
 .mkt-bg {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: #0d0e13;
+  background:
+    radial-gradient(min(1150px, 170vw) 780px at 10% -80px, rgba(78, 110, 246, 0.86) 0%, rgba(68, 98, 226, 0.5) 40%, transparent 76%) no-repeat 0 0 / 100% 800px,
+    radial-gradient(min(940px, 150vw) 760px at 106% 700px, rgba(122, 88, 232, 0.5), transparent 72%) repeat-y 0 0 / 100% 2700px,
+    radial-gradient(min(940px, 150vw) 760px at -6% 1950px, rgba(76, 106, 238, 0.42), transparent 72%) repeat-y 0 0 / 100% 2700px,
+    #262b49;
 }
 
 .mkt-bg::before {
@@ -42,10 +53,10 @@
   border-radius: 32px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.06)),
-    rgba(22, 24, 36, 0.28);
+    rgba(44, 50, 86, 0.55);
   -webkit-backdrop-filter: blur(26px) saturate(190%);
   backdrop-filter: blur(26px) saturate(190%);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 12px 32px rgba(10, 13, 42, 0.28);
 }
 
 .mkt .mkt-brand {
@@ -106,7 +117,7 @@
     align-items: center;
     font-size: 14.5px;
     font-weight: 600;
-    color: var(--gp-t2);
+    color: #f4f6fb;
     background: transparent;
   }
 
@@ -123,7 +134,7 @@
   padding: 0 10px;
   border: none;
   border-radius: var(--r-lg);
-  color: var(--gp-t3);
+  color: #f4f6fb;
   background: rgba(255, 255, 255, 0.08);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
 }
@@ -133,10 +144,10 @@
   border-radius: var(--r-lg);
   /* Solid: the header already has a backdrop filter, and a second one nested inside
      it lets the page text under the open menu show through in Chromium. */
-  background: #12141c;
+  background: #2b3157;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 18px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 18px 40px rgba(10, 13, 42, 0.35);
 }
 
 .mkt .mkt-language-list button.is-active {
@@ -219,12 +230,12 @@
   border-radius: var(--r-xl);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.06)),
-    rgba(22, 24, 36, 0.55);
+    rgba(44, 50, 86, 0.55);
   box-shadow:
     inset 7px 9px 16px -10px rgba(255, 255, 255, 0.28),
     inset -7px -9px 16px -10px rgba(255, 255, 255, 0.12),
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.08),
-    0 12px 32px rgba(0, 0, 0, 0.28);
+    0 12px 32px rgba(10, 13, 42, 0.28);
   color: var(--gp-t1);
 }
 
@@ -284,7 +295,7 @@
 .mkt .legal-section {
   border: none;
   border-radius: var(--r-lg);
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(255, 255, 255, 0.075);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.07);
 }
 
@@ -301,10 +312,10 @@
   border-radius: var(--r-xl);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)),
-    rgba(18, 20, 30, 0.45);
+    rgba(44, 50, 86, 0.55);
   -webkit-backdrop-filter: blur(40px) saturate(180%);
   backdrop-filter: blur(40px) saturate(180%);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 18px 48px rgba(10, 13, 42, 0.28);
   color: var(--gp-t2);
 }
 
@@ -328,10 +339,10 @@ body.has-mkt .login-modal {
   border-radius: 32px !important;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)),
-    rgba(20, 21, 30, 0.78) !important;
+    rgba(44, 50, 86, 0.78) !important;
   -webkit-backdrop-filter: blur(40px) saturate(200%);
   backdrop-filter: blur(40px) saturate(200%);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55) !important;
+  box-shadow: 0 24px 64px rgba(10, 13, 42, 0.55) !important;
   color: rgba(255, 255, 255, 0.96);
 }
 
@@ -341,7 +352,7 @@ body.has-mkt .login-modal textarea {
   border-radius: var(--r-md);
   background: rgba(0, 0, 0, 0.26);
   color: rgba(255, 255, 255, 0.96);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3), inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 2px rgba(10, 13, 42, 0.3), inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
 }
 
 .invite-landing {
@@ -394,19 +405,187 @@ body.has-mkt .login-modal textarea {
     border-radius: var(--r-xl);
     background:
       linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)),
-      rgba(20, 21, 30, 0.9);
+      rgba(44, 50, 86, 0.9);
     -webkit-backdrop-filter: blur(40px) saturate(200%);
     backdrop-filter: blur(40px) saturate(200%);
   }
 }
 
+/* The ground is lit: a white mark reads better than the brand blue on it. */
+.mkt .mkt-brand img.mkt-brand-lockup,
+.mkt .mkt-footer-brand img.mkt-brand-lockup {
+  filter: brightness(0) invert(1);
+}
+
+.mkt .mkt-header-beta,
+.mkt .mkt-footer-beta {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Air under the header (the kicker used to touch the bar). */
+.mkt .legal-doc:not(.info-doc) {
+  padding-top: 36px;
+}
+
+/* Long-form copy on the landings: smaller headings with air between the sections. */
+.mkt .seo-extra .seo-section + .seo-section {
+  margin-top: 44px;
+}
+
+.mkt .seo-extra .seo-section > h2 {
+  font-size: 1.875rem;
+}
+
+@media (max-width: 768px) {
+  .mkt .seo-extra .seo-section > h2 {
+    font-size: 1.5625rem;
+  }
+}
+
+/* Deddy, the robot (components/Deddy.jsx). The figure he stands on is the containing block. */
+.mkt .mkt-pf,
+.mkt .mkt-download-panel,
+.mkt .seo-device-wrap {
+  position: relative;
+}
+
+.mkt-deddy {
+  display: block;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+/* Ground shadow as a flat gradient: a drop-shadow filter costs a layer and makes the browser
+   count a far larger picture (LCP). */
+.mkt-deddy::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 14%;
+  right: 14%;
+  bottom: -7%;
+  height: 16%;
+  background: radial-gradient(closest-side, rgba(10, 13, 42, 0.6), transparent);
+}
+
+.mkt-deddy img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.mkt-deddy.is-hero {
+  position: absolute;
+  left: -112px;
+  bottom: -46px;
+  width: 172px;
+}
+
+.mkt-deddy.is-panel {
+  position: absolute;
+  right: calc(100% - 30px);
+  bottom: -52px;
+  width: 140px;
+}
+
+.mkt-deddy.is-right {
+  position: absolute;
+  right: -26px;
+  bottom: -34px;
+  width: 130px;
+}
+
+.mkt-deddy.is-page {
+  position: relative;
+  width: 210px;
+  margin: 0 0 26px;
+}
+
+@media (max-width: 1240px) {
+  .mkt-deddy.is-hero {
+    left: -36px;
+    width: 150px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .mkt-deddy.is-hero {
+    left: auto;
+    right: -14px;
+  }
+
+  .mkt-deddy.is-panel {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .mkt-deddy.is-hero {
+    right: calc(50% - 176px);
+    bottom: -18px;
+    width: 104px;
+  }
+
+  .mkt-deddy.is-right {
+    left: auto;
+    right: -4px;
+    bottom: -12px;
+    width: 84px;
+  }
+
+  .mkt-deddy.is-page {
+    width: 170px;
+  }
+}
+
+/* Plain links (breadcrumb, status table) had the browser's own blue. */
+.mkt a:where(:not([class])) {
+  color: #b9c8ff;
+}
+
+/* Small text on the lit top of the page. */
+.mkt .seo-breadcrumbs ol,
+.mkt .seo-breadcrumbs a,
+.mkt .seo-crumbs,
+.mkt .seo-crumbs a,
+.mkt .legal-doc-kicker,
+.mkt .legal-doc-brief h2,
+.mkt .legal-doc-toc > p,
+.mkt .legal-doc-card span {
+  color: #eef2ff;
+}
+
+/* The action buttons sit at the right end of the bar (they used to stop mid-bar on wide windows). */
+.mkt .mkt-header-actions {
+  margin-left: auto;
+}
+
 @media (prefers-reduced-transparency: reduce) {
+  .mkt-bg {
+    background: #262b49;
+  }
+
+  .mkt .mkt-feature,
+  .mkt .mkt-card,
+  .mkt .seo-card,
+  .mkt .mkt-download-panel,
+  .mkt .mkt-pf-glass,
+  .mkt .seo-device,
+  .mkt .mkt-status-card,
+  .mkt .mkt-faq,
+  .mkt .mkt-table {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #343b66;
+  }
+
   .mkt .mkt-header,
   .mkt .mkt-footer,
   body.has-mkt .login-modal,
   .invite-landing-card {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: rgba(24, 26, 36, 0.94);
+    background: rgba(44, 50, 86, 0.94);
   }
 }

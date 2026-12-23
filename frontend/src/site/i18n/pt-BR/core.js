@@ -14,6 +14,7 @@ export default {
   "A 6-digit code to {email}.": "Um código de 6 dígitos para {email}.",
   "A code was just sent. Wait a minute before requesting another.": "Um código acabou de ser enviado. Espere um minuto antes de pedir outro.",
   "A few words joined into a phrase you use nowhere else.": "Junte algumas palavras numa frase que você não usa em nenhum outro lugar.",
+  "A server voice channel with the people already in the call": "Um canal de voz do servidor com as pessoas que já estão na chamada",
   "A strong password that is easy to remember:": "Uma senha forte e fácil de lembrar:",
   "A suggestion could not be prepared. You can type your own password.": "Não foi possível preparar uma sugestão. Você pode digitar sua própria senha.",
   "About": "Sobre",

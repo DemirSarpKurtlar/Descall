@@ -15,10 +15,10 @@
   padding: 18px 18px 18px 20px;
   border-radius: var(--r-xl, 26px);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  background: linear-gradient(165deg, rgba(44, 47, 60, 0.94), rgba(22, 24, 31, 0.96));
+  background: linear-gradient(165deg, rgba(44, 47, 60, 0.94), rgba(44, 50, 86, 0.96));
   -webkit-backdrop-filter: blur(40px) saturate(180%);
   backdrop-filter: blur(40px) saturate(180%);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  box-shadow: 0 24px 70px rgba(10, 13, 42, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.3);
   color: var(--dc-c-t1);
   font-family: -apple-system, "SF Pro Text", Inter, "Segoe UI Variable", system-ui, sans-serif;
   letter-spacing: -0.01em;
@@ -39,7 +39,7 @@
   border-radius: 14px;
   background: rgba(88, 122, 245, 0.16);
   border: 1px solid rgba(143, 166, 255, 0.28);
-  color: #8fa6ff;
+  color: #b9c8ff;
 }
 .dc-consent-text { min-width: 0; }
 .dc-consent h2 {
@@ -58,7 +58,7 @@
   border: 0;
   background: none;
   font: inherit;
-  color: #8fa6ff;
+  color: #b9c8ff;
   text-decoration: none;
   cursor: pointer;
 }
@@ -138,7 +138,7 @@
   height: 27px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 3px 8px rgba(10, 13, 42, 0.25);
   transition: transform 320ms cubic-bezier(0.25, 1.2, 0.4, 1);
 }
 .dc-switch.is-on { background: #587af5; }

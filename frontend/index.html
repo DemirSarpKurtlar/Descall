@@ -802,22 +802,26 @@
          (MarketingLayout + home-hero.css: same boxes, sizes and colours), so the hand-over
          to React is a short cross-fade (RevealMarketingShell), not a jump. */
       #seo-static {
-        --seo-bg: #0b0c10;
+        --seo-bg: #262b49;
         --seo-text: #f2f3f5;
         --seo-muted: #b4bcc8;
         --seo-link: #9eb6ff;
         --seo-accent: #3a66ee;
         --seo-border: rgba(255, 255, 255, 0.1);
-        --seo-surface: rgba(30, 31, 34, 0.72);
+        --seo-surface: rgba(44, 50, 86, 0.72);
         color: var(--seo-text);
+        /* Same layers as .mkt-bg (src/site/glass-public.css). */
         background:
-          radial-gradient(120% 70% at 70% -10%, #1a2240 0%, rgba(14, 17, 32, 0.9) 48%, rgba(10, 12, 20, 0) 78%) no-repeat 0 0 / 100% 100vh,
-          var(--seo-bg);
+          radial-gradient(min(1150px, 170vw) 780px at 10% -80px, rgba(78, 110, 246, 0.86) 0%, rgba(68, 98, 226, 0.5) 40%, transparent 76%) no-repeat 0 0 / 100% 800px,
+          radial-gradient(min(940px, 150vw) 760px at 106% 700px, rgba(122, 88, 232, 0.5), transparent 72%) repeat-y 0 0 / 100% 2700px,
+          radial-gradient(min(940px, 150vw) 760px at -6% 1950px, rgba(76, 106, 238, 0.42), transparent 72%) repeat-y 0 0 / 100% 2700px,
+          #262b49;
         font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Inter Fallback", "Segoe UI", system-ui, sans-serif;
         line-height: 1.55;
         /* flow-root: the header's top margin stays inside, so the box does not move
            when the hand-over takes it out of the flow (position: absolute). */
         display: flow-root;
+        overflow-x: clip; /* halos and Deddy may stick out, the page never scrolls sideways */
         padding: 0 0 4rem;
         min-height: 100vh;
         box-sizing: border-box;
@@ -850,16 +854,16 @@
         box-sizing: border-box;
         background:
           linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04) 40%),
-          rgba(22, 25, 38, 0.78);
+          rgba(44, 50, 86, 0.78);
         box-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.22),
           inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
-          0 30px 80px rgba(0, 0, 0, 0.45),
-          0 8px 24px rgba(0, 0, 0, 0.3);
+          0 30px 80px rgba(10, 13, 42, 0.45),
+          0 8px 24px rgba(10, 13, 42, 0.3);
       }
       #seo-static .seo-top a { text-decoration: none !important; }
       #seo-static .seo-top-brand { display: flex; align-items: center; gap: 10px; flex: none; }
-      #seo-static .seo-top-brand img { display: block; height: 28px; width: auto; }
+      #seo-static .seo-top-brand img { display: block; height: 28px; width: auto; filter: brightness(0) invert(1); }
       #seo-static .seo-top-beta {
         display: inline-flex;
         align-items: center;
@@ -870,9 +874,8 @@
         font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        color: #8fa6ff;
-        background: rgba(88, 122, 246, 0.18);
-        box-shadow: inset 0 0 0 0.5px rgba(143, 166, 255, 0.45);
+        color: #fff;
+        background: rgba(255, 255, 255, 0.1);
       }
       #seo-static .seo-top-nav {
         display: flex;
@@ -891,10 +894,10 @@
         border-radius: 18px;
         font-size: 14.5px;
         font-weight: 600;
-        color: #d5dbe8;
+        color: #f4f6fb;
       }
       #seo-static .seo-top-nav a.is-active { color: #fff; background: rgba(88, 122, 246, 0.32); box-shadow: inset 0 0 0 0.5px rgba(143, 166, 255, 0.55); }
-      #seo-static .seo-top-actions { display: flex; align-items: center; gap: 8px; }
+      #seo-static .seo-top-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
       #seo-static .seo-top-lang {
         display: flex;
         align-items: center;
@@ -908,7 +911,7 @@
         font-size: 11px;
         font-weight: 750;
         letter-spacing: 0.04em;
-        color: #b7c0d4;
+        color: #f4f6fb;
         background: rgba(255, 255, 255, 0.08);
         box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
       }
@@ -967,7 +970,7 @@
          920 px column; hero grid with breadcrumbs, title, lead and buttons on the left and
          the tilted product shot (with its caption) on the right; body sections 40 px apart. */
       #seo-static main.seo-main-landing { padding-top: 0; }
-      #seo-static .seo-landing { width: min(920px, 100%); margin: 0 auto; padding: 8px 0 72px; }
+      #seo-static .seo-landing { width: min(920px, 100%); margin: 0 auto; padding: 32px 0 72px; }
       #seo-static .seo-lhero {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
@@ -976,22 +979,16 @@
         align-items: center;
         align-content: center;
         margin: 0 0 36px;
-        padding: 8px 18px 18px;
-        border-radius: 18px;
-        background: linear-gradient(135deg, rgba(201, 164, 106, 0.1), transparent 60%);
+        padding: 0 0 8px;
       }
-      #seo-static .seo-lhero.seo-tone-gaming { background: linear-gradient(135deg, rgba(240, 178, 50, 0.08), transparent 60%); }
-      #seo-static .seo-lhero.seo-tone-community { background: linear-gradient(135deg, rgba(42, 212, 184, 0.08), transparent 60%); }
-      #seo-static .seo-lhero.seo-tone-voice { background: linear-gradient(135deg, rgba(79, 124, 255, 0.1), transparent 60%); }
-      #seo-static .seo-lhero.seo-tone-friends { background: linear-gradient(135deg, rgba(232, 160, 200, 0.1), transparent 60%); }
       #seo-static .seo-lhero > * { grid-column: 1; min-width: 0; }
       #seo-static .seo-lhero > .seo-lhero-shot { grid-column: 2; grid-row: 1 / span 3; }
       /* Without a shot (blog posts): a plain block, flex column with 20 px gaps from 1024 px. */
       #seo-static .seo-lhero.is-single { display: block; padding: 0 0 8px; border-radius: 0; background: none; }
-      #seo-static .seo-crumbs { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 13px; color: #b7c0d4; }
-      #seo-static .seo-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 18px; padding: 0; list-style: none; font-size: 12px; color: #d4dbe6; }
+      #seo-static .seo-crumbs { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 13px; color: #eef2ff; }
+      #seo-static .seo-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 18px; padding: 0; list-style: none; font-size: 12px; color: #eef2ff; }
       #seo-static .seo-crumbs li { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
-      #seo-static .seo-crumbs a { display: block; color: #d4dbe6; }
+      #seo-static .seo-crumbs a { display: block; color: #eef2ff; }
       #seo-static .seo-crumbs svg { display: block; }
       #seo-static .seo-lhero h1 {
         margin: 10px 0 14px;
@@ -1030,14 +1027,14 @@
       #seo-static .seo-lhero-dev {
         padding: 10px;
         border-radius: 26px;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.06)), rgba(22, 24, 36, 0.4);
-        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 18px 48px rgba(0, 0, 0, 0.4);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.06)), rgba(44, 50, 86, 0.55);
+        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 18px 48px rgba(10, 13, 42, 0.4);
         transform: perspective(2400px) rotateY(-9deg) rotateX(3deg);
         transform-origin: left center;
       }
-      #seo-static .seo-lhero-scr { overflow: hidden; aspect-ratio: 1440 / 900; border-radius: 26px; background: #0d0e13; box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12); }
+      #seo-static .seo-lhero-scr { overflow: hidden; aspect-ratio: 1440 / 900; border-radius: 26px; background: #262b49; box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12); }
       #seo-static .seo-lhero-scr img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 26px; }
-      #seo-static .seo-lhero-shot figcaption { margin-top: 56px; font-size: 13px; color: rgba(235, 238, 255, 0.5); text-align: center; }
+      #seo-static .seo-lhero-shot figcaption { margin-top: 56px; font-size: 13px; color: rgba(235, 238, 255, 0.7); text-align: center; }
       #seo-static .seo-lbody { display: flex; flex-direction: column; gap: 40px; }
       #seo-static .seo-lbody .seo-note { margin: 14px 0 0; font-size: 14px; color: #d4dbe6; }
       #seo-static .seo-lbody .seo-note a { color: #c5ccff; font-weight: 600; }
@@ -1045,9 +1042,9 @@
       #seo-static .seo-lsec > p { max-width: 68ch; margin: 0 0 16px; line-height: 1.6; }
       #seo-static .seo-lcheck { margin: 0; padding: 0; list-style: none; }
       #seo-static .seo-lcheck li { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; font-size: 15px; line-height: 1.45; color: #f4f6fb; }
-      #seo-static .seo-lcheck svg { flex-shrink: 0; margin-top: 3px; color: #8eacff; }
+      #seo-static .seo-lcheck svg { flex-shrink: 0; margin-top: 3px; color: #b9c8ff; }
       #seo-static .seo-lrelated { margin-top: 32px; }
-      #seo-static .seo-lrelated h2 { margin: 0 0 14px; font-size: 12px; line-height: 1.1; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(235, 238, 255, 0.5); }
+      #seo-static .seo-lrelated h2 { margin: 0 0 14px; font-size: 12px; line-height: 1.1; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(235, 238, 255, 0.7); }
       #seo-static .seo-lrelated ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
       #seo-static .seo-lrelated li { margin: 0; }
       #seo-static .seo-lrelated a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; box-sizing: border-box; border-radius: 18px; background: rgba(255, 255, 255, 0.1); font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.96); }
@@ -1073,6 +1070,23 @@
       }
       @media (max-width: 430px) {
         #seo-static .seo-lbtn { height: auto; min-height: 48px; padding: 12px 14px; white-space: normal; }
+      }
+      /* Deddy: twin of .mkt-deddy (src/site/glass-public.css). */
+      #seo-static .seo-pf, #seo-static .seo-tw-dl-panel, #seo-static .seo-tw-dev { position: relative; }
+      #seo-static .seo-deddy { display: block; pointer-events: none; isolation: isolate; }
+      #seo-static .seo-deddy::before { content: ""; position: absolute; z-index: -1; left: 14%; right: 14%; bottom: -7%; height: 16%; background: radial-gradient(closest-side, rgba(10, 13, 42, 0.6), transparent); }
+      #seo-static .seo-deddy img { display: block; width: 100%; height: auto; }
+      #seo-static .seo-deddy.is-hero { position: absolute; left: -112px; bottom: -46px; width: 172px; }
+      #seo-static .seo-deddy.is-panel { position: absolute; right: calc(100% - 30px); bottom: -52px; width: 140px; }
+      #seo-static .seo-deddy.is-right { position: absolute; right: -26px; bottom: -34px; width: 130px; }
+      @media (max-width: 1240px) { #seo-static .seo-deddy.is-hero { left: -36px; width: 150px; } }
+      @media (max-width: 1100px) {
+        #seo-static .seo-deddy.is-hero { left: auto; right: -14px; }
+        #seo-static .seo-deddy.is-panel { display: none; }
+      }
+      @media (max-width: 768px) {
+        #seo-static .seo-deddy.is-hero { right: calc(50% - 176px); bottom: -18px; width: 104px; }
+        #seo-static .seo-deddy.is-right { left: auto; right: -4px; bottom: -12px; width: 84px; }
       }
       /* @twin-base-start: page twins (src/site/seo/pageTwins.js). Same boxes as the
          React page (glass-public-frames.css), so the hand-over to React moves nothing.
@@ -1114,18 +1128,18 @@
       #seo-static .seo-tw-dev {
         padding: 10px;
         border-radius: 26px;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.06)), rgba(22, 24, 36, 0.4);
-        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 18px 48px rgba(0, 0, 0, 0.4);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.06)), rgba(44, 50, 86, 0.55);
+        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 18px 48px rgba(10, 13, 42, 0.4);
       }
       #seo-static .seo-tw-scr {
         overflow: hidden;
         aspect-ratio: 1440 / 900;
         border-radius: 26px;
-        background: #0d0e13;
+        background: #262b49;
         box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
       }
       #seo-static .seo-tw-scr img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 26px; }
-      #seo-static .seo-tw-shot figcaption { margin-top: 18px; font-size: 13px; color: rgba(235, 238, 255, 0.5); text-align: center; }
+      #seo-static .seo-tw-shot figcaption { margin-top: 18px; font-size: 13px; color: rgba(235, 238, 255, 0.7); text-align: center; }
       #seo-static .seo-tw-copy { min-width: 0; }
       #seo-static .seo-tw-copy h2 { margin: 0 0 8px; font-size: 40px; line-height: 1.1; font-weight: 720; letter-spacing: -0.034em; color: #f4f6fb; }
       #seo-static .seo-tw-list { display: grid; gap: 12px; margin-top: 16px; color: #d5dbe8; }
@@ -1138,7 +1152,7 @@
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: rgba(235, 238, 255, 0.5);
+        color: rgba(235, 238, 255, 0.7);
       }
       #seo-static .seo-tw-related ul { display: flex; flex-wrap: wrap; gap: 10px; }
       #seo-static .seo-tw-related a {
@@ -1150,7 +1164,7 @@
         box-sizing: border-box;
         border-radius: 18px;
         background: rgba(255, 255, 255, 0.1);
-        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 8px rgba(0, 0, 0, 0.22);
+        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 8px rgba(10, 13, 42, 0.22);
         font-size: 14px;
         font-weight: 600;
         color: rgba(255, 255, 255, 0.96);
@@ -1194,10 +1208,10 @@
         font-weight: 600;
         color: #d5dbe8;
       }
-      #seo-static .seo-tw-faq-jump span { color: #b7c0d4; font-variant-numeric: tabular-nums; }
+      #seo-static .seo-tw-faq-jump span { color: #c9d1e4; font-variant-numeric: tabular-nums; }
       #seo-static .seo-tw-faq-group { margin: 0 0 28px; }
       #seo-static .seo-tw-faq-group h2 { margin: 0 0 12px; font-family: inherit; font-size: 18px; line-height: 1.55; font-weight: 700; letter-spacing: -0.02em; color: #f4f6fb; }
-      #seo-static .seo-tw-faq { border-radius: 26px; background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1); }
+      #seo-static .seo-tw-faq { border-radius: 26px; background: rgba(255, 255, 255, 0.075); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1); }
       #seo-static .seo-tw-faq details { padding: 0 24px; border-top: 0.5px solid rgba(255, 255, 255, 0.1); }
       #seo-static .seo-tw-faq details:first-child { border-top: none; }
       #seo-static .seo-tw-faq summary {
@@ -1240,8 +1254,8 @@
         min-width: 0;
         padding: 22px;
         border-radius: 32px;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)), rgba(20, 21, 30, 0.62);
-        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05)), rgba(44, 50, 86, 0.62);
+        box-shadow: 0 24px 64px rgba(10, 13, 42, 0.55);
       }
       #seo-static .seo-tw-dl-kicker { margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #d4dbe6; }
       #seo-static .seo-tw-dl-plats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -1260,15 +1274,15 @@
         text-align: left;
       }
       #seo-static .seo-tw-plat.is-active {
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.1));
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), inset 0 0 0 0.5px rgba(143, 166, 255, 0.55);
+        background: linear-gradient(180deg, rgba(88, 122, 246, 0.42), rgba(88, 122, 246, 0.24));
+        box-shadow: 0 4px 14px rgba(10, 13, 42, 0.25), inset 0 0 0 0.5px rgba(143, 166, 255, 0.55);
       }
       #seo-static .seo-tw-plat-top { display: flex; align-items: center; justify-content: space-between; width: 100%; }
       #seo-static .seo-tw-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: rgba(88, 122, 246, 0.16); color: #d5defc; }
       #seo-static .seo-tw-check { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 12px; background: #3b63e6; color: #fff; visibility: hidden; }
       #seo-static .seo-tw-plat.is-active .seo-tw-check { visibility: visible; }
       #seo-static .seo-tw-plat strong { font-size: 15px; font-weight: 700; }
-      #seo-static .seo-tw-plat-sub { font-size: 13px; font-weight: 500; color: rgba(235, 238, 255, 0.6); }
+      #seo-static .seo-tw-plat-sub { font-size: 13px; font-weight: 500; color: #e3e8f5; }
       #seo-static .seo-tw-dl-version {
         display: flex;
         align-items: center;
@@ -1279,7 +1293,7 @@
         background: rgba(0, 0, 0, 0.22);
         box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
         font-size: 14px;
-        color: rgba(235, 238, 255, 0.72);
+        color: rgba(235, 238, 255, 0.86);
       }
       #seo-static .seo-tw-pulse { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #3ddc6a; box-shadow: 0 0 0 4px rgba(61, 220, 106, 0.18); }
       #seo-static .seo-tw-dl-cta { width: 100%; height: 50px; margin-top: 14px; }
@@ -1289,7 +1303,7 @@
       #seo-static .seo-tw-copy-lead { margin: 16px 0; color: #d5dbe8; }
       #seo-static .seo-tw-checklist { margin-top: 22px; }
       #seo-static .seo-tw-checklist li { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; font-size: 15px; line-height: 1.45; color: #f4f6fb; }
-      #seo-static .seo-tw-checklist svg { flex-shrink: 0; margin-top: 3px; color: #8eacff; }
+      #seo-static .seo-tw-checklist svg { flex-shrink: 0; margin-top: 3px; color: #b9c8ff; }
       @media (max-width: 1024px) {
         #seo-static .seo-tw-dl-hero { display: flex; flex-direction: column; align-items: stretch; gap: 20px; min-height: 0; }
       }
@@ -1336,9 +1350,9 @@
         border-radius: 18px;
         background: rgba(255, 255, 255, 0.08);
         font-size: 13px;
-        color: #b7c0d4;
+        color: #c9d1e4;
       }
-      #seo-static .seo-tw-crumbs a { color: #9e9eff; }
+      #seo-static .seo-tw-crumbs, #seo-static .seo-tw-crumbs a { color: #eef2ff; }
       #seo-static .seo-tw-status h1 { margin: 0.67em 0; font-size: 56px; line-height: 1.05; font-weight: 740; letter-spacing: -0.04em; }
       #seo-static .seo-tw-st-lead { max-width: 680px; margin: 19px 0; font-size: 19px; color: #d5dbe8; }
       #seo-static .seo-tw-st-list {
@@ -1346,7 +1360,7 @@
         padding: 0;
         overflow: hidden;
         border-radius: 26px;
-        background: rgba(255, 255, 255, 0.045);
+        background: rgba(255, 255, 255, 0.075);
         box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
         color: #d4dbe6;
       }
@@ -1378,17 +1392,18 @@
       /* @twin-status-end */
       /* @twin-legal-start */
       #seo-static .seo-tw-legal { color: #e8edf6; }
+      #seo-static .seo-tw-legal:not(.seo-tw-info) { padding-top: 36px; }
       #seo-static .seo-tw-lg-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
       #seo-static .seo-tw-lg-kicker,
       #seo-static .seo-tw-lg-brief h2,
       #seo-static .seo-tw-lg-toc > p,
-      #seo-static .seo-tw-lg-jump span { margin: 0 0 10px; font-family: inherit; font-size: 11px; line-height: 1.55; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #9eb6ff; }
+      #seo-static .seo-tw-lg-jump span { margin: 0 0 10px; font-family: inherit; font-size: 11px; line-height: 1.55; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #eef2ff; }
       #seo-static .seo-tw-lg-kicker { margin-bottom: 6px; }
       #seo-static .seo-tw-legal h1 { margin: 0; font-size: 56px; line-height: 1.05; font-weight: 740; letter-spacing: -0.04em; }
       #seo-static .seo-tw-lg-updated { margin: 8px 0 0; font-size: 13px; font-weight: 650; color: #c5d0e4; }
       #seo-static .seo-tw-lg-intro { max-width: 70ch; margin: 16px 0 0; font-size: 16.5px; line-height: 1.7; color: #d4dbe6; }
-      #seo-static .seo-tw-lg-brief { margin-top: 22px; border-radius: 18px; background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.07); }
-      #seo-static .seo-tw-lg-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      #seo-static .seo-tw-lg-brief { margin-top: 22px; border-radius: 18px; background: rgba(255, 255, 255, 0.075); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.07); }
+      #seo-static .seo-tw-lg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
       #seo-static .seo-tw-lg-card {
         display: flex;
         flex-direction: column;
@@ -1401,35 +1416,35 @@
         color: inherit;
         text-align: left;
       }
-      #seo-static .seo-tw-lg-card span { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #9eb6ff; }
+      #seo-static .seo-tw-lg-card span { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #eef2ff; }
       #seo-static .seo-tw-lg-card strong { font-size: 15px; letter-spacing: -0.02em; color: #f7f8fc; }
       #seo-static .seo-tw-lg-card em { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-style: normal; font-size: 13.5px; line-height: 1.5; color: #d4dbe6; }
       #seo-static .seo-tw-lg-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 40px; margin-top: 28px; align-items: start; }
       #seo-static .seo-tw-lg-toc {
         padding: 18px 10px;
         border-radius: 26px;
-        background: rgba(18, 20, 30, 0.45);
-        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 18px 48px rgba(0, 0, 0, 0.28);
+        background: rgba(44, 50, 86, 0.55);
+        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 18px 48px rgba(10, 13, 42, 0.28);
       }
       #seo-static .seo-tw-lg-toc ol { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
       #seo-static .seo-tw-lg-toc li { margin: 0; }
       #seo-static .seo-tw-lg-toc a { display: block; padding: 6px 8px; border-radius: 8px; font-size: 13px; line-height: 1.35; color: #c5d0e4; }
       #seo-static .seo-tw-lg-toc a.is-current { background: rgba(88, 122, 246, 0.22); color: #fff; box-shadow: inset 0 0 0 0.5px rgba(143, 166, 255, 0.4); }
       #seo-static .seo-tw-lg-jump { display: none; margin-bottom: 16px; }
-      #seo-static .seo-tw-lg-jump select { width: 100%; height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: #12141c; color: #f7f8fc; font-size: 14px; }
+      #seo-static .seo-tw-lg-jump select { width: 100%; height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: #2b3157; color: #f7f8fc; font-size: 14px; }
       #seo-static .seo-tw-lg-main { max-width: 70ch; min-width: 0; }
       #seo-static .seo-tw-lg-sec,
       #seo-static .seo-tw-lg-contact { margin: 0 0 28px; }
-      #seo-static .seo-tw-lg-sec { margin-top: 12px; padding: 28px 32px; border-radius: 26px; background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08); }
-      #seo-static .seo-tw-lg-sec.is-rights { box-shadow: inset 0 0 0 1px rgba(143, 166, 255, 0.35), 0 18px 48px rgba(0, 0, 0, 0.4); }
+      #seo-static .seo-tw-lg-sec { margin-top: 12px; padding: 28px 32px; border-radius: 26px; background: rgba(255, 255, 255, 0.075); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.08); }
+      #seo-static .seo-tw-lg-sec.is-rights { box-shadow: inset 0 0 0 1px rgba(143, 166, 255, 0.35), 0 18px 48px rgba(10, 13, 42, 0.4); }
       #seo-static .seo-tw-lg-sec h2,
       #seo-static .seo-tw-lg-contact h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -0.03em; color: #f7f8fc; }
-      #seo-static .seo-tw-lg-ico { flex-shrink: 0; width: 28px; height: 28px; padding: 5px; box-sizing: border-box; border-radius: 12px; color: #9eb6ff; background: rgba(142, 172, 255, 0.12); }
+      #seo-static .seo-tw-lg-ico { flex-shrink: 0; width: 28px; height: 28px; padding: 5px; box-sizing: border-box; border-radius: 12px; color: #eef2ff; background: rgba(142, 172, 255, 0.12); }
       #seo-static .seo-tw-lg-main p { margin: 0 0 12px; font-size: 16.5px; line-height: 1.7; color: #d4dbe6; }
       #seo-static .seo-tw-lg-main a { color: #b7c8ff; font-weight: 650; }
       #seo-static .seo-tw-lg-rights { display: grid; gap: 10px; }
       #seo-static .seo-tw-lg-rights p { margin: 0; padding: 14px 14px 14px 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.035); }
-      #seo-static .seo-tw-lg-contact { padding: 16px; border-radius: 18px; background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.07); }
+      #seo-static .seo-tw-lg-contact { padding: 16px; border-radius: 18px; background: rgba(255, 255, 255, 0.075); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.07); }
       @media (max-width: 1024px) {
         #seo-static .seo-tw-lg-layout { display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
       }
@@ -1467,20 +1482,20 @@
       #seo-static .seo-tl-verdict { padding: 16px 18px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 18px; background: rgba(255, 255, 255, 0.04); line-height: 1.55; }
       #seo-static .seo-tl-verdict p { margin: 16px 0; font-size: 16px; line-height: 1.55; color: #f4f6fb; }
       #seo-static .seo-tl-verdict strong { font-weight: 700; color: #f4f6fb; }
-      #seo-static .seo-tl-table { overflow-x: auto; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: rgba(30, 31, 34, 0.55); }
+      #seo-static .seo-tl-table { overflow-x: auto; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: rgba(44, 50, 86, 0.55); }
       #seo-static .seo-tl-table table {
         width: 100%;
         border-collapse: collapse;
         border-radius: 26px;
         overflow: hidden;
-        background: rgba(255, 255, 255, 0.045);
+        background: rgba(255, 255, 255, 0.075);
         box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
         font-size: 14px;
         line-height: 1.55;
       }
       #seo-static .seo-tl-table th,
       #seo-static .seo-tl-table td { border-bottom: 1px solid rgba(255, 255, 255, 0.06); text-align: left; vertical-align: top; }
-      #seo-static .seo-tl-table th { padding: 18px 22px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #b7c0d4; }
+      #seo-static .seo-tl-table th { padding: 18px 22px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #c9d1e4; }
       #seo-static .seo-tl-table td { padding: 15px 22px; border-top: 0.5px solid rgba(255, 255, 255, 0.08); color: #d5dbe8; }
       #seo-static .seo-tl-table tr:last-child td { border-bottom: none; }
       #seo-static .seo-tl-table th:last-child,
@@ -1499,7 +1514,7 @@
         padding: 12px 14px 12px 48px;
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 12px;
-        background: rgba(255, 255, 255, 0.03);
+        background: rgba(255, 255, 255, 0.07);
         line-height: 1.45;
         color: #f4f6fb;
       }
@@ -1520,17 +1535,17 @@
         font-weight: 700;
       }
       #seo-static .seo-tl-switch { display: grid; gap: 12px; }
-      #seo-static .seo-tl-switch li { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: rgba(22, 26, 38, 0.78); }
+      #seo-static .seo-tl-switch li { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: rgba(44, 50, 86, 0.78); }
       #seo-static .seo-tl-switch strong { color: #f4f6fb; }
       #seo-static .seo-tl-switch span { font-size: 14px; line-height: 1.5; color: #d4dbe6; }
       #seo-static .seo-tl-check li { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; font-size: 15px; line-height: 1.45; color: #f4f6fb; }
-      #seo-static .seo-tl-check svg { flex-shrink: 0; margin-top: 3px; color: #8eacff; }
+      #seo-static .seo-tl-check svg { flex-shrink: 0; margin-top: 3px; color: #b9c8ff; }
       #seo-static .seo-tl-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
       #seo-static .seo-tl-card {
         padding: 18px 18px 16px;
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 12px;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 40%), rgba(30, 31, 34, 0.55);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 40%), rgba(44, 50, 86, 0.55);
       }
       #seo-static .seo-tl-card.is-highlight { border-color: rgba(123, 137, 255, 0.45); box-shadow: 0 0 0 1px rgba(88, 122, 245, 0.15) inset; }
       #seo-static .seo-tl-cards.is-audience .seo-tl-card::before { content: ""; display: block; width: 20px; height: 27px; margin-bottom: 10px; }
@@ -1550,17 +1565,20 @@
         box-sizing: border-box;
         border-radius: 18px;
         background: rgba(255, 255, 255, 0.1);
-        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 8px rgba(0, 0, 0, 0.22);
+        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), 0 2px 8px rgba(10, 13, 42, 0.22);
         font-size: 14px;
         font-weight: 600;
         line-height: 1.55;
         color: rgba(255, 255, 255, 0.96);
       }
       #seo-static .seo-tl-related { margin-top: 72px; }
-      #seo-static .seo-tl-related > h2 { margin: 0 0 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(235, 238, 255, 0.5); }
-      #seo-static .seo-tl-related svg { color: rgba(235, 238, 255, 0.5); }
+      #seo-static .seo-tl-related > h2 { margin: 0 0 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(235, 238, 255, 0.7); }
+      #seo-static .seo-tl-related svg { color: rgba(235, 238, 255, 0.7); }
       #seo-static .seo-tl-extra { margin-top: 112px; font-size: 15px; line-height: 1.7; color: #d4dbe6; }
       #seo-static .seo-tl-extra .seo-tl-body > p { font-size: 15px; }
+      #seo-static .seo-tl-extra .seo-tl-sec + .seo-tl-sec { margin-top: 44px; }
+      #seo-static .seo-tl-extra .seo-tl-sec > h2 { font-size: 30px; }
+      @media (max-width: 768px) { #seo-static .seo-tl-extra .seo-tl-sec > h2 { font-size: 25px; } }
       #seo-static .seo-tl-main .seo-tl-numbered { counter-reset: seo-numbered-step; display: grid; gap: 14px; max-width: 68ch; margin: 4px 0 16px; }
       #seo-static .seo-tl-numbered > li { counter-increment: seo-numbered-step; position: relative; min-height: 32px; padding: 4px 0 0 48px; line-height: 1.55; color: #d5dbe8; }
       #seo-static .seo-tl-numbered > li::before {
@@ -1595,7 +1613,7 @@
       #seo-static .seo-tl-faq { margin-top: 48px; padding-top: 8px; }
       #seo-static .seo-tl-faq > h2 { margin-bottom: 16px; }
       #seo-static .seo-tl-faq-list { display: flex; flex-direction: column; gap: 8px; }
-      #seo-static .seo-tl-faq details { border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: rgba(255, 255, 255, 0.03); }
+      #seo-static .seo-tl-faq details { border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; background: rgba(255, 255, 255, 0.07); }
       #seo-static .seo-tl-faq summary { display: block; padding: 16px 18px; font-size: 15px; font-weight: 600; line-height: 1.55; color: #f4f6fb; cursor: pointer; list-style: none; }
       #seo-static .seo-tl-faq summary::-webkit-details-marker { display: none; }
       #seo-static .seo-tl-faq details p { padding: 0 18px 18px; font-size: 15.5px; line-height: 1.6; color: #d5dbe8; }
@@ -1604,7 +1622,7 @@
         padding: 28px 24px;
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 18px;
-        background: radial-gradient(80% 120% at 10% 0%, rgba(88, 122, 245, 0.22), transparent 55%), rgba(30, 31, 34, 0.65);
+        background: radial-gradient(80% 120% at 10% 0%, rgba(88, 122, 245, 0.22), transparent 55%), rgba(44, 50, 86, 0.65);
         text-align: center;
       }
       #seo-static .seo-tl-bottom > h2 { margin: 0 0 8px; font-size: clamp(20px, 3vw, 28px); line-height: 1.55; font-weight: 700; letter-spacing: -0.02em; color: #f4f6fb; }
@@ -1628,7 +1646,7 @@
       #seo-static .seo-tw-about ul { margin: 1em 0; padding-left: 40px; }
       #seo-static .seo-tw-about li { margin: 0; list-style: disc; }
       #seo-static .seo-tw-about strong { font-weight: 700; }
-      #seo-static .seo-tw-about a:not(.seo-tw-btn) { color: #8eacff; }
+      #seo-static .seo-tw-about a:not(.seo-tw-btn) { color: #b9c8ff; }
       #seo-static .seo-tw-about .seo-tw-ab-cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 0; }
       @media (max-width: 600px) {
         #seo-static .seo-tw-about h1 { font-size: clamp(32px, 9vw, 42px); overflow-wrap: anywhere; }
@@ -1644,7 +1662,7 @@
       #seo-static .seo-tw-info .seo-tw-lg-intro p { margin: 1em 0; }
       #seo-static .seo-tw-info-main { max-width: none; margin-top: 28px; }
       #seo-static .seo-tw-info-sec > p:last-child { margin-bottom: 0; }
-      #seo-static .seo-tw-info a { color: #8fa6ff; font-weight: 600; }
+      #seo-static .seo-tw-info a { color: #d3ddff; font-weight: 600; }
       #seo-static .seo-tw-founder {
         display: flex;
         align-items: center;
@@ -1663,7 +1681,7 @@
         height: 56px;
         border-radius: 16px;
         background: #393c4d;
-        color: #8fa6ff;
+        color: #b9c8ff;
         font-size: 20px;
         font-weight: 700;
         letter-spacing: -0.02em;
@@ -1679,10 +1697,10 @@
         border-top: 0.5px solid rgba(255, 255, 255, 0.08);
       }
       #seo-static .seo-tw-founder-list > div:first-child { padding-top: 0; border-top: none; }
-      #seo-static .seo-tw-founder-list dt { font-size: 14px; font-weight: 600; color: #b7c0d4; }
+      #seo-static .seo-tw-founder-list dt { font-size: 14px; font-weight: 600; color: #c9d1e4; }
       #seo-static .seo-tw-founder-list dd { margin: 0; font-size: 15px; line-height: 1.5; color: #f7f8fc; }
       #seo-static .seo-tw-info .seo-tw-founder-more { margin: 20px 0 0; color: #d5dbe8; }
-      #seo-static .seo-tw-info .seo-tw-related { border-radius: 18px; background: rgba(255, 255, 255, 0.045); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.07); }
+      #seo-static .seo-tw-info .seo-tw-related { border-radius: 18px; background: rgba(255, 255, 255, 0.075); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.07); }
       @media (max-width: 768px) {
         #seo-static .seo-tw-info .seo-tw-lg-cards { grid-template-columns: minmax(0, 1fr); }
         #seo-static .seo-tw-info .seo-tw-lg-sec { padding: 20px; }
@@ -1699,7 +1717,7 @@
       #seo-static .seo-tw-ct-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 48px; align-items: start; }
       #seo-static .seo-tw-ct-aside h2 { margin: 18px 0 6px; font-size: 15px; line-height: 1.3; font-weight: 650; letter-spacing: 0; color: #f4f6fb; }
       #seo-static .seo-tw-ct-aside p { margin: 0 0 8px; }
-      #seo-static .seo-tw-ct-aside a { color: #8eacff; text-decoration: underline; }
+      #seo-static .seo-tw-ct-aside a { color: #b9c8ff; text-decoration: underline; }
       #seo-static .seo-tw-ct-aside .seo-tw-ct-owner { font-weight: 600; }
       #seo-static .seo-tw-ct-form { display: flex; flex-direction: column; gap: 8px; max-width: 560px; margin: 18px 0 28px; }
       #seo-static .seo-tw-ct-form label { margin-top: 8px; font-size: 13px; font-weight: 650; }
@@ -1744,7 +1762,7 @@
         letter-spacing: -0.035em;
         color: #f4f6fb;
       }
-      #seo-static .seo-hh-lead { margin: 22px 0 0; font-size: 20px; line-height: 1.45; color: rgba(235, 238, 250, 0.72); }
+      #seo-static .seo-hh-lead { margin: 22px 0 0; font-size: 20px; line-height: 1.45; color: rgba(235, 238, 250, 0.86); }
       #seo-static .seo-hh-lead-short { display: none; }
       #seo-static .seo-hh-cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 34px 0 0; }
       #seo-static .seo-hh-btn {
@@ -1780,7 +1798,7 @@
         margin: 30px 0 0;
         padding: 0;
         list-style: none;
-        color: rgba(225, 230, 245, 0.5);
+        color: rgba(225, 230, 245, 0.74);
         font-size: 14px;
         font-weight: 600;
       }
@@ -1791,12 +1809,12 @@
         border-radius: 30px;
         background:
           linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04) 40%),
-          rgba(22, 25, 38, 0.62);
+          rgba(44, 50, 86, 0.62);
         box-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.22),
           inset 0 0 0 0.5px rgba(255, 255, 255, 0.14),
-          0 30px 80px rgba(0, 0, 0, 0.45),
-          0 8px 24px rgba(0, 0, 0, 0.3);
+          0 30px 80px rgba(10, 13, 42, 0.45),
+          0 8px 24px rgba(10, 13, 42, 0.3);
       }
       #seo-static .seo-pf-screen {
         display: block;
@@ -1820,7 +1838,7 @@
         #seo-static .seo-hh-btn { width: 100%; height: 50px; }
         #seo-static .seo-hh-platforms { display: none; }
         #seo-static .seo-pf { display: flex; justify-content: center; }
-        #seo-static .seo-pf-glass { width: min(236px, 64vw); padding: 8px; border-radius: 38px; background: rgba(18, 20, 30, 0.82); }
+        #seo-static .seo-pf-glass { width: min(236px, 64vw); padding: 8px; border-radius: 38px; background: rgba(44, 50, 86, 0.82); }
         #seo-static .seo-pf-screen { aspect-ratio: 780 / 1688; object-position: center top; border-radius: 30px; }
       }
       /* The React .mkt-main column: 80 px gutters, 32 px from 600 px, 20 px from 430 px. */
@@ -1964,10 +1982,10 @@
         position: absolute;
         inset: 0 auto 0 0;
         width: 3px;
-        background: linear-gradient(180deg, #8eacff, #2ad4b8);
+        background: linear-gradient(180deg, #8eacff, #7c5cfc);
       }
-      #seo-static .seo-card:nth-child(3n)::before { background: #2ad4b8; }
-      #seo-static .seo-card:nth-child(3n+2)::before { background: #c9a46a; }
+      #seo-static .seo-card:nth-child(3n)::before { background: #9b84ff; }
+      #seo-static .seo-card:nth-child(3n+2)::before { background: #8eacff; }
       #seo-static .seo-card h3 {
         margin: 0 0 0.35rem;
         font-size: 1rem;
@@ -2055,8 +2073,9 @@
         padding: 10px 12px;
         border-radius: 16px;
         border: 1px solid rgba(255,255,255,0.12);
-        background: rgba(10, 12, 18, 0.94);
-        color: #e8eaed;
+        background: rgba(44, 50, 86, 0.97);
+        box-shadow: 0 24px 70px rgba(10, 13, 42, 0.55);
+        color: #f4f6fb;
         font-family: Inter, system-ui, sans-serif;
         font-size: 13px;
         line-height: 1.4;
@@ -2401,8 +2420,8 @@
         box-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.35),
           inset 0 0 0 0.5px rgba(255, 255, 255, 0.22),
-          inset 0 -10px 24px -14px rgba(0, 0, 0, 0.45),
-          0 24px 60px rgba(0, 0, 0, 0.45),
+          inset 0 -10px 24px -14px rgba(10, 13, 42, 0.45),
+          0 24px 60px rgba(10, 13, 42, 0.45),
           0 0 60px rgba(88, 110, 242, 0.18);
         animation: none;
       }
@@ -2470,7 +2489,7 @@
         font-size: 13px;
         font-weight: 550;
         letter-spacing: -0.005em;
-        color: rgba(235, 238, 255, 0.72);
+        color: rgba(235, 238, 255, 0.86);
         opacity: 0;
         animation: boot-slow-in 0.2s ease 4s forwards;
       }
@@ -2487,7 +2506,7 @@
         margin: 10px 0 0;
         max-width: 300px;
         font-size: 13px;
-        color: rgba(235, 238, 255, 0.72);
+        color: rgba(235, 238, 255, 0.86);
       }
       html:not(.boot-mobile) #boot-splash .boot-retry {
         margin-top: 16px;
@@ -2533,7 +2552,7 @@
       }
       @media (prefers-contrast: more) {
         html:not(.boot-mobile) #boot-splash .boot-mark:has(.boot-symbol) {
-          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 24px 60px rgba(0, 0, 0, 0.45);
+          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 24px 60px rgba(10, 13, 42, 0.45);
         }
       }
     </style>

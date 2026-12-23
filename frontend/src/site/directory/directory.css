@@ -142,7 +142,7 @@
   font-size: var(--fs-20);
   font-weight: 700;
   color: var(--mkt-text);
-  background: linear-gradient(135deg, rgba(42, 212, 184, 0.28), rgba(88, 122, 245, 0.28));
+  background: linear-gradient(135deg, rgba(124, 92, 252, 0.34), rgba(88, 122, 245, 0.28));
 }
 .mkt-dir-copy {
   min-width: 0;

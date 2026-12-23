@@ -116,7 +116,7 @@ export default function DiscordAlternativePage({ onSignIn, onSignUp }) {
       <section className="seo-section">
         <h2>{t("Descall vs Discord at a glance")}</h2>
         <div className="seo-table-wrap">
-          <table className="mkt-table">
+          <table className="mkt-table is-compare">
             <thead>
               <tr>
                 <th>{t("Capability")}</th>

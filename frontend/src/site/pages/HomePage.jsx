@@ -9,6 +9,7 @@ import JsonLd, { buildEntityGraphLd } from "../JsonLd";
 import { APP_STORE_URL } from "../appStoreLink";
 import { useIsAppleMobile } from "../useIsAppleMobile";
 import { useDocumentMarker } from "../../hooks/useDocumentMarker";
+import Deddy from "../components/Deddy";
 import ProductFrame from "../components/ProductFrame";
 import { IconAndroid, IconApple, IconBrowser, IconWindows } from "../icons";
 
@@ -101,11 +102,13 @@ export default function HomePage({ onSignIn, onSignUp }) {
             <li><IconBrowser size={16} />Web</li>
           </ul>
         </div>
-        <ProductFrame kind="chats" priority alt={t("Descall chat, with servers and a voice channel in the same window")} />
+        <ProductFrame kind="chats" priority alt={t("Descall chat, with servers and a voice channel in the same window")}>
+          <Deddy pose="wave" place="hero" eager />
+        </ProductFrame>
       </section>
 
       <section className="mkt-shot-row mkt-hh-second">
-        <ProductFrame kind="dm" alt={t("A direct message with a poll on Descall")} />
+        <ProductFrame kind="dm" alt={t("A server voice channel with the people already in the call")} />
         <div className="mkt-shot-copy">
           <h2>{t("Voice next to the chat")}</h2>
           <p>
