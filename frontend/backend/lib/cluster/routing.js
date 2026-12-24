@@ -10,6 +10,7 @@
  *      it is not in full-handover game mode.
  *      Load rule (dc:cfg:pc loadRule): new users go to the PC when Render memory % >
  *      renderHighPct, back to Render when the PC memory % of its share > pcHighPct.
+ *      A PC that dropped twice in 30 minutes gets nobody until 30 minutes without a drop.
  *      Hysteresis (bandPct + minimum dwell) keeps the target from flapping, and a user
  *      stays on the node they got for the session (sticky by tab session id / prev hint).
  *  - createNodeRuntime(): the graceful drain of THIS node (state draining -> node:move to
@@ -28,6 +29,11 @@ const DEFAULT_DWELL_MS = 30_000;
 const DEFAULT_STICKY_MS = 12 * 60 * 60 * 1000;
 const DEFAULT_TTL_SEC = 600;
 const REGISTRATION_FRESH_MS = 3 * 60 * 1000;
+// A PC that keeps dropping (a game starving it, a restart loop) moves its users to Render every
+// time. After FLAP_DROPS drops inside FLAP_WINDOW_MS it gets no users until it has gone
+// FLAP_WINDOW_MS without a drop.
+const FLAP_WINDOW_MS = 30 * 60 * 1000;
+const FLAP_DROPS = 2;
 const DRAIN_TIMEOUT_MS = 10_000;
 const DRAIN_JITTER_MS = 3_000;
 const CMD_CHANNEL = "dc:node:cmd";
@@ -222,6 +228,23 @@ function createRouter(opts = {}) {
   const sticky = new Map(); // sid -> { nodeId, until }
   const registry = new Map(); // nodeId -> { keyId, at, revoked }
   const bootAt = now();
+  const drops = new Map(); // nodeId -> times it went silent, newest last
+
+  function noteDrop(nodeId) {
+    if (!nodeId || nodeId === cluster.nodeId) return;
+    const t = now();
+    drops.set(nodeId, [...(drops.get(nodeId) || []).filter((at) => t - at < 2 * FLAP_WINDOW_MS), t].slice(-20));
+  }
+
+  /** Pure over `drops`: its last FLAP_DROPS drops were close together and the last is recent. */
+  function isFlapping(nodeId) {
+    const list = drops.get(nodeId) || [];
+    if (list.length < FLAP_DROPS) return false;
+    const last = list[list.length - 1];
+    return now() - last < FLAP_WINDOW_MS && last - list[list.length - FLAP_DROPS] < FLAP_WINDOW_MS;
+  }
+
+  if (typeof cluster.on === "function") cluster.on("nodeDown", (n) => noteDrop(n && n.id));
 
   function primaryFallbackUrl() {
     return envPrimaryUrl(env) || DEFAULT_PRIMARY_URL;
@@ -282,7 +305,8 @@ function createRouter(opts = {}) {
     let pc = null;
     let pcWhy = { ok: false, reason: "missing" };
     for (const cand of pcs) {
-      const why = pcEligibility(cand, cfg, t, { registered: isRegistered(cand.id) });
+      let why = pcEligibility(cand, cfg, t, { registered: isRegistered(cand.id) });
+      if (why.ok && isFlapping(cand.id)) why = { ok: false, reason: "flapping" };
       if (why.ok) {
         pc = cand;
         pcWhy = why;
@@ -356,6 +380,7 @@ function createRouter(opts = {}) {
     revokeKey,
     forgetNode,
     isRegistered,
+    isFlapping,
     get mode() {
       return mode;
     },

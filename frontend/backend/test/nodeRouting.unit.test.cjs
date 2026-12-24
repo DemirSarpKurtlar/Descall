@@ -197,6 +197,37 @@ async function d(r, c, hint) {
     assert.strictEqual((await d(r, c, {})).nodeId, "render", "no register for 4 min: stale, no users");
   }
 
+  /* ---------- a PC that keeps dropping gets nobody until it has been steady ---------- */
+  {
+    const c = fakeCluster();
+    const on = {};
+    c.on = (ev, cb) => (on[ev] = cb);
+    const r = createRouter({ cluster: c, now, dwellMs: 0 });
+    const step = (ms) => {
+      t += ms;
+      r.recordRegistration("pc-home", "nk_1");
+      c.nodes = [render(80), pc(10)];
+    };
+    step(0);
+    on.nodeDown({ id: "pc-home" });
+    step(60_000);
+    assert.strictEqual((await d(r, c, {})).nodeId, "pc-home", "one drop: still used once it is back");
+    on.nodeDown({ id: "pc-home" });
+    step(60_000);
+    const a = await d(r, c, { sid: "tab-bbbbbbbb", prev: "pc-home" });
+    assert.deepStrictEqual([a.nodeId, a.reason], ["render", "pc-flapping"], "two drops in 30 min: Render, the prev hint too");
+    step(28 * 60_000);
+    assert.strictEqual((await d(r, c, {})).nodeId, "render", "29 min after the last drop: still Render");
+    step(2 * 60_000);
+    assert.strictEqual((await d(r, c, {})).nodeId, "pc-home", "30 min without a drop: the PC again");
+    on.nodeDown({ id: "pc-home" });
+    step(60_000);
+    assert.strictEqual((await d(r, c, {})).nodeId, "pc-home", "a later single drop does not count the old ones");
+    on.nodeDown({ id: "render" });
+    on.nodeDown({ id: "render" });
+    assert.strictEqual(r.isFlapping("render"), false, "never this node itself");
+  }
+
   /* ---------- KV error -> this node ---------- */
   {
     const c = fakeCluster();

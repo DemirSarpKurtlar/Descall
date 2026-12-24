@@ -3,8 +3,9 @@
 //! of every GPU) and feeds the samples here; this decides when a game starts and ends.
 //!
 //! A game is on when the foreground app runs full-screen exclusive, when the foreground exe is
-//! on the owner's game list, or when the GPU stays above 80 % for 30 s. It ends 60 s after
-//! none of those hold (alt-tab, loading screens and short menus do not flap the share).
+//! on the owner's game list, or when the GPU stays above 80 % for 30 s. It ends 10 min after
+//! none of those hold: every change restarts the backend and moves its users, so alt-tab, a
+//! menu, a lobby or a break between two matches must not flap the share.
 //! Apps on the ignore list (OBS, the browser, Descall itself...) never count.
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -20,7 +21,7 @@ pub struct Sample {
 
 pub const GPU_HIGH_PCT: f32 = 80.0;
 pub const GPU_HOLD_MS: u64 = 30_000;
-pub const EXIT_HOLD_MS: u64 = 60_000;
+pub const EXIT_HOLD_MS: u64 = 10 * 60_000;
 
 /// Image names that are never a game, whatever they do with the GPU.
 pub const DEFAULT_IGNORE: &[&str] = &[
@@ -198,16 +199,16 @@ mod tests {
     }
 
     #[test]
-    fn exclusive_fullscreen_starts_at_once_and_ends_after_60s() {
+    fn exclusive_fullscreen_starts_at_once_and_ends_after_10_min() {
         let mut d = Detector::default();
         assert_eq!(d.update(&s(0, false, 10.0, "explorer.exe"), &[], &[]), None);
         let c = d.update(&s(5, true, 40.0, "Game.exe"), &[], &[]).unwrap();
         assert!(c.active && c.reason == Some(Reason::Exclusive) && c.exe.as_deref() == Some("game.exe"));
-        // Closed at 10 s: still on at 69 s, off at 70 s.
+        // Closed at 10 s: still on at 609 s, off at 610 s.
         assert_eq!(d.update(&s(10, true, 40.0, "game.exe"), &[], &[]), None);
         assert_eq!(d.update(&s(30, false, 5.0, "explorer.exe"), &[], &[]), None);
-        assert_eq!(d.update(&s(69, false, 5.0, "explorer.exe"), &[], &[]), None);
-        assert_eq!(d.update(&s(70, false, 5.0, "explorer.exe"), &[], &[]).map(|c| c.active), Some(false));
+        assert_eq!(d.update(&s(609, false, 5.0, "explorer.exe"), &[], &[]), None);
+        assert_eq!(d.update(&s(610, false, 5.0, "explorer.exe"), &[], &[]).map(|c| c.active), Some(false));
         assert!(!d.active());
     }
 

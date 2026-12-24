@@ -466,6 +466,25 @@ const audited = (action) => state.auditLog.filter((e) => e.action === action);
     fc.nodes = [baseNodes()[0]];
     t = await monitor.tick(Date.now() + 5000);
     assert(t.fired.length === 0, `graceful drain is quiet: ${JSON.stringify(t)}`);
+    // Drained and stopped between two ticks (a share restart): the last state says it was planned.
+    fc.nodes = baseNodes();
+    await monitor.tick(Date.now() + 5100);
+    fc.nodes = [baseNodes()[0], { ...baseNodes()[1], state: "down", lastState: "paused" }];
+    t = await monitor.tick(Date.now() + 5200);
+    assert(t.fired.length === 0, `planned restart is quiet: ${JSON.stringify(t)}`);
+    // A second real drop within the hour: an event, no second push; after an hour it pushes again.
+    fc.nodes = baseNodes();
+    await monitor.tick(Date.now() + 5300);
+    fc.nodes = [baseNodes()[0], { ...baseNodes()[1], state: "down", lastState: "active" }];
+    t = await monitor.tick(Date.now() + 5400);
+    assert(t.fired.length === 1 && t.fired[0].quiet === true && t.fired[0].pushed === false && sent.length === 1, `one push an hour: ${JSON.stringify(t)}`);
+    const later = Date.now() + 61 * 60 * 1000;
+    fc.nodes = baseNodes().map((n) => ({ ...n, lastBeat: later }));
+    await monitor.tick(later);
+    fc.nodes = [baseNodes()[0]];
+    t = await monitor.tick(later + 1000);
+    assert(t.fired.length === 1 && t.fired[0].pushed === true && sent.length === 2, `pushes again after an hour: ${JSON.stringify(t)}`);
+    sent.length = 1;
     // Render 90 %, re-armed under 80 %.
     fc.nodes = [{ ...baseNodes()[0], memRss: 470 }];
     t = await monitor.tick(Date.now() + 6000);
