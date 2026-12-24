@@ -11,6 +11,7 @@
  *      Load rule (dc:cfg:pc loadRule): new users go to the PC when Render memory % >
  *      renderHighPct, back to Render when the PC memory % of its share > pcHighPct.
  *      A PC that dropped twice in 30 minutes gets nobody until 30 minutes without a drop.
+ *      A PC that does not answer on its public address gets nobody either (probe).
  *      Hysteresis (bandPct + minimum dwell) keeps the target from flapping, and a user
  *      stays on the node they got for the session (sticky by tab session id / prev hint).
  *  - createNodeRuntime(): the graceful drain of THIS node (state draining -> node:move to
@@ -34,6 +35,13 @@ const REGISTRATION_FRESH_MS = 3 * 60 * 1000;
 // FLAP_WINDOW_MS without a drop.
 const FLAP_WINDOW_MS = 30 * 60 * 1000;
 const FLAP_DROPS = 2;
+// The PC can beat on the Key Value while nobody can reach it through its tunnel (24 Dec 2026:
+// 502 for minutes while users were sent there). It gets users only after PROBE_OK_NEEDED
+// answers in a row from its public address, the last one at most PROBE_FRESH_MS old.
+const PROBE_EVERY_MS = 10_000;
+const PROBE_FRESH_MS = 2 * 60 * 1000;
+const PROBE_OK_NEEDED = 3;
+const PROBE_TIMEOUT_MS = 3_000;
 const DRAIN_TIMEOUT_MS = 10_000;
 const DRAIN_JITTER_MS = 3_000;
 const CMD_CHANNEL = "dc:node:cmd";
@@ -208,10 +216,23 @@ function nextMode(mode, { renderPct, pcPct, rule, bandPct = DEFAULT_BAND_PCT, si
 
 /* ------------------------------------------------------------------ router */
 
+/** Does `node` answer on its own public address? Never throws. */
+async function probeNode(node, { fetchImpl = globalThis.fetch, timeoutMs = PROBE_TIMEOUT_MS } = {}) {
+  try {
+    const res = await fetchImpl(`${cleanUrl(node.url)}/api/node/health`, { signal: AbortSignal.timeout(timeoutMs), headers: { "Cache-Control": "no-store" } });
+    if (!res.ok) return false;
+    const body = await res.json();
+    return body?.ok === true && body.nodeId === node.id;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * @param {object} opts
  * @param {object} opts.cluster  lib/cluster API
  * @param {() => number} [opts.now]
+ * @param {(node: object) => Promise<boolean>} [opts.probe] reachability check of a PC (none = trusted)
  */
 function createRouter(opts = {}) {
   const cluster = opts.cluster || require("./index");
@@ -242,6 +263,30 @@ function createRouter(opts = {}) {
     if (list.length < FLAP_DROPS) return false;
     const last = list[list.length - 1];
     return now() - last < FLAP_WINDOW_MS && last - list[list.length - FLAP_DROPS] < FLAP_WINDOW_MS;
+  }
+
+  const probe = typeof opts.probe === "function" ? opts.probe : null;
+  const probes = new Map(); // nodeId -> { at, okAt, oks, busy }
+
+  /** Runs only while someone asks for a node, at most one probe per PC every PROBE_EVERY_MS. */
+  function isReachable(node) {
+    if (!probe) return true;
+    const t = now();
+    let p = probes.get(node.id);
+    if (!p) probes.set(node.id, (p = { at: 0, okAt: 0, oks: 0, busy: false }));
+    if (!p.busy && t - p.at >= PROBE_EVERY_MS) {
+      p.busy = true;
+      p.at = t;
+      Promise.resolve()
+        .then(() => probe(node))
+        .catch(() => false)
+        .then((ok) => {
+          p.oks = ok ? p.oks + 1 : 0;
+          if (ok) p.okAt = now();
+          p.busy = false;
+        });
+    }
+    return p.oks >= PROBE_OK_NEEDED && t - p.okAt <= PROBE_FRESH_MS;
   }
 
   if (typeof cluster.on === "function") cluster.on("nodeDown", (n) => noteDrop(n && n.id));
@@ -307,6 +352,7 @@ function createRouter(opts = {}) {
     for (const cand of pcs) {
       let why = pcEligibility(cand, cfg, t, { registered: isRegistered(cand.id) });
       if (why.ok && isFlapping(cand.id)) why = { ok: false, reason: "flapping" };
+      if (why.ok && !isReachable(cand)) why = { ok: false, reason: "unreachable" };
       if (why.ok) {
         pc = cand;
         pcWhy = why;
@@ -691,6 +737,7 @@ function safeJson(s) {
 
 module.exports = {
   createRouter,
+  probeNode,
   createNodeRuntime,
   zonedParts,
   inSchedule,
