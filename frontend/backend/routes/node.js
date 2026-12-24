@@ -39,7 +39,7 @@
 
 const crypto = require("crypto");
 const express = require("express");
-const { createRouter, createNodeRuntime, localConnCount } = require("../lib/cluster/routing");
+const { createRouter, createNodeRuntime, localConnCount, probeNode } = require("../lib/cluster/routing");
 const { ipOfRequest } = require("../lib/clientIp");
 const { recordFailure, peek, rejectIfLimited } = require("../lib/rateLimit");
 const { apiError } = require("../lib/apiError");
@@ -532,7 +532,8 @@ let singleton = null;
 function attachNodeRouting({ app, io, cluster: clusterArg, env = process.env } = {}) {
   if (singleton) return singleton;
   const cluster = clusterArg || require("../lib/cluster");
-  const router = createRouter({ cluster, env });
+  const probe = env.NODE_ENV !== "test" && cluster.role === "primary" ? (node) => probeNode(node) : null;
+  const router = createRouter({ cluster, env, probe });
   const runtime = createNodeRuntime({ cluster, io, router, env });
   const routes = createNodeRoutes({ cluster, router, runtime, env });
   if (app) app.use("/api/node", routes);

@@ -228,6 +228,42 @@ async function d(r, c, hint) {
     assert.strictEqual(r.isFlapping("render"), false, "never this node itself");
   }
 
+  /* ---------- a PC that beats but does not answer from outside gets nobody ---------- */
+  {
+    const c = fakeCluster();
+    let up = false;
+    let calls = 0;
+    const r = createRouter({ cluster: c, now, dwellMs: 0, probe: async () => ((calls += 1), up) });
+    const ask = async (ms, hint = {}) => {
+      t += ms;
+      r.recordRegistration("pc-home", "nk_1");
+      c.nodes = [render(80), pc(10)];
+      const a = await d(r, c, hint);
+      await new Promise((res) => setImmediate(res));
+      return a;
+    };
+    for (let i = 0; i < 4; i += 1) assert.strictEqual((await ask(10_000, { prev: "pc-home" })).reason, "pc-unreachable", "no answer: Render, the prev hint too");
+    assert.strictEqual(calls, 4);
+    await ask(1000);
+    assert.strictEqual(calls, 4, "one probe per 10 s");
+    up = true;
+    for (let i = 0; i < 3; i += 1) assert.strictEqual((await ask(10_000)).nodeId, "render", `answer ${i + 1} is not enough yet`);
+    assert.strictEqual((await ask(1000)).nodeId, "pc-home", "three answers in a row: the PC");
+    up = false;
+    await ask(10_000);
+    assert.strictEqual((await ask(1000)).nodeId, "render", "one miss: Render at once");
+    up = true;
+    for (let i = 0; i < 3; i += 1) await ask(10_000);
+    assert.strictEqual((await ask(3 * 60_000)).nodeId, "render", "an old answer does not count");
+
+    const res = (status, body) => async () => ({ ok: status === 200, json: async () => body });
+    const node = { id: "pc-home", url: "https://pc.descall.com" };
+    assert.strictEqual(await routing.probeNode(node, { fetchImpl: res(200, { ok: true, nodeId: "pc-home" }) }), true);
+    assert.strictEqual(await routing.probeNode(node, { fetchImpl: res(200, { ok: true, nodeId: "render" }) }), false, "another node answered");
+    assert.strictEqual(await routing.probeNode(node, { fetchImpl: res(502, {}) }), false);
+    assert.strictEqual(await routing.probeNode(node, { fetchImpl: async () => { throw new Error("timeout"); } }), false);
+  }
+
   /* ---------- KV error -> this node ---------- */
   {
     const c = fakeCluster();
