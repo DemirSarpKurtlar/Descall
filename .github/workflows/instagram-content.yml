@@ -1,0 +1,28 @@
+# Every Reel claim quotes a line of this repository (site, app, backend, App Store text).
+# Changing that line used to break only the nightly "Instagram Reels" run, so the same
+# dependency-free check runs on every pull request (no path filter: sources can be anywhere).
+name: Instagram content check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instagram-content-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Reel sources still match
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate content library
+        working-directory: marketing/instagram
+        run: node bin/validate.mjs
