@@ -1,7 +1,7 @@
 //! The Windows Job Object that holds the backend (node.exe) and its children, computed from the
 //! share in `dc:cfg:pc`. RAM share -> per-process and per-job committed memory limits plus the
 //! V8 heap flag; cores -> a hard CPU rate cap (share of all logical processors). The job kills
-//! everything when the app exits (KILL_ON_JOB_CLOSE) and runs it below normal priority, so a
+//! everything when the app exits (KILL_ON_JOB_CLOSE) and runs it at normal priority, so a
 //! game in the foreground always wins the CPU.
 
 /// RAM the owner always keeps: the share never passes half the machine.

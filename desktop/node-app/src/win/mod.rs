@@ -15,6 +15,24 @@ pub fn total_memory_mb() -> u32 {
     }
 }
 
+/// Memory in use on the whole PC, 0-100.
+pub fn memory_load_pct() -> Option<f64> {
+    let mut m = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+    unsafe { GlobalMemoryStatusEx(&mut m) }.ok()?;
+    Some(m.dwMemoryLoad as f64)
+}
+
+/// (busy, total) CPU time of the whole PC since boot, 100 ns units. Kernel time includes idle.
+pub fn cpu_times() -> Option<(u64, u64)> {
+    use windows::Win32::Foundation::FILETIME;
+    use windows::Win32::System::Threading::GetSystemTimes;
+    let (mut idle, mut kernel, mut user) = (FILETIME::default(), FILETIME::default(), FILETIME::default());
+    unsafe { GetSystemTimes(Some(&mut idle), Some(&mut kernel), Some(&mut user)) }.ok()?;
+    let n = |f: FILETIME| ((f.dwHighDateTime as u64) << 32) | f.dwLowDateTime as u64;
+    let total = n(kernel) + n(user);
+    Some((total.saturating_sub(n(idle)), total))
+}
+
 pub fn process_private_mb(child: &std::process::Child) -> Option<f64> {
     use std::os::windows::io::AsRawHandle;
     use windows::Win32::Foundation::HANDLE;

@@ -46,6 +46,9 @@ impl Job {
     pub fn assign(&self, child: &std::process::Child) -> bool {
         #[cfg(windows)]
         {
+            if !crate::win::job::Job::full_speed(child) {
+                log::warn!("[job] could not switch off power throttling");
+            }
             self.inner.assign(child)
         }
         #[cfg(not(windows))]
@@ -82,6 +85,33 @@ impl Job {
     pub fn terminate(&self) {
         #[cfg(windows)]
         self.inner.terminate();
+    }
+}
+
+/// The PC's CPU time so far (busy, total), any unit: two samples give a load.
+pub fn cpu_times() -> Option<(u64, u64)> {
+    #[cfg(windows)]
+    {
+        crate::win::cpu_times()
+    }
+    #[cfg(not(windows))]
+    {
+        let t = std::fs::read_to_string("/proc/stat").ok()?;
+        let v: Vec<u64> = t.lines().next()?.split_whitespace().skip(1).filter_map(|n| n.parse().ok()).collect();
+        let total: u64 = v.iter().sum();
+        Some((total.saturating_sub(*v.get(3)?), total))
+    }
+}
+
+/// Memory in use on the whole PC, 0-100.
+pub fn ram_load_pct() -> Option<f64> {
+    #[cfg(windows)]
+    {
+        crate::win::memory_load_pct()
+    }
+    #[cfg(not(windows))]
+    {
+        None
     }
 }
 

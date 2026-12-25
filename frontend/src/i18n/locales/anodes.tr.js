@@ -203,6 +203,7 @@ export const ANODES_TR = {
       "port": "yerel port başka bir programda",
       "module": "sunucu dosyası eksik",
       "timeout": "zamanında açılamadı, uygulama durdurdu",
+      "hang": "yanıt vermeyi kesti, uygulama yeniden başlatıyor",
       "crash": "beklenmeyen hata, uygulama yeniden başlatıyor"
     },
     "keyOff": "PC bu anahtarla bağlanamaz",

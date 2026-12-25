@@ -17,6 +17,7 @@
 //! passed, then stops the processes.
 
 use crate::cfg::PcCfg;
+use crate::exit::StopBy;
 use crate::local_api::DRAIN_TIMEOUT_MS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,6 +78,8 @@ pub enum Event {
     /// The owner deleted the stored secrets ("Gizlileri sil ve durdur").
     Unconfigured,
     BackendReady,
+    /// One status poll of a running backend: did it answer at all?
+    Polled { answered: bool },
     TunnelReady,
     Exited { what: Proc, code: Option<i32> },
     /// Could not start a child; `fatal`: the runtime itself is broken (missing, bad checksum).
@@ -119,13 +122,19 @@ pub enum Cmd {
     /// An unexpected stop of a child (the popover's "kopma" count).
     CountDrop { what: Proc },
     /// The backend stop just counted as a crash: keep why (exit code, the last lines it
-    /// printed; `timeout`: it never answered health and the app stopped it).
-    BackendCrashed { code: Option<i32>, timeout: bool },
+    /// printed; `by`: it stopped itself, or the app stopped it because it did not answer).
+    BackendCrashed { code: Option<i32>, by: StopBy },
     /// Everything stopped: the app may exit now.
     Exit,
 }
 
-pub const START_TIMEOUT_MS: u64 = 120_000;
+/// A start on a busy PC takes minutes (25 Dec 2026: still loading its modules after two), and
+/// stopping it there only made the next start begin from zero.
+pub const START_TIMEOUT_MS: u64 = 300_000;
+/// A serving backend that answered nothing for this long is frozen: restart it.
+pub const HANG_MS: u64 = 60_000;
+/// ...and this many polls in a row went unanswered (a PC that slept skips time, not polls).
+pub const HANG_POLLS: u32 = 8;
 pub const BACKOFF_BASE_MS: u64 = 1_000;
 pub const BACKOFF_MAX_MS: u64 = 60_000;
 pub const CRASH_WINDOW_MS: u64 = 10 * 60_000;
@@ -165,6 +174,8 @@ pub struct Supervisor {
     tunnel_attempt: u32,
     tunnel_retry_at: Option<u64>,
     stable_since: Option<u64>,
+    /// First unanswered poll of the current silence and how many there were.
+    silent: Option<(u64, u32)>,
     error: Option<ErrorKind>,
     error_at: u64,
     exit_sent: bool,
@@ -201,6 +212,7 @@ impl Supervisor {
             tunnel_attempt: 0,
             tunnel_retry_at: None,
             stable_since: None,
+            silent: None,
             error: None,
             error_at: 0,
             exit_sent: false,
@@ -318,6 +330,7 @@ impl Supervisor {
                     self.stable_since = Some(now);
                 }
             }
+            Event::Polled { answered } => self.polled(answered, now, &mut out),
             Event::TunnelReady => {
                 self.tunnel_ready = true;
                 self.tunnel_attempt = 0;
@@ -330,10 +343,10 @@ impl Supervisor {
                 } else if self.phase == Phase::Draining {
                     // Died while draining: its users are gone anyway.
                     out.push(Cmd::CountDrop { what: Proc::Backend });
-                    out.push(Cmd::BackendCrashed { code, timeout: false });
+                    out.push(Cmd::BackendCrashed { code, by: StopBy::Itself });
                     self.finish_drain(now, &mut out, false);
                 } else if matches!(self.phase, Phase::Starting | Phase::Active | Phase::Game | Phase::Drained) {
-                    self.crash(now, &mut out, code, false);
+                    self.crash(now, &mut out, code, StopBy::Itself);
                 }
             }
             Event::Exited { what: Proc::Tunnel, .. } => {
@@ -360,7 +373,7 @@ impl Supervisor {
                 if fatal {
                     self.fail(ErrorKind::Runtime, now, &mut out);
                 } else if what == Proc::Backend {
-                    self.crash(now, &mut out, None, false);
+                    self.crash(now, &mut out, None, StopBy::Itself);
                 } else {
                     self.tunnel_attempt += 1;
                     self.tunnel_retry_at = Some(now + backoff_ms(self.tunnel_attempt));
@@ -416,6 +429,24 @@ impl Supervisor {
         out
     }
 
+    /// The watchdog: a backend that is up but frozen (starved, stuck) never exits, so without
+    /// this it stayed "active" with nobody able to reach it.
+    fn polled(&mut self, answered: bool, now: u64, out: &mut Vec<Cmd>) {
+        let serving = self.backend_ready && self.backend_running && !self.backend_stopping && matches!(self.phase, Phase::Active | Phase::Game | Phase::Drained);
+        if answered || !serving {
+            self.silent = None;
+            return;
+        }
+        let (since, misses) = self.silent.map_or((now, 1), |(t, n)| (t, n + 1));
+        self.silent = Some((since, misses));
+        if misses >= HANG_POLLS && now.saturating_sub(since) >= HANG_MS {
+            self.silent = None;
+            self.backend_stopping = true;
+            out.push(Cmd::StopBackend);
+            self.crash(now, out, None, StopBy::Hang);
+        }
+    }
+
     fn tick(&mut self, now: u64, out: &mut Vec<Cmd>) {
         match self.phase {
             Phase::Draining if now >= self.drain_deadline => self.finish_drain(now, out, false),
@@ -423,7 +454,7 @@ impl Supervisor {
                 // Never answered health: stop it and count it as a crash.
                 self.backend_stopping = true;
                 out.push(Cmd::StopBackend);
-                self.crash(now, out, None, true);
+                self.crash(now, out, None, StopBy::StartTimeout);
             }
             Phase::Error if self.error == Some(ErrorKind::Crashing) && now >= self.error_at + AUTO_RETRY_MS => self.clear_error(),
             Phase::Backoff if now >= self.retry_at && self.want_running() => self.start(now, out),
@@ -527,6 +558,7 @@ impl Supervisor {
             let share = self.target_share();
             self.backend_running = true;
             self.backend_ready = false;
+            self.silent = None;
             self.running_share_mb = share;
             self.running_cores = self.cfg.cores;
             out.push(Cmd::SpawnBackend { share_mb: share, cores: self.cfg.cores });
@@ -592,9 +624,9 @@ impl Supervisor {
         self.backend_ready = false;
     }
 
-    fn crash(&mut self, now: u64, out: &mut Vec<Cmd>, code: Option<i32>, timeout: bool) {
+    fn crash(&mut self, now: u64, out: &mut Vec<Cmd>, code: Option<i32>, by: StopBy) {
         out.push(Cmd::CountDrop { what: Proc::Backend });
-        out.push(Cmd::BackendCrashed { code, timeout });
+        out.push(Cmd::BackendCrashed { code, by });
         self.backend_ready = false;
         self.stable_since = None;
         self.crashes.push(now);
@@ -880,6 +912,58 @@ mod tests {
     }
 
     #[test]
+    fn a_slow_start_gets_time() {
+        let mut s = Supervisor::new(cfg(3072, 1024, false));
+        s.handle(Event::Boot { configured: true }, 0);
+        s.handle(Event::Tick, 0);
+        assert!(s.handle(Event::Tick, 150_000).is_empty(), "two and a half minutes is still a start");
+        s.handle(Event::BackendReady, 160_000);
+        assert_eq!(s.phase(), Phase::Active);
+    }
+
+    #[test]
+    fn a_frozen_backend_is_restarted() {
+        let mut s = running(cfg(3072, 1024, false));
+        let mut t = 10_000;
+        // Eleven silent polls, 5 s apart: 50 s, not a minute yet.
+        for _ in 0..11 {
+            assert!(s.handle(Event::Polled { answered: false }, t).is_empty());
+            t += 5_000;
+        }
+        // One answer starts the count again.
+        s.handle(Event::Polled { answered: true }, t);
+        let mut out = Vec::new();
+        let first = t + 5_000;
+        while out.is_empty() {
+            t += 5_000;
+            out = s.handle(Event::Polled { answered: false }, t);
+        }
+        assert_eq!(t - first, HANG_MS);
+        assert_eq!(out, vec![Cmd::StopBackend, Cmd::CountDrop { what: Proc::Backend }, Cmd::BackendCrashed { code: None, by: StopBy::Hang }]);
+        assert_eq!(s.phase(), Phase::Backoff);
+        // Its exit is expected, and the next start is a normal one.
+        assert!(s.handle(Event::Exited { what: Proc::Backend, code: Some(1) }, t + 100).is_empty());
+        assert!(has(&s.handle(Event::Tick, t + 2_000), &Cmd::SpawnBackend { share_mb: 3072, cores: 4 }));
+        s.handle(Event::BackendReady, t + 9_000);
+        assert_eq!(s.phase(), Phase::Active);
+        assert!(s.handle(Event::Polled { answered: false }, t + 10_000).is_empty(), "a clean count for the new process");
+    }
+
+    #[test]
+    fn a_pc_that_slept_or_drains_is_not_a_frozen_backend() {
+        let mut s = running(cfg(3072, 1024, false));
+        assert!(s.handle(Event::Polled { answered: false }, 10_000).is_empty());
+        assert!(s.handle(Event::Polled { answered: false }, 10_000 + 8 * 3_600_000).is_empty(), "hours passed, but only two polls");
+        // Draining has its own deadline.
+        let mut d = running(cfg(3072, 1024, false));
+        d.handle(Event::Pause, 2_000);
+        assert_eq!(d.phase(), Phase::Draining);
+        for i in 0..40 {
+            assert!(d.handle(Event::Polled { answered: false }, 3_000 + i * 5_000).is_empty());
+        }
+    }
+
+    #[test]
     fn tunnel_crash_restarts_only_the_tunnel() {
         let mut s = running(cfg(3072, 1024, false));
         let out = s.handle(Event::Exited { what: Proc::Tunnel, code: Some(1) }, 5_000);
@@ -925,7 +1009,7 @@ mod tests {
     fn a_crash_says_how_it_ended() {
         let mut s = running(cfg(3072, 1024, false));
         let out = s.handle(Event::Exited { what: Proc::Backend, code: Some(134) }, 5_000);
-        assert!(has(&out, &Cmd::BackendCrashed { code: Some(134), timeout: false }));
+        assert!(has(&out, &Cmd::BackendCrashed { code: Some(134), by: StopBy::Itself }));
         // A planned stop (game share restart) is never a crash.
         let mut g = running(cfg(3072, 1024, false));
         let mut all = g.handle(Event::Game { active: true }, 2_000);
@@ -937,7 +1021,7 @@ mod tests {
         let mut t = Supervisor::new(cfg(3072, 1024, false));
         t.handle(Event::Boot { configured: true }, 0);
         t.handle(Event::Tick, 0);
-        assert!(has(&t.handle(Event::Tick, START_TIMEOUT_MS), &Cmd::BackendCrashed { code: None, timeout: true }));
+        assert!(has(&t.handle(Event::Tick, START_TIMEOUT_MS), &Cmd::BackendCrashed { code: None, by: StopBy::StartTimeout }));
     }
 
     #[test]

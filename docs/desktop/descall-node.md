@@ -14,7 +14,7 @@ Descall Node, Windows bilgisayarını Descall'un **ikinci tam backend düğümü
 | `desktop/node-app` (DescallNode.exe) | Tauri 2 tepsi uygulaması. Backend'i ve tüneli başlatır, izler, düşerse 1-2-4...60 sn aralıkla yeniden dener; 10 dakikada 5 çöküşte (ya da 2 dakikada açılmayan başlatmada) "Hata"da durur, 15 dakika sonra kendiliğinden yeniden dener (aşağıdaki "Çöküş ve kendiliğinden yeniden deneme"). |
 | `runtime\node.exe` | Paketle gelen Node.js 24 (sürümü ve SHA-256'sı `runtime.lock.json`'da sabit). `frontend/backend/server.js`'i 127.0.0.1:3210'da çalıştırır. |
 | `runtime\cloudflared.exe` | Cloudflare tüneli: `https://pc.descall.com` -> `http://localhost:3210`. Jeton komut satırında değil ortam değişkeninde (`TUNNEL_TOKEN`) durur. |
-| Windows Job Object | Backend'i RAM payınla (işlem + iş belleği sınırı, `--max-old-space-size` = payın %70'i, ama yığının dışında en az 256 MB kalır; pay en az 512 MB, oyun payı da 512 MB'ın altına inmez), CPU çekirdek sayınla (sert CPU oranı) sınırlar, düşük öncelikte çalıştırır; uygulama kapanırsa backend ve tünel de kapanır. Pay hiçbir zaman PC RAM'inin yarısını geçmez. |
+| Windows Job Object | Backend'i RAM payınla (işlem + iş belleği sınırı, `--max-old-space-size` = payın %70'i, ama yığının dışında en az 256 MB kalır; pay en az 512 MB, oyun payı da 512 MB'ın altına inmez), CPU çekirdek sayınla (sert CPU oranı) sınırlar, normal öncelikte çalıştırır (düşük öncelikte PC yoğunken dakikalarca yanıt veremiyordu; oyunları koruyan şey çekirdek sınırı) ve 1 dakika hiç yanıt vermezse yeniden başlatır; uygulama kapanırsa backend ve tünel de kapanır. Pay hiçbir zaman PC RAM'inin yarısını geçmez. |
 | `desktop/crates/descall-node` | Bütün kurallar (durum makinesi, sınırlar, plan, oyun algılama, kalp atışı, kapasite/tasarruf hesabı, günlük maskeleme, panel metinleri). Linux'ta da test edilir. |
 
 Neden Windows servisi değil de oturum uygulaması: panel, DPAPI (kullanıcıya bağlı şifreleme), oyun algılama (ön plandaki pencere, GPU) ve oturum kapanışı mesajları kullanıcının oturumuna aittir; oturum 0'da çalışan bir servis bunların her biri için ikinci bir süreç ve aradaki iletişimi gerektirirdi. Uygulama Windows'a girişte kendiliğinden başlar (HKCU Run); "servisi durdur" karşılığı `DescallNode.exe --stop` komutudur (kurulum/kaldırma bunu kullanır, önce kullanıcıları aktarır).
@@ -56,7 +56,7 @@ Backend'e giden ortam: ana sunucudan alınan ortam (Supabase, JWT, push anahtarl
 
 ## Kurulum
 
-1. GitHub Actions > **Descall Node** iş akışını çalıştır (veya bir PR'da otomatik çalışır); `descall-node-setup` çıktısındaki `Descall Node_1.0.0_x64-setup.exe` dosyasını indir. Kurulum yalnız senin kullanıcı hesabına yapılır, yönetici izni istemez. (Henüz imzasız: SmartScreen "Yine de çalıştır" isteyebilir.)
+1. GitHub Actions > **Descall Node** iş akışını çalıştır (veya bir PR'da otomatik çalışır); `descall-node-setup` çıktısındaki `Descall Node_1.0.1_x64-setup.exe` dosyasını indir. Kurulum yalnız senin kullanıcı hesabına yapılır, yönetici izni istemez. (Henüz imzasız: SmartScreen "Yine de çalıştır" isteyebilir.)
 2. Kurulumu çalıştır. İlk açılışta saat yanında gri **DN** simgesi belirir ve panel **İlk kurulum** formuyla açılır.
 3. Uygulama ilk açılışta "Windows ile başlat"ı bir kez açar; istersen kurulum formundaki anahtardan kapatırsın.
 

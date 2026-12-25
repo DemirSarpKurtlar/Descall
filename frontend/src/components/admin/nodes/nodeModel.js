@@ -404,6 +404,7 @@ const EXIT_EFFECT = Object.freeze({
   port: "anodes.ev.exit.port",
   module: "anodes.ev.exit.module",
   timeout: "anodes.ev.exit.timeout",
+  hang: "anodes.ev.exit.hang",
   crash: "anodes.ev.exit.crash",
 });
 export const EXIT_KINDS = Object.freeze(Object.keys(EXIT_EFFECT));

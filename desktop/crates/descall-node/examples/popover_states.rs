@@ -116,7 +116,7 @@ fn main() {
     e.tunnel_ready = false;
     put("revoked", e, secrets::status_json(&all_set), json!({}));
 
-    let oom = LastExit::new(NOW - 60_000, Some(134), false, &["FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory".to_string()]);
+    let oom = LastExit::new(NOW - 60_000, Some(134), descall_node::exit::StopBy::Itself, &["FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory".to_string()]);
     let mut c = base("tr");
     c.phase = Phase::Error;
     c.error = Some(ErrorKind::Crashing);

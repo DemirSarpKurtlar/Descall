@@ -335,11 +335,18 @@ async function run(browser, b, theme, problems) {
       await settle(120);
       return shot(`${name}-${tag}`, { clip: rect });
     };
-    const a = await paint('#ff00ff', 'magenta');
-    const g = await paint('#00ff00', 'green');
-    const a2 = await paint('#ff00ff', 'magenta-again');
+    // A see-through surface shows the colour in every round. The shop replays its reaction
+    // preview every 1.8 s from a timer, and a replay that hit only the green shot read as 0.7 %
+    // see-through, so a round that differs is measured again (three rounds at most).
+    let share = 1;
+    for (let round = 0; round < 3 && share > 0; round += 1) {
+      if (round) await settle(700);
+      const a = await paint('#ff00ff', 'magenta');
+      const g = await paint('#00ff00', 'green');
+      const a2 = await paint('#ff00ff', 'magenta-again');
+      share = Math.min(share, await dec.changed(a, g, a2));
+    }
     await page.evaluate(() => window.__e2eUndo && window.__e2eUndo());
-    const share = await dec.changed(a, g, a2);
     check(share === 0, `${name}: ${sel} is opaque (${(share * 100).toFixed(1)}% of it shows what is behind)`);
   };
 

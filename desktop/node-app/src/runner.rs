@@ -17,7 +17,7 @@ use std::time::Duration;
 
 use descall_node::cfg::{self, PcCfg};
 use descall_node::env::{backend_env, tunnel_args, tunnel_env, NodeIdentity};
-use descall_node::exit::{LastExit, Tail};
+use descall_node::exit::{LastExit, PcLoad, StopBy, Tail};
 use descall_node::game::{Detector, Reason};
 use descall_node::heartbeat::{self, Beat, Outcome};
 use descall_node::limits::{self, JobLimits, Machine};
@@ -128,7 +128,8 @@ struct Running {
 struct PendingExit {
     at: u64,
     code: Option<i32>,
-    timeout: bool,
+    by: StopBy,
+    load: PcLoad,
     tail: Arc<Mutex<Tail>>,
     due: u64,
 }
@@ -249,6 +250,9 @@ pub struct Core {
     live: Live,
     series: VecDeque<f64>,
     last_acct: Option<(u64, u64, u64)>,
+    /// The whole PC: last CPU sample (busy, total) and the load since the one before.
+    pc_cpu: Option<(u64, u64)>,
+    pc_cpu_pct: Option<f64>,
     local_api: Option<bool>,
     schedule_in: bool,
     game_active: bool,
@@ -300,6 +304,8 @@ impl Core {
             live: Live::default(),
             series: VecDeque::new(),
             last_acct: None,
+            pc_cpu: None,
+            pc_cpu_pct: None,
             local_api: None,
             schedule_in: true,
             game_active: false,
@@ -430,11 +436,12 @@ impl Core {
                     });
                 }
             }
-            Cmd::BackendCrashed { code, timeout } => {
-                // The exit code comes with the event; a start timeout has none (the app stopped it).
-                let code = if timeout { None } else { code.or(self.last_backend_code) };
+            Cmd::BackendCrashed { code, by } => {
+                // The exit code comes with the event; a stop by the app has none.
+                let code = if by == StopBy::Itself { code.or(self.last_backend_code) } else { None };
                 let now = now_ms();
-                self.pending_exit = Some(PendingExit { at: now, code, timeout, tail: self.backend_tail.clone(), due: now + EXIT_SETTLE_MS });
+                let load = PcLoad { cpu_pct: self.pc_cpu_pct, ram_pct: sys::ram_load_pct(), server_cpu_pct: self.live.cpu_pct };
+                self.pending_exit = Some(PendingExit { at: now, code, by, load, tail: self.backend_tail.clone(), due: now + EXIT_SETTLE_MS });
             }
             Cmd::CountDrop { what } => {
                 self.usage.add_drop(now_ms(), ISTANBUL_OFFSET);
@@ -727,7 +734,7 @@ impl Core {
     fn finish_exit(&mut self) {
         let Some(p) = self.pending_exit.take() else { return };
         let lines = p.tail.lock().map(|t| t.lines()).unwrap_or_default();
-        let x = LastExit::new(p.at, p.code, p.timeout, &lines);
+        let x = LastExit::new(p.at, p.code, p.by, &lines).with_load(&p.load);
         log::warn!("[backend] stop reason: {} (code {}){}", x.kind.key(), x.code.map(|c| c.to_string()).unwrap_or_else(|| "-".into()), if x.hint.is_empty() { String::new() } else { format!(": {}", x.hint) });
         self.exit_serial += 1;
         self.last_exit = Some(x);
@@ -735,7 +742,9 @@ impl Core {
     }
 
     fn poll_status(&mut self) {
-        match net_local_json("GET", self.port, local_api::STATUS, Some(&self.control_token), None) {
+        let reply = net_local_json("GET", self.port, local_api::STATUS, Some(&self.control_token), None);
+        self.feed(Event::Polled { answered: reply.is_some() });
+        match reply {
             Some((200, v)) => {
                 self.local_api = Some(true);
                 let s = local_api::parse_status(&v);
@@ -764,6 +773,12 @@ impl Core {
     }
 
     fn sample_metrics(&mut self, now: u64) {
+        if let Some((busy, total)) = sys::cpu_times() {
+            if let Some((b0, t0)) = self.pc_cpu.filter(|(_, t0)| total > *t0) {
+                self.pc_cpu_pct = Some((busy.saturating_sub(b0) as f64 / (total - t0) as f64 * 100.0).clamp(0.0, 100.0));
+            }
+            self.pc_cpu = Some((busy, total));
+        }
         let Some(b) = self.backend.as_ref() else {
             self.series.push_back(0.0);
             trim(&mut self.series);

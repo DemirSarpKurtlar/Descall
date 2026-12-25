@@ -57,7 +57,7 @@ const PROXY_HEADERS = ["cf-connecting-ip", "cf-ray", "cf-ipcountry", "cf-visitor
 const LOCAL_HOST_RE = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?$/i;
 const LOCAL_STATES = new Set(["active", "paused", "draining"]);
 /** desktop/crates/descall-node/src/exit.rs `KINDS`. */
-const EXIT_KINDS = new Set(["oom", "port", "module", "timeout", "crash"]);
+const EXIT_KINDS = new Set(["oom", "port", "module", "timeout", "hang", "crash"]);
 const EXIT_HINT_MAX = 200;
 const EXIT_EVENT_GAP_MS = 60 * 1000;
 // eslint-disable-next-line no-control-regex
