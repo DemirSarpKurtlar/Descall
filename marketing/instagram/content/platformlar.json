@@ -7,7 +7,7 @@
     "scenes": [
       {
         "lines": ["Descall nerede çalışıyor?", "*Hepsinde aynı hesap*"],
-        "visual": { "type": "chips", "items": ["iPhone", "Windows", "Web", "Android"] }
+        "visual": { "type": "chips", "items": ["iPhone", "iPad", "Windows", "Web"] }
       },
       {
         "lines": ["iPhone'da", "*App Store'dan indir*"],
@@ -22,7 +22,7 @@
     "hashtags": ["#descall", "#iphone", "#windows", "#seslisohbet", "#uygulama"],
     "sources": [
       { "claim": "App Store listesi", "file": "frontend/src/site/appStoreLink.js", "match": "APP_STORE_ID = \"6820558264\"" },
-      { "claim": "Windows kurulum, tarayıcıda aynı hesap", "file": "frontend/src/site/pages/MarketingDownloadPage.jsx", "match": "Windows installer and the Android APK. The browser app is the same account, with no install." },
+      { "claim": "Windows kurulum, tarayıcıda aynı hesap", "file": "frontend/src/site/pages/MarketingDownloadPage.jsx", "match": "The Windows app, the iPhone and iPad app, or the web app with nothing to install. One account works in all of them." },
       { "claim": "Ekran görüntüsü iPhone uygulamasından", "file": "appstore/metadata.json", "match": "Kendi sunucunu kur; metin kanalları ve sesli odalar oluştur" }
     ]
   },
