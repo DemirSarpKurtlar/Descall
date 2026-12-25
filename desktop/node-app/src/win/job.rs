@@ -1,5 +1,5 @@
 //! The Job Object around the backend (descall_node::limits): per-process and per-job committed
-//! memory limits, a hard CPU rate cap, below-normal priority, and KILL_ON_JOB_CLOSE so the
+//! memory limits, a hard CPU rate cap, normal priority, and KILL_ON_JOB_CLOSE so the
 //! backend and cloudflared never outlive Descall Node (even when it crashes).
 //!
 //! The child is assigned right after spawn; node.exe starts no children of its own before it
@@ -10,7 +10,7 @@ use std::os::windows::io::AsRawHandle;
 use descall_node::limits::JobLimits;
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::System::JobObjects::*;
-use windows::Win32::System::Threading::BELOW_NORMAL_PRIORITY_CLASS;
+use windows::Win32::System::Threading::{ProcessPowerThrottling, SetProcessInformation, NORMAL_PRIORITY_CLASS, PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_STATE};
 
 pub struct Job {
     h: HANDLE,
@@ -30,7 +30,10 @@ impl Job {
             flags |= JOB_OBJECT_LIMIT_PROCESS_MEMORY | JOB_OBJECT_LIMIT_JOB_MEMORY | JOB_OBJECT_LIMIT_PRIORITY_CLASS;
             info.ProcessMemoryLimit = l.process_memory_bytes as usize;
             info.JobMemoryLimit = l.job_memory_bytes as usize;
-            info.BasicLimitInformation.PriorityClass = BELOW_NORMAL_PRIORITY_CLASS.0;
+            // Below normal starved it whenever the PC was busy: no answer for minutes, users
+            // thrown back to Render dozens of times a day (Dec 2026). The CPU cap is what
+            // protects the owner's games, not the priority.
+            info.BasicLimitInformation.PriorityClass = NORMAL_PRIORITY_CLASS.0;
         }
         info.BasicLimitInformation.LimitFlags = flags;
         let ok = unsafe { SetInformationJobObject(job.h, JobObjectExtendedLimitInformation, &info as *const _ as *const _, std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32) };
@@ -45,6 +48,13 @@ impl Job {
 
     pub fn assign(&self, child: &std::process::Child) -> bool {
         unsafe { AssignProcessToJobObject(self.h, HANDLE(child.as_raw_handle())) }.is_ok()
+    }
+
+    /// Keeps Windows from running the child in efficiency mode (it has no window, so Windows 11
+    /// may treat it as background work and slow it down).
+    pub fn full_speed(child: &std::process::Child) -> bool {
+        let s = PROCESS_POWER_THROTTLING_STATE { Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION, ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED, StateMask: 0 };
+        unsafe { SetProcessInformation(HANDLE(child.as_raw_handle()), ProcessPowerThrottling, &s as *const _ as *const _, std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32) }.is_ok()
     }
 
     /// Hard cap in 1/100 % of the machine; None removes the cap.

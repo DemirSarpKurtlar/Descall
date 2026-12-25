@@ -39,4 +39,4 @@ pub const DEFAULT_PORT: u16 = 3210;
 /// cloudflared metrics / readiness server (127.0.0.1 only).
 pub const TUNNEL_METRICS_PORT: u16 = 20241;
 /// Service version shown in the popover ("servis v1.0") and sent on register.
-pub const SERVICE_VERSION: &str = "1.0.0";
+pub const SERVICE_VERSION: &str = "1.0.1";

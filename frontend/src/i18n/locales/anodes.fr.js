@@ -203,6 +203,7 @@ export const ANODES_FR = {
       "port": "un autre programme occupe le port local",
       "module": "un fichier du serveur manque",
       "timeout": "n'a pas démarré à temps, l'app l'a arrêté",
+      "hang": "ne répondait plus, l'app le redémarre",
       "crash": "erreur inattendue, l'app le redémarre"
     },
     "keyOff": "le PC ne peut plus se connecter avec cette clé",

@@ -203,6 +203,7 @@ export const ANODES_EN = {
       "port": "another program holds the local port",
       "module": "a server file is missing",
       "timeout": "did not start in time, the app stopped it",
+      "hang": "stopped answering, the app restarts it",
       "crash": "unexpected error, the app restarts it"
     },
     "keyOff": "the PC cannot connect with this key",

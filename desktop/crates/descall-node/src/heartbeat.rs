@@ -115,16 +115,17 @@ pub fn next_delay_ms(failures: u32) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::exit::StopBy;
 
     #[test]
     fn body_has_the_contract_fields() {
         let b = Beat { id: "pc-a1b2c3", url: "https://pc.descall.com", version: "1.0.0", memory_mb: 3072, cores: 4, state: "active", game_mode: false, phase: "active", uptime_sec: 60, restarts_today: 0, machine_mb: 32768, logical_cpus: 16, last_exit: None };
         let v = register_body(&b);
         assert!(v.get("lastExit").is_none(), "only after a crash");
-        let x = LastExit::new(1_765_000_000_000, Some(134), false, &["FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory".to_string()]);
+        let x = LastExit::new(1_765_000_000_000, Some(134), StopBy::Itself, &["FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory".to_string()]);
         let with = register_body(&Beat { last_exit: Some(&x), ..b.clone() });
         assert_eq!(with["lastExit"], json!({ "at": 1_765_000_000_000u64, "code": 134, "kind": "oom", "hint": "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory" }));
-        let t = LastExit::new(5, None, true, &[]);
+        let t = LastExit::new(5, None, StopBy::StartTimeout, &[]);
         assert_eq!(register_body(&Beat { last_exit: Some(&t), ..b.clone() })["lastExit"], json!({ "at": 5, "code": null, "kind": "timeout", "hint": "" }));
         for k in ["id", "url", "version", "memoryMb", "cores"] {
             assert!(v.get(k).is_some(), "{k}");

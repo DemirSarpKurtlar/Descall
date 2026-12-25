@@ -330,6 +330,7 @@ fn error_text(s: &Snapshot, e: ErrorKind) -> String {
                 Some(ExitKind::Oom) => "error.crashingOom",
                 Some(ExitKind::Port) => "error.crashingPort",
                 Some(ExitKind::Timeout) => "error.crashingTimeout",
+                Some(ExitKind::Hang) => "error.crashingHang",
                 _ => "error.crashing",
             };
             let min = s.auto_retry_in_ms.unwrap_or(crate::supervisor::AUTO_RETRY_MS).div_ceil(60_000).max(1);
@@ -359,6 +360,7 @@ pub fn tray(s: &Snapshot) -> (Tone, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::exit::StopBy;
     use crate::cfg::Slot;
     use crate::schedule::evaluate;
     use serde_json::json;
@@ -494,19 +496,19 @@ mod tests {
         s.auto_retry_in_ms = Some(14 * 60_000 + 1);
         let v = build(&s);
         assert_eq!(v["error"], "Sunucu 10 dakikada 5 kez durdu. 15 dk sonra kendiliğinden yeniden denenecek; hemen denemek için Yeniden dene.");
-        let oom = LastExit::new(0, Some(134), false, &["FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory".to_string()]);
+        let oom = LastExit::new(0, Some(134), StopBy::Itself, &["FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory".to_string()]);
         s.last_exit = Some(&oom);
         let v = build(&s);
         assert!(v["error"].as_str().unwrap().starts_with("Sunucu 10 dakikada 5 kez durdu: bellek payı yetmedi."), "{}", v["error"]);
         assert_eq!(v["errorDetail"], "Son çıkış kodu 134: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory");
-        let port = LastExit::new(0, Some(1), false, &["Error: listen EADDRINUSE: address already in use 127.0.0.1:3210".to_string()]);
+        let port = LastExit::new(0, Some(1), StopBy::Itself, &["Error: listen EADDRINUSE: address already in use 127.0.0.1:3210".to_string()]);
         s.last_exit = Some(&port);
         s.lang = "en";
         let v = build(&s);
         assert!(v["error"].as_str().unwrap().contains("port"), "{}", v["error"]);
         assert!(v["error"].as_str().unwrap().contains("15 min"), "{}", v["error"]);
         assert_eq!(v["errorDetail"], "Last exit code 1: Error: listen EADDRINUSE: address already in use 127.0.0.1:3210");
-        let timeout = LastExit::new(0, None, true, &[]);
+        let timeout = LastExit::new(0, None, StopBy::StartTimeout, &[]);
         s.last_exit = Some(&timeout);
         assert!(build(&s)["error"].as_str().unwrap().contains("did not start"));
         assert_eq!(build(&s)["errorDetail"], serde_json::Value::Null);
