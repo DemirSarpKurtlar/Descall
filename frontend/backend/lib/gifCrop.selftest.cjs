@@ -2,7 +2,7 @@
 // node frontend/backend/lib/gifCrop.selftest.cjs
 const assert = require("assert/strict");
 const { spawnSync } = require("child_process");
-const { parseCrop, filterChain, cropGif, countGifFrames } = require("./gifCrop");
+const { parseCrop, filterChain, paletteArgs, ffmpegArgs, cropGif, countGifFrames } = require("./gifCrop");
 const { ffmpegPath } = require("./voiceTranscode");
 
 assert.equal(parseCrop(null), null);
@@ -17,7 +17,14 @@ assert.equal(parseCrop("x".repeat(600)), null);
 assert.match(filterChain({ x: 1, y: 2, width: 300, height: 300, rotation: 90 }), /^transpose=1,format=rgba,pad=w='max\(iw\+0,301\)':h='max\(ih\+0,302\)':x=0:y=0:color=black@0,crop=300:300:1:2,scale=300:300/);
 assert.match(filterChain({ x: 0, y: 0, width: 2000, height: 800, rotation: 0 }, "banner"), /scale=1200:480/);
 assert.match(filterChain({ x: 0, y: 0, width: 1024, height: 1024, rotation: 180 }), /^transpose=1,transpose=1,format=rgba,pad=.*?color=black@0,crop=1024:1024:0:0,scale=512:512/);
-assert.match(filterChain({ x: 0, y: 0, width: 100, height: 100, rotation: 0 }), /palettegen.*paletteuse/);
+{
+  // Two passes: one graph with split + palettegen + paletteuse keeps every frame in memory.
+  const c = { x: 0, y: 0, width: 100, height: 100, rotation: 0 };
+  assert.match(paletteArgs("in", "p.png", c, "avatar").join(" "), /^.*-threads 1 -i in .*palettegen/);
+  const use = ffmpegArgs("in", "p.png", "out", c, "avatar").join(" ");
+  assert.match(use, /-threads 1 -i in -i p\.png .*paletteuse/);
+  assert.doesNotMatch(use, /split|palettegen/);
+}
 
 (async () => {
   const bin = ffmpegPath();

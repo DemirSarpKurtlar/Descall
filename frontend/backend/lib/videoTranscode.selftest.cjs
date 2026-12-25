@@ -41,6 +41,22 @@ assert.ok(vt.encodeArgs("a", "b").includes("libx264"));
 assert.ok(vt.encodeArgs("a", "b").includes("+faststart"));
 ok("ffmpeg arguments");
 
+{
+  // One decoder thread per host core took ~750 MB for a 4K clip and killed the 512 MB server.
+  const limits = require("./ffmpegLimits");
+  for (const args of [vt.encodeArgs("in", "out"), vt.storyEncodeArgs("in", "out", { longSide: 1280, maxSeconds: 60 })]) {
+    const i = args.indexOf("-i");
+    assert.deepStrictEqual(args.slice(i - limits.INPUT.length, i), [...limits.INPUT], "one decoder thread, before -i");
+    assert.deepStrictEqual(args.slice(-3 - limits.OUTPUT.length, -3), [...limits.OUTPUT], "one encoder thread");
+  }
+  const fs = require("fs");
+  const path = require("path");
+  for (const f of ["videoTranscode.js", "gifCrop.js", "mediaSafety/frames.js"]) {
+    assert.match(fs.readFileSync(path.join(__dirname, f), "utf8"), /\.\.\.ffmpegLimits\.INPUT/, `${f} uses the memory limits`);
+  }
+  ok("every video and GIF run is limited to one thread");
+}
+
 const bin = ffmpegPath();
 const probe = bin && spawnSync(bin, ["-hide_banner", "-encoders"], { encoding: "utf8" });
 if (!probe || probe.status !== 0) {

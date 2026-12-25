@@ -76,6 +76,10 @@ services:
         # Node 20 is end-of-life (2026-04-30). 24 = Active/Maintenance LTS until 2028-04-30;
         # Render picks the newest 24.x patch at build time.
         value: "24"
+      # glibc keeps freed image memory in up to 8 arenas per core: 12 photo uploads left the
+      # process at ~640 MB (the instance has 512). Two arenas: ~150 MB for the same work.
+      - key: MALLOC_ARENA_MAX
+        value: "2"
       - key: PORT
         value: "3000"
       - key: ALLOW_ALL_ORIGINS
@@ -161,6 +165,10 @@ services:
         # Node 20 is end-of-life (2026-04-30). 24 = Active/Maintenance LTS until 2028-04-30;
         # Render picks the newest 24.x patch at build time.
         value: "24"
+      # glibc keeps freed image memory in up to 8 arenas per core: 12 photo uploads left the
+      # process at ~640 MB (the instance has 512). Two arenas: ~150 MB for the same work.
+      - key: MALLOC_ARENA_MAX
+        value: "2"
       - key: PORT
         value: "3000"
       - key: ALLOW_ALL_ORIGINS
