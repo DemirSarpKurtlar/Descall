@@ -14,6 +14,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { ffmpegPath, baseMime } = require("./voiceTranscode");
+const ffmpegLimits = require("./ffmpegLimits");
 
 const QUICKTIME = ["video/quicktime", "video/x-m4v"];
 const OUTPUT_MIME = "video/mp4";
@@ -57,6 +58,7 @@ function remuxArgs(input, output, codec) {
 function encodeArgs(input, output) {
   return [
     "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+    ...ffmpegLimits.INPUT,
     "-i", input,
     "-map", "0:v:0", "-map", "0:a:0?",
     "-vf", "scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))'",
@@ -64,6 +66,7 @@ function encodeArgs(input, output) {
     "-c:a", "aac", "-b:a", "128k",
     "-map_metadata", "-1",
     "-movflags", "+faststart",
+    ...ffmpegLimits.OUTPUT,
     "-f", "mp4", output,
   ];
 }
@@ -108,7 +111,7 @@ async function toMp4(buffer, { bin = ffmpegPath(), encodeTimeoutMs = ENCODE_TIME
       return { buffer: await readOut(output), mimeType: OUTPUT_MIME, how: "remux" };
     }
     try {
-      await run(bin, encodeArgs(input, output), encodeTimeoutMs);
+      await ffmpegLimits.oneEncode(() => run(bin, encodeArgs(input, output), encodeTimeoutMs));
       return { buffer: await readOut(output), mimeType: OUTPUT_MIME, how: "encode" };
     } catch (err) {
       if (codec !== "hevc") throw err;
@@ -147,6 +150,7 @@ function durationOf(stderr) {
 function storyEncodeArgs(input, output, { longSide, maxSeconds }) {
   return [
     "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+    ...ffmpegLimits.INPUT,
     "-i", input,
     "-t", String(maxSeconds),
     "-map", "0:v:0", "-map", "0:a:0?",
@@ -155,6 +159,7 @@ function storyEncodeArgs(input, output, { longSide, maxSeconds }) {
     "-c:a", "aac", "-b:a", "128k",
     "-map_metadata", "-1",
     "-movflags", "+faststart",
+    ...ffmpegLimits.OUTPUT,
     "-f", "mp4", output,
   ];
 }
@@ -184,7 +189,7 @@ async function toStoryMp4(buffer, { bin = ffmpegPath(), longSide = 1280, maxSeco
     if (codec === "h264" && small) {
       await run(bin, remuxArgs(input, output, codec), REMUX_TIMEOUT_MS);
     } else {
-      await run(bin, storyEncodeArgs(input, output, { longSide, maxSeconds }), encodeTimeoutMs);
+      await ffmpegLimits.oneEncode(() => run(bin, storyEncodeArgs(input, output, { longSide, maxSeconds }), encodeTimeoutMs));
     }
     const out = await readOut(output);
     const outInfo = await run(bin, ["-hide_banner", "-nostdin", "-i", output], 15000, { allowFail: true });
@@ -193,7 +198,7 @@ async function toStoryMp4(buffer, { bin = ffmpegPath(), longSide = 1280, maxSeco
     let posterBuf = null;
     try {
       const at = Math.min(0.5, Math.max(0, outSeconds / 2));
-      await run(bin, ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-ss", at.toFixed(2), "-i", output, "-frames:v", "1", "-q:v", "4", "-f", "image2", poster], 20000);
+      await run(bin, ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", ...ffmpegLimits.INPUT, "-ss", at.toFixed(2), "-i", output, "-frames:v", "1", "-q:v", "4", "-f", "image2", poster], 20000);
       posterBuf = await readOut(poster);
     } catch {
       posterBuf = null; // the story still works without a poster

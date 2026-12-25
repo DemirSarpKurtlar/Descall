@@ -15,6 +15,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { ffmpegPath } = require("../voiceTranscode");
+const ffmpegLimits = require("../ffmpegLimits");
 const model = require("./model");
 
 const MAX_SIDE = 512;
@@ -112,6 +113,7 @@ async function videoFrames(buffer, { bin = ffmpegPath(), timeoutMs = FFMPEG_TIME
         bin,
         [
           "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+          ...ffmpegLimits.INPUT,
           "-ss", String(at),
           "-i", input,
           "-frames:v", "1",

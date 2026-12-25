@@ -10,6 +10,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { ffmpegPath } = require("./voiceTranscode");
+const ffmpegLimits = require("./ffmpegLimits");
 
 const TIMEOUT_MS = 45000;
 const TARGETS = Object.freeze({
@@ -43,7 +44,7 @@ function parseCrop(raw) {
   return { x, y, width, height, rotation };
 }
 
-/** ffmpeg -vf chain (exported for the selftest). */
+/** Rotate, pad, crop and scale: the part both passes share (exported for the selftest). */
 function filterChain(crop, target = "avatar") {
   const t = TARGETS[target] || TARGETS.avatar;
   const rot = { 0: [], 90: ["transpose=1"], 180: ["transpose=1", "transpose=1"], 270: ["transpose=2"] }[crop.rotation] || [];
@@ -62,18 +63,49 @@ function filterChain(crop, target = "avatar") {
     `pad=w='max(iw+${left},${cx + crop.width})':h='max(ih+${top},${cy + crop.height})':x=${left}:y=${top}:color=black@0`,
     `crop=${crop.width}:${crop.height}:${cx}:${cy}`,
     `scale=${w}:${h}:flags=lanczos`,
-    "split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle",
   ].join(",");
 }
 
-function ffmpegArgs(input, output, crop, target) {
+/**
+ * Two passes, the palette first. In one pass (`split` into palettegen and paletteuse) ffmpeg
+ * keeps every decoded frame in memory until the palette is ready: an 8 s GIF took ~380 MB.
+ */
+function paletteArgs(input, palette, crop, target) {
   return [
     "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+    ...ffmpegLimits.INPUT,
     "-i", input,
-    "-filter_complex", filterChain(crop, target),
+    "-vf", `${filterChain(crop, target)},palettegen=stats_mode=diff`,
+    "-frames:v", "1", "-update", "1",
+    "-c:v", "png", "-f", "image2", palette,
+  ];
+}
+
+function ffmpegArgs(input, palette, output, crop, target) {
+  return [
+    "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
+    ...ffmpegLimits.INPUT,
+    "-i", input,
+    "-i", palette,
+    "-filter_complex", `[0:v]${filterChain(crop, target)}[v];[v][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`,
     "-loop", "0",
     "-f", "gif", output,
   ];
+}
+
+function run(bin, args, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, args, { stdio: ["ignore", "ignore", "pipe"] });
+    let err = "";
+    const timer = setTimeout(() => { child.kill("SIGKILL"); reject(new Error("ffmpeg timeout")); }, timeoutMs);
+    child.stderr.on("data", (d) => { if (err.length < 2000) err += d; });
+    child.on("error", (e) => { clearTimeout(timer); reject(e); });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else reject(new Error(`ffmpeg exit ${code}: ${err.trim().slice(0, 300)}`));
+    });
+  });
 }
 
 /** Crop an animated GIF buffer. Resolves a Buffer (still a GIF, every frame kept). */
@@ -81,20 +113,13 @@ async function cropGif(buffer, crop, { target = "avatar", bin = ffmpegPath(), ti
   if (!buffer || !buffer.length) throw new Error("empty gif");
   const dir = await fs.promises.mkdtemp(path.join(os.tmpdir(), "descall-gif-"));
   const input = path.join(dir, "in.gif");
+  const palette = path.join(dir, "palette.png");
   const output = path.join(dir, "out.gif");
   try {
     await fs.promises.writeFile(input, buffer);
-    await new Promise((resolve, reject) => {
-      const child = spawn(bin, ffmpegArgs(input, output, crop, target), { stdio: ["ignore", "ignore", "pipe"] });
-      let err = "";
-      const timer = setTimeout(() => { child.kill("SIGKILL"); reject(new Error("ffmpeg timeout")); }, timeoutMs);
-      child.stderr.on("data", (d) => { if (err.length < 2000) err += d; });
-      child.on("error", (e) => { clearTimeout(timer); reject(e); });
-      child.on("close", (code) => {
-        clearTimeout(timer);
-        if (code === 0) resolve();
-        else reject(new Error(`ffmpeg exit ${code}: ${err.trim().slice(0, 300)}`));
-      });
+    await ffmpegLimits.oneEncode(async () => {
+      await run(bin, paletteArgs(input, palette, crop, target), timeoutMs);
+      await run(bin, ffmpegArgs(input, palette, output, crop, target), timeoutMs);
     });
     const out = await fs.promises.readFile(output);
     if (out.length < 16 || out.toString("ascii", 0, 3) !== "GIF") throw new Error("ffmpeg produced no gif");
@@ -148,4 +173,4 @@ async function applyGifCrop(file, rawCrop, target) {
   }
 }
 
-module.exports = { parseCrop, filterChain, ffmpegArgs, cropGif, countGifFrames, applyGifCrop, TARGETS };
+module.exports = { parseCrop, filterChain, paletteArgs, ffmpegArgs, cropGif, countGifFrames, applyGifCrop, TARGETS };
