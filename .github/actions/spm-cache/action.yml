@@ -1,0 +1,28 @@
+name: Swift package cache
+description: >-
+  Restores (and after a green job saves) the Swift packages Xcode clones for the iOS app
+  (capacitor-swift-pm, WebRTC, LiveKit and their binary artifacts), so "Resolve Swift packages"
+  stops downloading them on every run (~110 s on macOS runners). Sets SPM_DIR; pass it to every
+  xcodebuild of the job with -clonedSourcePackagesDirPath "$SPM_DIR". Run after Xcode is selected.
+  The key is the package pins (the XCRemoteSwiftPackageReference blocks of project.pbxproj, the
+  CapApp-SPM manifest) plus the Xcode version, not the whole pbxproj, so adding a Swift file does
+  not start a new cache. A stale restore is harmless: Xcode still resolves to the pinned versions.
+runs:
+  using: composite
+  steps:
+    - name: Swift package cache key
+      id: key
+      shell: bash
+      run: |
+        set -euo pipefail
+        pins="$( { grep -A6 'isa = XCRemoteSwiftPackageReference;' frontend/ios/App/App.xcodeproj/project.pbxproj; \
+          cat frontend/ios/App/CapApp-SPM/Package.swift; xcodebuild -version; } | shasum -a 256 | cut -c1-20)"
+        echo "key=spm-v1-${pins}" >> "$GITHUB_OUTPUT"
+        mkdir -p "$HOME/descall-spm"
+        echo "SPM_DIR=$HOME/descall-spm" >> "$GITHUB_ENV"
+        echo "Swift package cache key spm-v1-${pins}"
+    - uses: actions/cache@v4
+      with:
+        path: ~/descall-spm
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: spm-v1-
