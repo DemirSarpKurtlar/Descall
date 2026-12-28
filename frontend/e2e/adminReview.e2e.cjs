@@ -128,7 +128,9 @@ async function main() {
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`);
   };
 
-  const open = async ({ theme = 'dark', viewport = { width: 1440, height: 1000 }, mobile = false } = {}) => {
+  // Tall on purpose: a picture of something taller than the window makes headless Chrome pass
+  // through a 1x1 window, the panel turns to its phone layout and rebuilds, and the open thread is gone.
+  const open = async ({ theme = 'dark', viewport = { width: 1440, height: 2800 }, mobile = false } = {}) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1.5, isMobile: mobile, hasTouch: mobile, locale: 'tr-TR', colorScheme: theme });
     await ctx.addInitScript(([api, me]) => {
       window.__DESCALL_API_URL__ = api; window.__DESCALL_SOCKET_URL__ = api;
@@ -249,21 +251,9 @@ async function main() {
     const t2 = await verify('new server');
     check(t2.includes('Matematik ödevi.pdf') && t2.includes('bu da ödev'), 'new server: file name and caption');
     check(t2.includes('Nerede buluşalım?') && t2.includes('🔥'), 'new server: poll question and story reaction');
-    const sortNow = () => d.page.locator('.arvw-sort select').inputValue();
-    const beforeShot = await sortNow();
-    await d.page.evaluate(() => {
-      window.__log = [];
-      const note = (w) => window.__log.push(`${w} ${innerWidth}x${innerHeight} layout=${document.querySelector('.adm')?.dataset.layout} tab=${document.querySelector('.adm-main')?.dataset.tab} glass=${document.documentElement.classList.contains('glass-ui')}`);
-      ['resize', 'focus', 'blur', 'online'].forEach((e) => window.addEventListener(e, () => note(e), true));
-      const box = document.querySelector('.admin-dm-inbox');
-      new MutationObserver(() => { if (!box.isConnected && !window.__gone) { window.__gone = 1; const up = []; let n = document.querySelector('.admin-dm-inbox'); while (n && up.length < 6) { up.push(n.className); n = n.parentElement; } note(`inbox replaced [${up.join(' < ')}]`); } }).observe(document.documentElement, { childList: true, subtree: true });
-      note('start');
-    });
     await fullThread(d.page);
     await shot(d.page, 'dm-thread', '.admin-dm-layout');
-    const afterShot = await sortNow();
-    console.log('sort before log: ' + (await d.page.evaluate(() => window.__log)).join(' | '));
-    console.log(`sort before the picture: ${beforeShot}, after: ${afterShot}, thread still open: ${await d.page.locator('.admin-dm-bubble').count()}`);
+    check((await thr.locator('.admin-dm-bubble').count()) > 0, 'the thread is still open after its picture');
 
     /* ---------- groups ---------- */
     await d.page.locator('.adm-dmv-modes button').nth(1).click();
