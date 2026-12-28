@@ -12,6 +12,7 @@
  * Run: node frontend/backend/test/shop2Rotation.integration.test.cjs
  */
 
+require("./shop2PinClock.cjs");
 const assert = require("node:assert/strict");
 const http = require("http");
 const { boot, harness, U, I, iso, PIECE_PRICES } = require("./shop2Fixture.cjs");
