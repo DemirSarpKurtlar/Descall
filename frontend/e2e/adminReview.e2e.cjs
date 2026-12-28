@@ -249,8 +249,12 @@ async function main() {
     const t2 = await verify('new server');
     check(t2.includes('Matematik ödevi.pdf') && t2.includes('bu da ödev'), 'new server: file name and caption');
     check(t2.includes('Nerede buluşalım?') && t2.includes('🔥'), 'new server: poll question and story reaction');
+    const sortNow = () => d.page.locator('.arvw-sort select').inputValue();
+    const beforeShot = await sortNow();
     await fullThread(d.page);
     await shot(d.page, 'dm-thread', '.admin-dm-layout');
+    const afterShot = await sortNow();
+    console.log(`sort before the picture: ${beforeShot}, after: ${afterShot}, thread still open: ${await d.page.locator('.admin-dm-bubble').count()}`);
 
     /* ---------- groups ---------- */
     await d.page.locator('.adm-dmv-modes button').nth(1).click();
