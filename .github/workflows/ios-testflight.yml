@@ -86,7 +86,7 @@ jobs:
       IOS_WIDGETS_VAR: ${{ vars.IOS_WIDGETS }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Require App Store Connect secrets
         env:
@@ -201,7 +201,7 @@ jobs:
           xcodebuild -showsdks | grep -E "watchos|iphoneos"
 
       - name: Install Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -734,7 +734,7 @@ jobs:
       - name: Upload export logs (extension dropped)
         if: always() && env.IOS_EXT_DROPPED == '1'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-export-logs-${{ github.run_number }}
           path: ${{ runner.temp }}/ios-logs/export*.log
@@ -754,7 +754,7 @@ jobs:
 
       - name: Upload debug artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-testflight-debug-${{ github.run_number }}
           path: ${{ runner.temp }}/ios-logs
