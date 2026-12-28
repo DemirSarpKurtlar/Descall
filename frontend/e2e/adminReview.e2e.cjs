@@ -255,7 +255,9 @@ async function main() {
     /* ---------- groups ---------- */
     await d.page.locator('.adm-dmv-modes button').nth(1).click();
     await d.page.locator('.admin-dm-item', { hasText: 'Kalabalık Grup' }).waitFor();
-    check((await titles(d.page))[0] === 'Kalabalık Grup', 'the chosen sort carries over to groups');
+    const kept = await d.page.locator('.arvw-sort select').inputValue();
+    const order = await titles(d.page);
+    check(kept === 'messages' && order[0] === 'Kalabalık Grup', `the chosen sort carries over to groups (${kept}: ${order.join(', ')})`);
     await d.page.locator('.arvw-sort select').selectOption('recent');
     check((await titles(d.page))[0] === 'Deneme Ekibi', 'group list: latest first');
     check((await d.page.locator('.arvw-sort option').count()) === 4, 'groups also sort by members');
