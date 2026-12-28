@@ -79,6 +79,7 @@ import { VSTAB_ES } from "./vstab.es.js";
 import { ADA_ES } from "./ada.es.js";
 import { BAN_ADMIN_ES } from "./banAdmin.es.js";
 import { SERVER_REVIEW_ES } from "./serverReview.es.js";
+import { ARVW_ES } from "./arvw.es.js";
 import { VOICE_QUALITY_ES } from "./voiceQuality.es.js";
 import { DOSSIER_ES } from "./dossier.es.js";
 import { QSLA_ES } from "./qsla.es.js";
@@ -207,6 +208,7 @@ export const nested = {
   "ada": ADA_ES,
   "banAdmin": BAN_ADMIN_ES,
   "serverReview": SERVER_REVIEW_ES,
+  "arvw": ARVW_ES,
   "voiceQuality": VOICE_QUALITY_ES,
   "dossier": DOSSIER_ES,
   "qsla": QSLA_ES,

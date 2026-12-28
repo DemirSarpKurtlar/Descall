@@ -11,6 +11,7 @@ const {
   summarizeLeaderboard,
   buildConversations,
   mapAdminDmMessage,
+  reviewMessageFields,
 } = require("./adminInsights");
 
 const now = Date.parse("2026-08-25T22:00:00.000Z");
@@ -185,5 +186,25 @@ test("media rows get a human preview", () => {
     media_type: "voice",
     created_at: "2026-08-25T21:00:00.000Z",
   });
-  assert.equal(mapped.text, "🎤 Voice message");
+  assert.equal(mapped.preview, "🎤 Voice message");
+  assert.equal(mapped.text, "", "the voice marker is never shown as text");
+  assert.equal(mapped.isVoice, true);
+});
+
+test("DM / group inceleme: every message keeps what it really is", () => {
+  const f = reviewMessageFields;
+  // Before: a caption, a poll question and a file name were dropped, and a GIF was a bare "file".
+  assert.deepEqual(f({ content: "cap", media_url: "u", media_type: "video", original_name: "a.mp4", file_size: "2048" }), {
+    kind: "file", text: "cap", isVoice: false, voiceSeconds: null, fileName: "a.mp4", fileSize: 2048, story: null,
+  });
+  assert.equal(f({ content: "Poll: a / b", media_type: "poll_v2" }).text, "Poll: a / b");
+  assert.equal(f({ content: "__voice__:7", media_url: "u", media_type: "voice" }).voiceSeconds, 7);
+  assert.equal(f({ content: "__voice__:7", media_url: "u", media_type: "voice", duration: 9 }).voiceSeconds, 9);
+  assert.equal(f({ content: "", media_url: "u", media_type: "audio" }).kind, "voice");
+  assert.equal(f({ content: "__voice__:abc", media_type: "voice" }).voiceSeconds, null);
+  // A story mark gives its event + reaction only; a quoted reply is never copied.
+  const s = f({ content: "", reply_to: { id: "m0", text: "quoted secret", story: { id: "s1", reaction: "🔥", label: "x", snap: { a: 1 } } } });
+  assert.deepEqual(s.story, { event: null, reaction: "🔥" });
+  assert.ok(!JSON.stringify(s).includes("quoted secret"));
+  assert.equal(f({ content: "hi", reply_to: "{broken" }).story, null);
 });

@@ -55,6 +55,8 @@ import {
   reportReasonKey,
   roleColor,
 } from "./serverReviewModel.js";
+import ReviewReasonChips, { reasonOptions } from "./ReviewReasonChips.jsx";
+import { serverOpenReports } from "./reviewMessageModel.js";
 import "../../styles/admin-server-review.css";
 import { autoFocusText, ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
@@ -94,11 +96,16 @@ function Escape({ onClose }) {
 
 /* ---------- Dialogs ---------- */
 
-function ViewReasonDialog({ target, busy, error, onCancel, onSubmit, t }) {
+function ViewReasonDialog({ target, busy, error, onCancel, onSubmit, t, locale }) {
   const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const [purpose, setPurpose] = useState("report");
   const [reason, setReason] = useState("");
   const ok = canSubmitView(purpose, reason);
+  const options = reasonOptions({ purpose, reports: target.reports || [], t, locale });
+  const choosePurpose = (id) => {
+    if (id !== purpose && options.some((o) => o.text === reason)) setReason("");
+    setPurpose(id);
+  };
   return (
     <OverlayPortal>
       <div className="asr-scrim is-center" onClick={onCancel} role="presentation">
@@ -120,11 +127,12 @@ function ViewReasonDialog({ target, busy, error, onCancel, onSubmit, t }) {
           <p className="asr-dialog-note">{t("serverReview.viewNote")}</p>
           <div className="asr-purposes" role="radiogroup" aria-label={t("serverReview.viewPurpose")}>
             {SERVER_VIEW_PURPOSES.map((id) => (
-              <button key={id} type="button" role="radio" aria-checked={purpose === id} className={purpose === id ? "is-on" : ""} onClick={() => setPurpose(id)}>
+              <button key={id} type="button" role="radio" aria-checked={purpose === id} className={purpose === id ? "is-on" : ""} onClick={() => choosePurpose(id)}>
                 {t(`serverReview.purpose_${id}`)}
               </button>
             ))}
           </div>
+          <ReviewReasonChips options={options} reason={reason} onPick={setReason} t={t} />
           <label className="asr-label" htmlFor="asr-view-reason">{t("serverReview.viewReason")}</label>
           <textarea
             id="asr-view-reason"
@@ -906,7 +914,7 @@ function ServerDetail({ serverId, onBack, onChanged, canBan, onOpenPerson, onOpe
       </div>
 
       <div className="asr-tabpanel" role="tabpanel">
-        {tab === "channels" && <ChannelsTab detail={detail} t={t} locale={locale} onOpen={(c) => onOpenChannel({ serverId: s.id, serverName: s.name, channel: c })} />}
+        {tab === "channels" && <ChannelsTab detail={detail} t={t} locale={locale} onOpen={(c) => onOpenChannel({ serverId: s.id, serverName: s.name, channel: c, reports: serverOpenReports(detail.reports) })} />}
         {tab === "members" && <MembersTab serverId={s.id} canBan={canBan} onBan={setBanTarget} onOpenPerson={onOpenPerson} t={t} locale={locale} errorText={errorText} />}
         {tab === "staff" && <StaffTab detail={detail} canBan={canBan} onBan={setBanTarget} onOpenPerson={onOpenPerson} t={t} locale={locale} />}
         {tab === "invites" && <InvitesTab detail={detail} onDelete={deleteInvite} t={t} locale={locale} />}
@@ -1190,7 +1198,7 @@ export default function AdminServerReview({ canBan = false, onOpenPerson, initia
         </div>
       </div>
 
-      {asking ? <ViewReasonDialog target={asking} busy={askBusy} error={askError} t={t} onCancel={() => setAsking(null)} onSubmit={openChannel} /> : null}
+      {asking ? <ViewReasonDialog target={asking} busy={askBusy} error={askError} t={t} locale={locale} onCancel={() => setAsking(null)} onSubmit={openChannel} /> : null}
       {view ? <ChannelViewer view={view} t={t} locale={locale} onClose={() => setView(null)} onPage={pageChannel} onDeleteMessage={deleteMessage} /> : null}
     </section>
   );

@@ -258,27 +258,60 @@ function buildConversations({ dmRows = [], users = [], presenceIds = [], nowMs }
     }));
 }
 
+/**
+ * DM / group inceleme: what one stored message really is, for the reason-gated view. One rule
+ * for both (each route used to guess on its own, so a GIF, a video, a poke and a poll all came
+ * out as a bare "file" with their text blanked). The client names and draws the message from
+ * `mediaType` like the normal chat does; `kind` keeps its four old values for older apps.
+ * Only facts of the message itself: a quoted reply is never copied, a story mark gives its
+ * event and reaction only.
+ */
+function reviewMessageFields(row) {
+  const raw = String(row?.content || "").trim();
+  const media = String(row?.media_type || "").toLowerCase();
+  const isVoice = raw.startsWith("__voice__:") || media === "voice" || media === "audio";
+  const seconds = Number(row?.duration) > 0 ? Number(row.duration) : Number(raw.match(/^__voice__:(\d+(?:\.\d+)?)$/)?.[1]);
+  let reply = row?.reply_to;
+  if (typeof reply === "string") {
+    try {
+      reply = JSON.parse(reply);
+    } catch {
+      reply = null;
+    }
+  }
+  const story = reply && typeof reply === "object" && reply.story && typeof reply.story === "object" ? reply.story : null;
+  const size = Number(row?.file_size);
+  return {
+    kind: isVoice ? "voice" : media === "image" ? "image" : row?.media_type || row?.media_url ? "file" : "text",
+    text: raw.startsWith("__voice__:") ? "" : raw,
+    isVoice,
+    voiceSeconds: isVoice && seconds > 0 ? Math.round(seconds) : null,
+    fileName: row?.original_name ? String(row.original_name).slice(0, 200) : null,
+    fileSize: Number.isFinite(size) && size > 0 ? size : null,
+    story: story
+      ? { event: typeof story.event === "string" ? story.event.slice(0, 20) : null, reaction: typeof story.reaction === "string" ? story.reaction.slice(0, 16) : null }
+      : null,
+  };
+}
+
 function mapAdminDmMessage(row, usersById = new Map()) {
   const from = usersById.get(String(row.from_user_id));
   const to = usersById.get(String(row.to_user_id));
   const preview = previewFromDmRow(row);
-  const raw = String(row.content || row.text || "").trim();
-  const isVoice = raw.startsWith("__voice__:") || String(row.media_type || "").toLowerCase() === "voice";
   return {
+    ...reviewMessageFields(row),
     id: row.id,
     fromUserId: row.from_user_id,
     toUserId: row.to_user_id,
     fromUsername: from?.username || String(row.from_user_id).slice(0, 8),
     fromDisplayName: from?.display_name || from?.displayName || from?.username || String(row.from_user_id).slice(0, 8),
     toUsername: to?.username || String(row.to_user_id).slice(0, 8),
-    text: isVoice ? preview : raw,
     preview,
     mediaUrl: row.media_url || null,
     mediaType: row.media_type || null,
     timestamp: toUtcIso(row.created_at),
     editedAt: row.edited_at ? toUtcIso(row.edited_at) : null,
     readAt: row.read_at ? toUtcIso(row.read_at) : null,
-    isVoice,
   };
 }
 
@@ -296,5 +329,6 @@ module.exports = {
   rankUsers,
   summarizeLeaderboard,
   buildConversations,
+  reviewMessageFields,
   mapAdminDmMessage,
 };

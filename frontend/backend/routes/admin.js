@@ -844,11 +844,7 @@ router.post("/dm/:key/view", async (req, res) => {
     res.set("Cache-Control", "no-store");
     res.json({
       ...payload,
-      messages: payload.messages.map(({ preview, ...m }) => {
-        const media = String(m.mediaType || "").toLowerCase();
-        const kind = m.isVoice || media === "audio" ? "voice" : media === "image" ? "image" : m.mediaType || m.mediaUrl ? "file" : "text";
-        return { ...m, kind, text: kind === "text" || kind === "image" ? m.text : "" };
-      }),
+      messages: payload.messages.map(({ preview, ...m }) => m),
       viewedAt: new Date().toISOString(),
     });
   } catch (e) {
@@ -881,11 +877,6 @@ router.post("/dm/groups/:groupId/view", async (req, res) => {
     res.set("Cache-Control", "no-store");
     res.json({
       ...payload,
-      messages: payload.messages.map((m) => {
-        const media = String(m.mediaType || "").toLowerCase();
-        const kind = m.isVoice ? "voice" : media === "image" ? "image" : m.mediaType || m.mediaUrl ? "file" : "text";
-        return { ...m, kind, text: kind === "text" || kind === "image" ? m.text : "" };
-      }),
       viewedAt: new Date().toISOString(),
     });
   } catch (e) {
