@@ -128,7 +128,9 @@ async function main() {
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`);
   };
 
-  const open = async ({ theme = 'dark', viewport = { width: 1440, height: 1000 }, mobile = false } = {}) => {
+  // Tall on purpose: a picture of something taller than the window makes headless Chrome pass
+  // through a 1x1 window, the panel turns to its phone layout and rebuilds, and the open thread is gone.
+  const open = async ({ theme = 'dark', viewport = { width: 1440, height: 2800 }, mobile = false } = {}) => {
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1.5, isMobile: mobile, hasTouch: mobile, locale: 'tr-TR', colorScheme: theme });
     await ctx.addInitScript(([api, me]) => {
       window.__DESCALL_API_URL__ = api; window.__DESCALL_SOCKET_URL__ = api;
@@ -251,6 +253,7 @@ async function main() {
     check(t2.includes('Nerede buluşalım?') && t2.includes('🔥'), 'new server: poll question and story reaction');
     await fullThread(d.page);
     await shot(d.page, 'dm-thread', '.admin-dm-layout');
+    check((await thr.locator('.admin-dm-bubble').count()) > 0, 'the thread is still open after its picture');
 
     /* ---------- groups ---------- */
     await d.page.locator('.adm-dmv-modes button').nth(1).click();
