@@ -1,0 +1,29 @@
+{
+  "version": "4.8.10",
+  "date": "2026-12-28",
+  "hero": "Sparkle",
+  "tr": {
+    "title": "Yeni bildirim sesi",
+    "summary": "Bildirim sesi artık yumuşak ve kulağı yormuyor.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "Sparkle",
+        "title": "Yumuşak bildirim sesi",
+        "text": "Eski tiz sesin yerine iki kısa, sıcak nota geldi. Arkadaşın çevrimiçi olunca, hediye ya da rozet gelince duyarsın."
+      }
+    ]
+  },
+  "en": {
+    "title": "New notification sound",
+    "summary": "The notification sound is now soft and easy on the ears.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "Sparkle",
+        "title": "Soft notification sound",
+        "text": "Two short, warm notes replace the old shrill sound. You hear it when a friend comes online or a gift or badge arrives."
+      }
+    ]
+  }
+}
