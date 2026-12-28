@@ -13,6 +13,7 @@
  * Run: node frontend/backend/test/shop2Admin.integration.test.cjs
  */
 
+require("./shop2PinClock.cjs");
 const assert = require("node:assert/strict");
 const { boot, harness, U, I } = require("./shop2Fixture.cjs");
 

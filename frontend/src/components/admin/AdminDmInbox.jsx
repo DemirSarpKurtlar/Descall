@@ -1,7 +1,7 @@
 import { useModalFocusRef } from "../../hooks/useModalFocus";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Mail, RefreshCw, Search, Trash2, MessageCircle, Lock, Mic, Paperclip } from "../ui/Icon.jsx";
+import { Mail, RefreshCw, Search, Trash2, MessageCircle, Lock } from "../ui/Icon.jsx";
 import { adminFetch } from "../../api/adminHttp";
 import { confirmAction } from "../../lib/glassConfirm";
 import RippleButton from "../ui/RippleButton";
@@ -10,6 +10,9 @@ import { useLocale } from "../../context/LocaleContext";
 import { formatAppDateTime, formatTimeAgo } from "../../lib/datetime";
 import { ConversationListSkeleton, MessageSkeleton } from "../ui/Skeleton";
 import OverlayPortal from "../ui/OverlayPortal.jsx";
+import ReviewMessageContent from "./ReviewMessageContent.jsx";
+import ReviewReasonChips, { reasonOptions } from "./ReviewReasonChips.jsx";
+import { DM_SORTS, GROUP_SORTS, openReportsFor, sortConversations } from "./reviewMessageModel.js";
 import "../../styles/admin-dm.css";
 import { autoFocusText, ADMIN_MODAL_FOCUS } from "../../lib/focusPolicy.js";
 
@@ -27,7 +30,7 @@ export function canSubmitView(purpose, reason) {
   return DM_VIEW_PURPOSES.includes(purpose) && String(reason || "").trim().length >= DM_REASON_MIN;
 }
 
-function ViewReasonDialog({ conversation, onCancel, onSubmit, busy, error, t }) {
+function ViewReasonDialog({ conversation, reports, onCancel, onSubmit, busy, error, t, locale }) {
   const modalTrapRef = useModalFocusRef(ADMIN_MODAL_FOCUS);
   const [purpose, setPurpose] = useState("report");
   const [reason, setReason] = useState("");
@@ -38,6 +41,12 @@ function ViewReasonDialog({ conversation, onCancel, onSubmit, busy, error, t }) 
     return () => window.removeEventListener("keydown", onKey);
   }, [onCancel]);
   const ok = canSubmitView(purpose, reason);
+  const options = reasonOptions({ purpose, reports, t, locale });
+  const choosePurpose = (id) => {
+    // A ready reason belongs to its purpose; the admin's own words stay.
+    if (id !== purpose && options.some((o) => o.text === reason)) setReason("");
+    setPurpose(id);
+  };
   return (
     <OverlayPortal>
       <div className="adm-dmv-scrim" onClick={onCancel} role="presentation">
@@ -55,11 +64,12 @@ function ViewReasonDialog({ conversation, onCancel, onSubmit, busy, error, t }) 
           <p className="adm-dmv-note">{t("admin.dmViewNote")}</p>
           <div className="adm-dmv-purposes" role="radiogroup" aria-label={t("admin.dmViewPurpose")}>
             {DM_VIEW_PURPOSES.map((id) => (
-              <button key={id} type="button" role="radio" aria-checked={purpose === id} className={purpose === id ? "is-on" : ""} onClick={() => setPurpose(id)}>
+              <button key={id} type="button" role="radio" aria-checked={purpose === id} className={purpose === id ? "is-on" : ""} onClick={() => choosePurpose(id)}>
                 {t(`admin.dmPurpose_${id}`)}
               </button>
             ))}
           </div>
+          <ReviewReasonChips options={options} reason={reason} onPick={setReason} t={t} />
           <label className="adm-dmv-label" htmlFor="adm-dmv-reason">{t("admin.dmViewReason")}</label>
           <textarea id="adm-dmv-reason" className="admin-input" rows={3} maxLength={300} value={reason} autoFocus={autoFocusText()} onChange={(e) => setReason(e.target.value)} placeholder={t("admin.dmViewReasonPh")} />
           <span className="adm-dmv-count">{reason.trim().length < DM_REASON_MIN ? t("admin.dmViewReasonMin", { n: DM_REASON_MIN }) : ""}</span>
@@ -90,6 +100,10 @@ export default function AdminDmInbox({ initialQuery = "" } = {}) {
   // Özel mesajlar / Gruplar (3.7.3): same reason-gated flow for both.
   const [mode, setMode] = useState("dm");
   const isGroup = mode === "group";
+  const [sort, setSort] = useState("recent");
+  // Open reports, only to offer "this is about that report" as a ready reason. An admin without
+  // the Raporlar section gets a 403 here and simply sees no report chip.
+  const [openReports, setOpenReports] = useState([]);
   const messagesRef = useRef(null);
 
   const loadList = useCallback(async () => {
@@ -113,6 +127,7 @@ export default function AdminDmInbox({ initialQuery = "" } = {}) {
     setThread(null);
     setViewMeta(null);
     setQuery("");
+    setSort((s) => ((next === "group" ? GROUP_SORTS : DM_SORTS).includes(s) ? s : "recent"));
   };
 
   const openThread = useCallback(async (conversation, { purpose, reason }) => {
@@ -148,6 +163,14 @@ export default function AdminDmInbox({ initialQuery = "" } = {}) {
   }, [loadList]);
 
   useEffect(() => {
+    let gone = false;
+    adminFetch("/reports?status=open&limit=200")
+      .then((data) => { if (!gone) setOpenReports(data?.reports || []); })
+      .catch(() => {});
+    return () => { gone = true; };
+  }, []);
+
+  useEffect(() => {
     const el = messagesRef.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
@@ -155,8 +178,9 @@ export default function AdminDmInbox({ initialQuery = "" } = {}) {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return conversations;
-    return conversations.filter((c) => {
+    const sorted = sortConversations(conversations, sort);
+    if (!q) return sorted;
+    return sorted.filter((c) => {
       const hay = [
         c.name || "",
         ...(c.users || []).map((u) => `${u.username} ${u.displayName}`),
@@ -165,7 +189,7 @@ export default function AdminDmInbox({ initialQuery = "" } = {}) {
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [conversations, query]);
+  }, [conversations, query, sort]);
 
   const deleteThread = async (key) => {
     if (!(await confirmAction({
@@ -239,6 +263,14 @@ export default function AdminDmInbox({ initialQuery = "" } = {}) {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={isGroup ? t("admin.dmSearchGroup") : t("admin.dmSearch")}
             />
+          </label>
+          <label className="arvw-sort">
+            <span>{t("arvw.sortLabel")}</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              {(isGroup ? GROUP_SORTS : DM_SORTS).map((id) => (
+                <option key={id} value={id}>{t(`arvw.sort_${id}`)}</option>
+              ))}
+            </select>
           </label>
           {loading && !conversations.length ? (
             <ConversationListSkeleton count={6} />
@@ -365,16 +397,7 @@ export default function AdminDmInbox({ initialQuery = "" } = {}) {
                           <Trash2 size={12} />
                         </button>
                       </header>
-                      {m.kind === "image" && m.mediaUrl ? (
-                        <img src={m.mediaUrl} alt="" className="admin-dm-media" />
-                      ) : null}
-                      {m.kind === "voice" ? (
-                        <p className="adm-dmv-kind"><Mic size={14} /> {t("admin.dmKindVoice")}</p>
-                      ) : m.kind === "file" ? (
-                        <p className="adm-dmv-kind"><Paperclip size={14} /> {t("admin.dmKindFile")}</p>
-                      ) : m.text ? (
-                        <p>{m.text}</p>
-                      ) : null}
+                      <ReviewMessageContent message={m} />
                     </motion.article>
                   ))
                 )}
@@ -386,9 +409,14 @@ export default function AdminDmInbox({ initialQuery = "" } = {}) {
       {asking ? (
         <ViewReasonDialog
           conversation={asking}
+          reports={openReportsFor(openReports, {
+            userIds: asking.kind === "group" ? asking.memberIds || [] : (asking.users || []).map((u) => u.id),
+            groupId: asking.kind === "group" ? asking.key : null,
+          })}
           busy={threadLoading}
           error={askError}
           t={t}
+          locale={locale}
           onCancel={() => setAsking(null)}
           onSubmit={(v) => openThread(asking, v)}
         />

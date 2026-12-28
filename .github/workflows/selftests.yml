@@ -288,6 +288,12 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/server-l10n
         run: node e2e/serverL10n.e2e.cjs --dist=dist-e2e --out=${{ runner.temp }}/e2e-msg-shots/server-l10n
+      - name: Admin message review e2e (calls, files, voice, pokes readable; sort by messages; ready reasons; dark + light, phone)
+        env:
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
+          CHROME_PATH: /usr/bin/google-chrome
+          DESCALL_E2E_SHOTS: ${{ runner.temp }}/e2e-msg-shots/admin-review
+        run: node e2e/adminReview.e2e.cjs --dist=dist-e2e
       - name: Server emoji and stickers e2e (draft C panel, archive undo, drop from chat, picker; desktop dark + light, iPhone)
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core

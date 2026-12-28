@@ -19,12 +19,6 @@
         "text": "Küçük önizleme kutunun dışına taşmıyor."
       },
       {
-        "kind": "better",
-        "icon": "ShieldCheck",
-        "title": "Yönetici penceresi",
-        "text": "Doğrulama kodu pencere açık kaldıkça bir kez soruluyor."
-      },
-      {
         "kind": "fix",
         "icon": "Screencast",
         "title": "Ekran paylaşımı",
@@ -47,12 +41,6 @@
         "icon": "Storefront",
         "title": "Purchase preview",
         "text": "The small preview no longer spills out of its box."
-      },
-      {
-        "kind": "better",
-        "icon": "ShieldCheck",
-        "title": "Admin window",
-        "text": "The verification code is asked once while the window stays open."
       },
       {
         "kind": "fix",

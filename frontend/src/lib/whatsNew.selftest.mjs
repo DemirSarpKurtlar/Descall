@@ -123,6 +123,11 @@ for (const [k, patches] of byMinor) {
 for (const n of all) {
   for (const lang of ["tr", "en"]) for (const it of n[lang].items) assert.ok(WN_KINDS.includes(it.kind));
 }
+// Users never read about the internal admin tools here (owner rule, 28 Dec 2026, AGENTS.md).
+const ADMIN_WORDS = /yönetici (panel|pencere)|admin (panel|window)|denetim kayd|audit log/i;
+for (const n of all) {
+  assert.ok(!ADMIN_WORDS.test(JSON.stringify(n)), `notes/${n.version}.json names the admin panel; write "Küçük hata düzeltmeleri ve iyileştirmeler." instead`);
+}
 
 // ---- the icon map matches WN_ICONS
 const iconSrc = readFileSync(join(src, "components", "whatsNew", "whatsNewIcons.jsx"), "utf8");

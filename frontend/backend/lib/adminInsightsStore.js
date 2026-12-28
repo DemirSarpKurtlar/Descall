@@ -8,10 +8,11 @@ const {
   rankUsers,
   summarizeLeaderboard,
   buildConversations,
+  reviewMessageFields,
   mapAdminDmMessage,
 } = require("./adminInsights");
 
-const DM_COLS = "id, from_user_id, to_user_id, content, media_url, media_type, created_at, edited_at, read_at";
+const DM_COLS = "id, from_user_id, to_user_id, content, media_url, media_type, original_name, file_size, duration, reply_to, created_at, edited_at, read_at";
 const SEND_COLS = "id, sender_id, created_at";
 
 async function fetchAll(table, columns, { order, ascending = false } = {}) {
@@ -286,7 +287,7 @@ async function listGroupThread(groupId, { limit = 200 } = {}) {
     supabase.from("group_members").select("user_id, role").eq("group_id", groupId),
     supabase
       .from("group_messages")
-      .select("id, sender_id, content, media_url, media_type, message_type, original_name, created_at, edited_at")
+      .select("id, sender_id, content, media_url, media_type, message_type, original_name, file_size, reply_to, created_at, edited_at")
       .eq("group_id", groupId)
       .order("created_at", { ascending: false })
       .limit(Math.min(400, Math.max(1, Number(limit) || 200))),
@@ -304,24 +305,19 @@ async function listGroupThread(groupId, { limit = 200 } = {}) {
       const u = byId.get(String(m.user_id));
       return { id: m.user_id, username: name(m.user_id), displayName: u?.display_name || name(m.user_id), avatar_url: u?.avatar_url || null, role: m.role || null };
     }),
-    messages: rows.map((r) => {
-      const raw = String(r.content || "").trim();
-      const media = String(r.media_type || "").toLowerCase();
-      const isVoice = raw.startsWith("__voice__:") || media === "voice" || media === "audio";
-      return {
-        id: r.id,
-        fromUserId: r.sender_id,
-        fromUsername: name(r.sender_id),
-        fromDisplayName: byId.get(String(r.sender_id))?.display_name || name(r.sender_id),
-        text: isVoice ? "" : raw,
-        mediaUrl: r.media_url || null,
-        mediaType: r.media_type || null,
-        isVoice,
-        system: Boolean(r.message_type && r.message_type !== "text" && r.message_type !== "user"),
-        timestamp: r.created_at,
-        editedAt: r.edited_at || null,
-      };
-    }),
+    messages: rows.map((r) => ({
+      ...reviewMessageFields(r),
+      id: r.id,
+      fromUserId: r.sender_id,
+      fromUsername: name(r.sender_id),
+      fromDisplayName: byId.get(String(r.sender_id))?.display_name || name(r.sender_id),
+      mediaUrl: r.media_url || null,
+      mediaType: r.media_type || null,
+      messageType: r.message_type || null,
+      system: Boolean(r.message_type && r.message_type !== "text" && r.message_type !== "user"),
+      timestamp: r.created_at,
+      editedAt: r.edited_at || null,
+    })),
   };
 }
 
