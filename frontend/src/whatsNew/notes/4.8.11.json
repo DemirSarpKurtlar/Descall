@@ -3,38 +3,26 @@
   "date": "2026-12-28",
   "hero": "CheckCircle",
   "tr": {
-    "title": "Yönetici paneli",
-    "summary": "Şikayet incelemesi daha okunur ve daha hızlı.",
+    "title": "Küçük iyileştirmeler",
+    "summary": "Küçük hata düzeltmeleri ve iyileştirmeler.",
     "items": [
       {
-        "kind": "fix",
-        "icon": "ChatCircleDots",
-        "title": "Okunur şikayet incelemesi",
-        "text": "Yönetici panelinde aramalar, dosyalar, GIF'ler ve sesli mesajlar artık gerçekte ne ise öyle görünüyor."
-      },
-      {
         "kind": "better",
-        "icon": "HandTap",
-        "title": "Sıralama ve hazır nedenler",
-        "text": "İnceleme listeleri mesaj sayısına göre sıralanıyor, inceleme nedeni tek dokunuşla seçiliyor."
+        "icon": "CheckCircle",
+        "title": "Genel bakım",
+        "text": "Küçük hata düzeltmeleri ve iyileştirmeler."
       }
     ]
   },
   "en": {
-    "title": "Admin panel",
-    "summary": "Report reviews are easier to read and faster to open.",
+    "title": "Small improvements",
+    "summary": "Small bug fixes and improvements.",
     "items": [
       {
-        "kind": "fix",
-        "icon": "ChatCircleDots",
-        "title": "Readable report review",
-        "text": "In the admin panel, calls, files, GIFs and voice messages now show as what they really are."
-      },
-      {
         "kind": "better",
-        "icon": "HandTap",
-        "title": "Sorting and ready reasons",
-        "text": "Review lists sort by message count, and a review reason is picked with one tap."
+        "icon": "CheckCircle",
+        "title": "General upkeep",
+        "text": "Small bug fixes and improvements."
       }
     ]
   }

@@ -1,0 +1,29 @@
+{
+  "version": "4.8.12",
+  "date": "2026-12-28",
+  "hero": "CheckCircle",
+  "tr": {
+    "title": "Küçük iyileştirmeler",
+    "summary": "Küçük hata düzeltmeleri ve iyileştirmeler.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "CheckCircle",
+        "title": "Genel bakım",
+        "text": "Küçük hata düzeltmeleri ve iyileştirmeler."
+      }
+    ]
+  },
+  "en": {
+    "title": "Small improvements",
+    "summary": "Small bug fixes and improvements.",
+    "items": [
+      {
+        "kind": "better",
+        "icon": "CheckCircle",
+        "title": "General upkeep",
+        "text": "Small bug fixes and improvements."
+      }
+    ]
+  }
+}

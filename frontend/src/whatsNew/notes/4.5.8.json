@@ -1,28 +1,28 @@
 {
   "version": "4.5.8",
   "date": "2026-12-15",
-  "hero": "ShieldCheck",
+  "hero": "CheckCircle",
   "tr": {
-    "title": "Yönetici paneli düzeltmesi",
-    "summary": "Yönetici paneli artık her açılışta tam menüyle geliyor.",
+    "title": "Küçük iyileştirmeler",
+    "summary": "Küçük hata düzeltmeleri ve iyileştirmeler.",
     "items": [
       {
-        "kind": "fix",
-        "icon": "ShieldCheck",
-        "title": "Bütün bölümler görünüyor",
-        "text": "Panel bazen yalnızca Genel Bakış'ı gösteriyordu; artık bağlantı kopunca kendisi yeniden deniyor."
+        "kind": "better",
+        "icon": "CheckCircle",
+        "title": "Genel bakım",
+        "text": "Küçük hata düzeltmeleri ve iyileştirmeler."
       }
     ]
   },
   "en": {
-    "title": "Admin panel fix",
-    "summary": "The admin panel now opens with its full menu every time.",
+    "title": "Small improvements",
+    "summary": "Small bug fixes and improvements.",
     "items": [
       {
-        "kind": "fix",
-        "icon": "ShieldCheck",
-        "title": "Every section shows",
-        "text": "The panel sometimes showed only Overview; it now retries by itself after a dropped connection."
+        "kind": "better",
+        "icon": "CheckCircle",
+        "title": "General upkeep",
+        "text": "Small bug fixes and improvements."
       }
     ]
   }
