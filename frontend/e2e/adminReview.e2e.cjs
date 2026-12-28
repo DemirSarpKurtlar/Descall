@@ -251,9 +251,18 @@ async function main() {
     check(t2.includes('Nerede buluşalım?') && t2.includes('🔥'), 'new server: poll question and story reaction');
     const sortNow = () => d.page.locator('.arvw-sort select').inputValue();
     const beforeShot = await sortNow();
+    await d.page.evaluate(() => {
+      window.__log = [];
+      const note = (w) => window.__log.push(`${w} ${innerWidth}x${innerHeight} layout=${document.querySelector('.adm')?.dataset.layout} tab=${document.querySelector('.adm-main')?.dataset.tab} glass=${document.documentElement.classList.contains('glass-ui')}`);
+      ['resize', 'focus', 'blur', 'online'].forEach((e) => window.addEventListener(e, () => note(e), true));
+      const box = document.querySelector('.admin-dm-inbox');
+      new MutationObserver(() => { if (!box.isConnected && !window.__gone) { window.__gone = 1; const up = []; let n = document.querySelector('.admin-dm-inbox'); while (n && up.length < 6) { up.push(n.className); n = n.parentElement; } note(`inbox replaced [${up.join(' < ')}]`); } }).observe(document.documentElement, { childList: true, subtree: true });
+      note('start');
+    });
     await fullThread(d.page);
     await shot(d.page, 'dm-thread', '.admin-dm-layout');
     const afterShot = await sortNow();
+    console.log('sort before log: ' + (await d.page.evaluate(() => window.__log)).join(' | '));
     console.log(`sort before the picture: ${beforeShot}, after: ${afterShot}, thread still open: ${await d.page.locator('.admin-dm-bubble').count()}`);
 
     /* ---------- groups ---------- */
