@@ -242,9 +242,13 @@ async function main() {
           else {
             await input.fill('http://twitch.tv/descall');
             await page.click('.g-alert-btn.is-action');
-            await page.waitForTimeout(500);
-            const err = await page.locator('.g-alert').innerText().catch(() => '');
-            if (!/https:\/\//.test(err)) fails.push(`${tag}: http link not refused in the dialog`);
+            // The refused dialog fades out while a new one opens with the reason. On a slow runner
+            // both are still there after a fixed wait, so wait until only the new one is left.
+            const refused = await page.waitForFunction(() => {
+              const open = document.querySelectorAll('.g-alert');
+              return open.length === 1 && /https:\/\//.test(open[0].innerText);
+            }, null, { timeout: 6000 }).then(() => true).catch(() => false);
+            if (!refused) fails.push(`${tag}: http link not refused in the dialog`);
             await page.fill('#g-alert-input', 'twitch.tv/descall');
             await page.click('.g-alert-btn.is-action');
             await page.waitForTimeout(500);
